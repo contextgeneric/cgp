@@ -53,10 +53,11 @@ fn main() {
 }
 ```
 
-For a greeting alone, a plain trait would be enough. Providers start to help once an application
-needs interchangeable implementations or wants to reuse and compose them. That flexibility comes
-with more declarations, extra compile-time work, and new concepts to learn. The raw compile errors
-can also be verbose, so the installation steps below include a tool to help interpret them.
+Another context can wire a different greeter behind the same `greet()` call, and the compiler checks
+each context's wiring. Providers help once an application needs interchangeable implementations like
+these, or wants to reuse and compose them. The website's
+[costs and maturity](https://contextgeneric.dev/#costs) section says when a plain trait fits better. The installation
+steps below include a tool that makes CGP's compile errors easier to read.
 
 ## Install
 
