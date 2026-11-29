@@ -172,38 +172,31 @@ running, and testing with ordinary cargo, since CGP is a plain library needing o
 (1.89+), and reach for `cargo cgp check` when you want a wiring error made readable. Plain
 `cargo check` still works too, and is fine when you are not expecting a compile error.
 
-## When to use CGP, and when not
+## When CGP fits
 
-CGP is a tool with a boundary, and it earns its cost only past that boundary. The rule of thumb is to
-**reach for CGP when an interface needs more than one implementation and the choice belongs to the
-context, and not before.** Concretely:
+CGP works today on stable Rust, with components and providers, abstract types, extensible records and
+variants, a handler and computation family, namespaces, and modular error handling. It fits best where
+an interface needs more than one implementation and the choice belongs to the context. Other tools fit
+other cases:
 
-- **One implementation?** Use a plain trait or function. CGP would be over-engineering.
-- **A small, closed set of variants?** Use an `enum` and a `match`.
-- **Implementations chosen at runtime**, such as plugins, config-driven selection, or heterogeneous collections? Use `dyn Trait`; CGP resolves everything at compile time and gives up that runtime openness by design.
-- **One implementation must be globally unique**, as with a single `Ord` for a map key? A coherent trait is the right tool; CGP's per-context choice is deliberately not global.
+- **One implementation:** a plain trait or function.
+- **A small, closed set of variants:** an `enum` and a `match`.
+- **Implementations chosen at runtime**, such as plugins, config-driven selection, or heterogeneous
+  collections: `dyn Trait`, since CGP resolves its choices at compile time.
+- **One implementation that must be globally unique**, as with a single `Ord` for a map key: a
+  coherent trait, since CGP's per-context choice is deliberately not global.
 
-CGP is a *superset* of ordinary traits, so adopting it starts from the plainer tool rather than
-replacing it. You can use it exactly where it pays and leave the rest of a codebase unchanged. The
-[modularity hierarchy](https://contextgeneric.dev/docs/concepts/modularity-hierarchy) works through
-the choice in more detail.
+Because CGP is a superset of ordinary traits, you can introduce it in one corner of a codebase and step
+back from it without a rewrite. It also runs without a framework runtime, so it does not tie a project
+to a framework's lifecycle. The
+[modularity hierarchy](https://contextgeneric.dev/docs/concepts/modularity-hierarchy) works through the
+choice in more detail.
 
-The costs are real and worth stating beside the benefits: more declarations and wiring, extra
-compile-time work, verbose raw diagnostics, and concepts to learn. A delegation entry alone does not
-verify its provider's dependencies, so add a check or use the component to force verification.
-
-## Project status
-
-CGP works today on stable Rust and already offers a broad feature set: components and providers,
-abstract types, extensible records and variants, a handler and computation family, namespaces, and
-modular error handling. It is also young, with the paradigm and its ecosystem still evolving, so
-adopting it is a real decision rather than a foregone one.
-
-Two properties make it low-risk to try. Because CGP is a superset of ordinary traits, it can be
-introduced in one corner of a codebase and stepped back from without a rewrite; and because it
-adds nothing at runtime, it does not lock a project into a framework's lifecycle. If you are evaluating it
-for a team, start small, and use the worked examples on the
-[website](https://contextgeneric.dev/docs/projects/) to gauge the learning curve honestly.
+CGP has costs too: more declarations and wiring, extra compile-time work, verbose raw diagnostics, and
+concepts to learn. A delegation entry alone does not verify its provider's dependencies, so add a check
+or use the component to force verification. CGP is also young, with its ecosystem still evolving, so
+start with a small part of a project and use the worked examples on the
+[website](https://contextgeneric.dev/docs/projects/) to see what the code looks like in practice.
 
 ## Documentation
 
