@@ -3,7 +3,7 @@ use syn::punctuated::Punctuated;
 use syn::token::{Comma, Plus};
 use syn::{Type, TypeParamBound};
 
-use crate::types::attributes::{raise_args_with_context_bound, to_source_error_bounds};
+use crate::types::attributes::to_source_error_bounds;
 
 /// TODO: doc
 #[derive(Clone)]
@@ -15,8 +15,7 @@ pub struct RaiseErrorAttribute {
 impl RaiseErrorAttribute {
     /// TODO: doc
     pub fn to_bounds(&self) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
-        let mut bounds = to_source_error_bounds(self.source_errors.iter())?;
-        bounds.push(raise_args_with_context_bound()?);
+        let bounds = to_source_error_bounds(self.source_errors.iter())?;
 
         Ok(bounds)
     }

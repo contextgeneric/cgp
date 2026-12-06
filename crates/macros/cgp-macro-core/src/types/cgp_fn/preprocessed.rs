@@ -9,6 +9,7 @@ use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
 use crate::types::implicits::ImplicitArgFields;
+use crate::visitors::desugar_error_handlers;
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
 pub struct PreprocessedItemCgpFn {
@@ -113,13 +114,34 @@ impl PreprocessedItemCgpFn {
     pub fn to_item_impl(&self) -> syn::Result<ItemImpl> {
         let Self {
             ident,
-            item_fn,
             implicit_args,
             generics,
             ..
         } = self;
 
+        let mut item_fn = self.item_fn.clone();
         let mut attributes = self.attributes.clone();
+
+        let error_predicate = if let Some(raise_error) = &attributes.raise_error {
+            attributes
+                .use_type
+                .attributes
+                .push(use_error_type_attribute()?);
+
+            let mut bounds = raise_error.to_bounds()?;
+
+            let extra_bounds = desugar_error_handlers(&item_fn.sig, &mut item_fn.block)?;
+
+            bounds.extend(extra_bounds);
+
+            let predicate = parse_internal! {
+                Self: #bounds
+            };
+
+            Some(predicate)
+        } else {
+            None
+        };
 
         let type_generics = generics.split_for_impl().1;
 
@@ -132,6 +154,7 @@ impl PreprocessedItemCgpFn {
         };
 
         item_impl.generics = generics.clone();
+
         // Insert the context as the leading impl generic. Position 0 is safe with
         // a lifetime present because `syn::Generics::to_tokens` emits lifetimes
         // first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion
@@ -170,25 +193,15 @@ impl PreprocessedItemCgpFn {
                 .extend(attributes.extend_where.clone());
         }
 
-        implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;
-
-        if let Some(raise_error) = &attributes.raise_error {
-            attributes
-                .use_type
-                .attributes
-                .push(use_error_type_attribute()?);
-
-            let bounds = raise_error.to_bounds()?;
-            let predicate = parse_internal! {
-                Self: #bounds
-            };
-
+        if let Some(predicate) = error_predicate {
             item_impl
                 .generics
                 .make_where_clause()
                 .predicates
                 .push(predicate);
         }
+
+        implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
         attributes
