@@ -1,12 +1,14 @@
 use syn::punctuated::Punctuated;
+use syn::spanned::Spanned;
 use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
 use crate::types::attributes::{
-    UseProviderAttribute, UseProviderAttributes, UseTypeAttribute, UseTypeAttributes,
+    RaiseErrorAttribute, UseProviderAttribute, UseProviderAttributes, UseTypeAttribute,
+    UseTypeAttributes,
 };
 
-/// The modifier attributes a `#[cgp_fn]` or `#[cgp_impl]` function carries.
+/// The modifier attributes a `#[cgp_fn]` function carries.
 #[derive(Default)]
 pub struct FunctionAttributes {
     /// The `#[extend]` supertraits.
@@ -21,6 +23,8 @@ pub struct FunctionAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[impl_generics]` parameters.
     pub impl_generics: Vec<GenericParam>,
+    /// TODO: doc
+    pub raise_error: Option<RaiseErrorAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -66,6 +70,16 @@ impl FunctionAttributes {
                         .parse_args_with(Punctuated::<GenericParam, Comma>::parse_terminated)?;
 
                     parsed_attributes.impl_generics.extend(impl_generics);
+                } else if ident == "raise_error" {
+                    if parsed_attributes.raise_error.is_some() {
+                        return Err(syn::Error::new(
+                            attribute.span(),
+                            "raise_error attribute can only be defined once",
+                        ));
+                    }
+
+                    let raise_error = attribute.parse_args()?;
+                    parsed_attributes.raise_error = Some(raise_error);
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }
