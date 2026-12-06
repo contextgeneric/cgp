@@ -6,7 +6,7 @@ use syn::{Type, TypeParamBound};
 use crate::types::attributes::to_source_error_bounds;
 
 /// TODO: doc
-#[derive(Clone)]
+#[derive(Default, Clone)]
 pub struct RaiseErrorAttribute {
     /// TODO: doc
     pub source_errors: Punctuated<Type, Comma>,

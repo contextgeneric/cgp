@@ -78,8 +78,15 @@ impl FunctionAttributes {
                         ));
                     }
 
-                    let raise_error = attribute.parse_args()?;
-                    parsed_attributes.raise_error = Some(raise_error);
+                    match &attribute.meta {
+                        syn::Meta::Path(_) => {
+                            parsed_attributes.raise_error = Some(RaiseErrorAttribute::default());
+                        }
+                        _ => {
+                            let raise_error = attribute.parse_args()?;
+                            parsed_attributes.raise_error = Some(raise_error);
+                        }
+                    }
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }

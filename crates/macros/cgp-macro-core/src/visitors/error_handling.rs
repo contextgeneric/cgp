@@ -170,13 +170,13 @@ impl ErrorHandlingVisitor {
         }
 
         let receiver = expr_method.receiver.as_ref();
-        let args = &expr_method.args;
+        let args = self.self_mode.to_args(&expr_method.args)?;
 
         let replaced_expr = parse_internal! {
             #receiver.map_err(|__error__| {
                 Self::wrap_error(
                     __error__,
-                    ::core::format_args!(#args),
+                    #args,
                 )
             })
         };
@@ -215,7 +215,7 @@ impl ErrorHandlingVisitor {
             }
         }
 
-        let args = &expr_method.args;
+        let args = self.self_mode.to_args(&expr_method.args)?;
 
         let receiver = expr_method.receiver.as_ref();
 
@@ -223,7 +223,7 @@ impl ErrorHandlingVisitor {
             #receiver.map_err(|__error__| {
                 Self::wrap_error(
                     Self::raise_error(__error__),
-                    ::core::format_args!(#args),
+                    #args,
                 )
             })
         };
