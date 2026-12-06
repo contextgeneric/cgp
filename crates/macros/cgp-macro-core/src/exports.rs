@@ -55,4 +55,5 @@ export_constructs! {
     HasErrorType,
     CanRaiseError,
     CanWrapError,
+    ArgumentsWithContext,
 }
