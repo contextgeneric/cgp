@@ -5,7 +5,7 @@ use cgp::error::{ErrorRaiser, ErrorRaiserComponent, ErrorWrapper, ErrorWrapperCo
 use cgp::macro_prelude::ArgumentsWithContext;
 use cgp::prelude::*;
 
-use crate::AnyhowArgumentsWithContext;
+use crate::AnyhowArguments;
 
 /// Raises a standard error into [`anyhow::Error`] without formatting it, so the source stays
 /// available to `downcast_ref` and to the error chain, and wraps a detail as anyhow context.
@@ -14,7 +14,7 @@ pub struct RaiseAnyhowError;
 delegate_components! {
     RaiseAnyhowError {
         <'a, Context> ArgumentsWithContext<'a, Context>:
-            AnyhowArgumentsWithContext,
+            AnyhowArguments,
     }
 }
 
