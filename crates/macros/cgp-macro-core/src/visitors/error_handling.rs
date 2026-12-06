@@ -1,23 +1,58 @@
 use std::collections::HashSet;
 
 use quote::ToTokens;
+use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
-use syn::visit_mut::{VisitMut, visit_expr_mut};
-use syn::{Expr, ExprMacro, ExprMethodCall, GenericArgument, Ident, Type, parse2};
+use syn::token::Plus;
+use syn::visit_mut::{VisitMut, visit_block_mut, visit_expr_mut};
+use syn::{
+    Block, Expr, ExprMacro, ExprMethodCall, GenericArgument, Ident, Signature, TypeParamBound,
+    parse_quote, parse2,
+};
 
-use crate::exports::ArgumentsWithContext;
+use crate::exports::{ArgumentsWithContext, CanRaiseError, CanWrapError};
 use crate::parse_internal;
+
+/// TODO: doc
+pub fn desugar_error_handlers(
+    signature: &Signature,
+    body: &mut Block,
+) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
+    let self_mode = SelfMode::from_signature(signature);
+
+    let mut visitor = ErrorHandlingVisitor {
+        self_mode,
+        bounds: HashSet::default(),
+        error: None,
+    };
+
+    visit_block_mut(&mut visitor, body);
+
+    if let Some(e) = visitor.error {
+        Err(e)
+    } else {
+        Ok(Punctuated::from_iter(visitor.bounds))
+    }
+}
 
 /// TODO: doc
 pub struct ErrorHandlingVisitor {
     /// TODO: doc
-    pub raise_arguments_called: bool,
+    pub self_mode: SelfMode,
     /// TODO: doc
-    pub wrap_arguments_called: bool,
-    /// TODO: doc
-    pub raise_types: HashSet<Type>,
+    pub bounds: HashSet<TypeParamBound>,
     /// TODO: doc
     pub error: Option<syn::Error>,
+}
+
+/// TODO: doc
+pub enum SelfMode {
+    /// TODO: doc
+    Own,
+    /// TODO: doc
+    Borrow,
+    /// TODO: doc
+    Other,
 }
 
 impl<'a> VisitMut for ErrorHandlingVisitor {
@@ -73,16 +108,14 @@ impl ErrorHandlingVisitor {
             return Ok(None);
         }
 
-        let tokens = &expr_macro.mac.tokens;
+        let args = self.self_mode.to_args(&expr_macro.mac.tokens)?;
 
         let replaced_expr = parse_internal! {
-            Self::raise_error(#ArgumentsWithContext::new(
-                self,
-                ::core::format_args!(#tokens),
-            ))
+            Self::raise_error(#args)
         };
 
-        self.raise_arguments_called = true;
+        self.bounds
+            .insert(self.self_mode.to_raise_arguments_bound()?);
 
         Ok(Some(replaced_expr))
     }
@@ -106,7 +139,9 @@ impl ErrorHandlingVisitor {
                     ));
                 };
 
-                self.raise_types.insert(arg_type.clone());
+                self.bounds.insert(parse_internal! {
+                    #CanRaiseError<#arg_type>
+                });
             }
 
             if let Some(arg) = args.next() {
@@ -146,7 +181,8 @@ impl ErrorHandlingVisitor {
             })
         };
 
-        self.wrap_arguments_called = true;
+        self.bounds
+            .insert(self.self_mode.to_wrap_arguments_bound()?);
 
         Ok(Expr::MethodCall(replaced_expr))
     }
@@ -166,7 +202,9 @@ impl ErrorHandlingVisitor {
                     ));
                 };
 
-                self.raise_types.insert(arg_type.clone());
+                self.bounds.insert(parse_internal! {
+                    #CanRaiseError<#arg_type>
+                });
             }
 
             if let Some(arg) = args.next() {
@@ -190,8 +228,91 @@ impl ErrorHandlingVisitor {
             })
         };
 
-        self.wrap_arguments_called = true;
+        self.bounds
+            .insert(self.self_mode.to_wrap_arguments_bound()?);
 
         Ok(Expr::MethodCall(replaced_expr))
+    }
+}
+
+impl SelfMode {
+    /// TODO: docs
+    pub fn from_signature(signature: &Signature) -> Self {
+        let Some(self_arg) = signature.inputs.first() else {
+            return Self::Other;
+        };
+
+        if self_arg == &parse_quote!(&self) || self_arg == &parse_quote!(&mut self) {
+            Self::Borrow
+        } else if self_arg == &parse_quote!(self) {
+            Self::Own
+        } else {
+            Self::Other
+        }
+    }
+
+    /// TODO: docs
+    pub fn to_args<Args: ToTokens>(&self, args: Args) -> syn::Result<Expr> {
+        let expr = match self {
+            Self::Borrow => {
+                parse_internal! {
+                    #ArgumentsWithContext::new(
+                        self,
+                        ::core::format_args!(#args),
+                    )
+                }
+            }
+            Self::Own => {
+                parse_internal! {
+                    #ArgumentsWithContext::new(
+                        &self,
+                        ::core::format_args!(#args),
+                    )
+                }
+            }
+            Self::Other => {
+                parse_internal! {
+                    ::core::format_args!(#args)
+                }
+            }
+        };
+
+        Ok(expr)
+    }
+
+    /// TODO: docs
+    pub fn to_raise_arguments_bound(&self) -> syn::Result<TypeParamBound> {
+        let expr = match self {
+            Self::Borrow | Self::Own => {
+                parse_internal! {
+                    for<'a> #CanRaiseError<#ArgumentsWithContext<'a, Self>>
+                }
+            }
+            Self::Other => {
+                parse_internal! {
+                    for<'a> CanRaiseError<::core::fmt::Arguments<'a>>
+                }
+            }
+        };
+
+        Ok(expr)
+    }
+
+    /// TODO: docs
+    pub fn to_wrap_arguments_bound(&self) -> syn::Result<TypeParamBound> {
+        let expr = match self {
+            Self::Borrow | Self::Own => {
+                parse_internal! {
+                    for<'a> #CanWrapError<#ArgumentsWithContext<'a, Self>>
+                }
+            }
+            Self::Other => {
+                parse_internal! {
+                    for<'a> CanWrapError<::core::fmt::Arguments<'a>>
+                }
+            }
+        };
+
+        Ok(expr)
     }
 }
