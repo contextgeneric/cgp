@@ -49,7 +49,6 @@ version = "0.8.0"
 dependencies = [
  "cgp-base-types",
  "cgp-component",
- "cgp-macro",
 ]
 
 [[package]]
@@ -95,7 +94,6 @@ name = "cgp-error"
 version = "0.8.0"
 dependencies = [
  "cgp-base-extra",
- "cgp-field",
  "cgp-macro",
  "cgp-type",
 ]
@@ -255,13 +253,10 @@ dependencies = [
 name = "cgp-macro-tests"
 version = "0.8.0"
 dependencies = [
- "cgp",
  "cgp-macro-core",
  "cgp-macro-extra-lib",
  "cgp-macro-lib",
- "cgp-macro-test-util",
  "cgp-macro-test-util-lib",
- "insta",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -324,13 +319,13 @@ dependencies = [
 
 [[package]]
 name = "console"
-version = "0.16.6"
+version = "0.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e96a4956774c13c126a8b5af4daa79384f4d826534c95a02d76afb39e2ab64e3"
+checksum = "c6d7d7104419e9f286686dbf55e39bcd6671b36c3e3d65eab354be7941b0d03e"
 dependencies = [
  "encode_unicode",
  "libc",
- "windows-sys",
+ "windows-link",
 ]
 
 [[package]]
@@ -512,9 +507,9 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "once_cell"
@@ -524,9 +519,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "prettyplease"
