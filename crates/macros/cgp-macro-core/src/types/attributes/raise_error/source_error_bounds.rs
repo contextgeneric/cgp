@@ -1,10 +1,15 @@
+use syn::punctuated::Punctuated;
+use syn::token::Plus;
 use syn::{Type, TypeParamBound};
 
 use crate::exports::CanRaiseError;
 use crate::parse_internal;
 
-pub fn to_source_error_bounds(source_errors: &[Type]) -> syn::Result<Vec<TypeParamBound>> {
-    let mut bounds = Vec::new();
+/// TODO: doc
+pub fn to_source_error_bounds<'a>(
+    source_errors: impl Iterator<Item = &'a Type>,
+) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
+    let mut bounds = Punctuated::default();
 
     for source_error in source_errors {
         let bound = parse_internal! {

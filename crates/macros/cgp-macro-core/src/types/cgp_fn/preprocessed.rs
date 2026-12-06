@@ -7,7 +7,7 @@ use syn::{
 
 use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
-use crate::types::attributes::FunctionAttributes;
+use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
 use crate::types::implicits::ImplicitArgFields;
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
@@ -40,11 +40,12 @@ impl PreprocessedItemCgpFn {
         let Self {
             ident,
             item_fn,
-            attributes,
             generics,
             visibility,
             ..
         } = self;
+
+        let mut attributes = self.attributes.clone();
 
         // The function's doc comment describes the operation, so it stays on the
         // method, where the function's body lands. The trait gets a line of its
@@ -80,7 +81,7 @@ impl PreprocessedItemCgpFn {
         item_trait.generics = generics.clone();
         item_trait.generics.where_clause = None;
 
-        item_trait.supertraits.extend(attributes.extend.clone());
+        item_trait.supertraits.extend(attributes.extend);
 
         if !attributes.extend_where.is_empty() {
             item_trait
@@ -88,6 +89,13 @@ impl PreprocessedItemCgpFn {
                 .make_where_clause()
                 .predicates
                 .extend(attributes.extend_where.clone());
+        }
+
+        if let Some(_raise_error) = &attributes.raise_error {
+            attributes
+                .use_type
+                .attributes
+                .push(use_error_type_attribute()?);
         }
 
         attributes.use_type.transform_item_trait(&mut item_trait)?;
@@ -107,10 +115,11 @@ impl PreprocessedItemCgpFn {
             ident,
             item_fn,
             implicit_args,
-            attributes,
             generics,
             ..
         } = self;
+
+        let mut attributes = self.attributes.clone();
 
         let type_generics = generics.split_for_impl().1;
 
@@ -162,6 +171,24 @@ impl PreprocessedItemCgpFn {
         }
 
         implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;
+
+        if let Some(raise_error) = &attributes.raise_error {
+            attributes
+                .use_type
+                .attributes
+                .push(use_error_type_attribute()?);
+
+            let bounds = raise_error.to_bounds()?;
+            let predicate = parse_internal! {
+                Self: #bounds
+            };
+
+            item_impl
+                .generics
+                .make_where_clause()
+                .predicates
+                .push(predicate);
+        }
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
         attributes
