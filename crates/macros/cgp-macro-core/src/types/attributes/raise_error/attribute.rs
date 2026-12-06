@@ -1,7 +1,10 @@
-use syn::Type;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
+use syn::{Type, TypeParamBound};
+
+use crate::exports::CanRaiseError;
+use crate::parse_internal;
 
 /// TODO: doc
 pub struct RaiseErrorAttribute {
