@@ -7,12 +7,12 @@ use crate::types::attributes::to_source_error_bounds;
 
 /// TODO: doc
 #[derive(Default, Clone)]
-pub struct RaiseErrorAttribute {
+pub struct HandleErrorAttribute {
     /// TODO: doc
     pub source_errors: Punctuated<Type, Comma>,
 }
 
-impl RaiseErrorAttribute {
+impl HandleErrorAttribute {
     /// TODO: doc
     pub fn to_bounds(&self) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
         let bounds = to_source_error_bounds(self.source_errors.iter())?;
@@ -21,7 +21,7 @@ impl RaiseErrorAttribute {
     }
 }
 
-impl Parse for RaiseErrorAttribute {
+impl Parse for HandleErrorAttribute {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let source_errors = Punctuated::parse_terminated(input)?;
 

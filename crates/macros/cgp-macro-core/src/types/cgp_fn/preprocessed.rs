@@ -92,7 +92,7 @@ impl PreprocessedItemCgpFn {
                 .extend(attributes.extend_where.clone());
         }
 
-        if let Some(_raise_error) = &attributes.raise_error {
+        if attributes.handle_error.is_some() {
             attributes
                 .use_type
                 .attributes
@@ -122,13 +122,13 @@ impl PreprocessedItemCgpFn {
         let mut item_fn = self.item_fn.clone();
         let mut attributes = self.attributes.clone();
 
-        let error_predicate = if let Some(raise_error) = &attributes.raise_error {
+        let error_predicate = if let Some(handle_error) = &attributes.handle_error {
             attributes
                 .use_type
                 .attributes
                 .push(use_error_type_attribute()?);
 
-            let mut bounds = raise_error.to_bounds()?;
+            let mut bounds = handle_error.to_bounds()?;
 
             let extra_bounds = desugar_error_handlers(&item_fn.sig, &mut item_fn.block)?;
 

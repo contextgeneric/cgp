@@ -4,7 +4,7 @@ use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
 use crate::types::attributes::{
-    RaiseErrorAttribute, UseProviderAttribute, UseProviderAttributes, UseTypeAttribute,
+    HandleErrorAttribute, UseProviderAttribute, UseProviderAttributes, UseTypeAttribute,
     UseTypeAttributes,
 };
 
@@ -24,7 +24,7 @@ pub struct FunctionAttributes {
     /// The `#[impl_generics]` parameters.
     pub impl_generics: Vec<GenericParam>,
     /// TODO: doc
-    pub raise_error: Option<RaiseErrorAttribute>,
+    pub handle_error: Option<HandleErrorAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -70,21 +70,21 @@ impl FunctionAttributes {
                         .parse_args_with(Punctuated::<GenericParam, Comma>::parse_terminated)?;
 
                     parsed_attributes.impl_generics.extend(impl_generics);
-                } else if ident == "raise_error" {
-                    if parsed_attributes.raise_error.is_some() {
+                } else if ident == "handle_error" {
+                    if parsed_attributes.handle_error.is_some() {
                         return Err(syn::Error::new(
                             attribute.span(),
-                            "raise_error attribute can only be defined once",
+                            "handle_error attribute can only be defined once",
                         ));
                     }
 
                     match &attribute.meta {
                         syn::Meta::Path(_) => {
-                            parsed_attributes.raise_error = Some(RaiseErrorAttribute::default());
+                            parsed_attributes.handle_error = Some(HandleErrorAttribute::default());
                         }
                         _ => {
                             let raise_error = attribute.parse_args()?;
-                            parsed_attributes.raise_error = Some(raise_error);
+                            parsed_attributes.handle_error = Some(raise_error);
                         }
                     }
                 } else {
