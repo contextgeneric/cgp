@@ -1,4 +1,4 @@
-use proc_macro2::{Span, TokenTree};
+use proc_macro2::{Group, Span, TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::parse::Parse;
 use syn::parse2;
@@ -102,6 +102,86 @@ where
             })
             .collect(),
     )
+}
+
+/// Re-span every *synthesized* token of `body` onto `span`, at every depth, leaving the user's
+/// tokens at their own spans, and re-parse into `T`.
+///
+/// [`override_synthesized_span`] moves only the top-level tokens, so a synthesized call nested in a
+/// group, such as one inside a `match` arm, keeps the macro's call site, and a `#[track_caller]`
+/// location or an error caret on it points at the whole invocation. This variant recurses into every
+/// group. `span` must be a user token no resolvable name shares, as for
+/// [`override_synthesized_span`].
+///
+/// Postcondition: the result's tokens, read as text, equal `body`'s.
+/// Postcondition: every token, and every group's delimiters, whose span is the macro's call site, at
+/// any depth, has `span`; every other token keeps its own span.
+pub fn override_synthesized_span_deep<T>(span: Span, body: &T) -> syn::Result<T>
+where
+    T: Parse + ToTokens,
+{
+    let call_site_text = Span::call_site().source_text();
+
+    parse2(respan_token_trees(body.to_token_stream(), &mut |tree| {
+        is_synthesized(tree.span(), &call_site_text).then_some(span)
+    }))
+}
+
+/// Rebuild `tokens` with each token tree, at every depth, given the span `choose` returns for it,
+/// or its own span when `choose` returns `None`. A group's span is that of its delimiters; its
+/// contents are chosen separately.
+///
+/// Postcondition: the result's tokens, read as text, equal `tokens`'.
+/// Postcondition: `choose` is called once for every token tree at every depth, in source order,
+/// with a group before its contents.
+/// Postcondition: a group in which `choose` returns `None` for the group and for every tree inside
+/// it is returned unchanged, keeping its open and close delimiters' own spans.
+pub fn respan_token_trees(
+    tokens: TokenStream,
+    choose: &mut impl FnMut(&TokenTree) -> Option<Span>,
+) -> TokenStream {
+    respan_trees_tracking(tokens, choose).0
+}
+
+/// [`respan_token_trees`], also returning whether any tree at any depth was given a new span.
+fn respan_trees_tracking(
+    tokens: TokenStream,
+    choose: &mut impl FnMut(&TokenTree) -> Option<Span>,
+) -> (TokenStream, bool) {
+    let mut changed = false;
+
+    let trees = tokens
+        .into_iter()
+        .map(|tree| {
+            let new_span = choose(&tree);
+
+            let mut tree = match tree {
+                TokenTree::Group(group) => {
+                    let (inner, inner_changed) = respan_trees_tracking(group.stream(), choose);
+                    if inner_changed {
+                        changed = true;
+                        // `Group::new` stamps the call site, so restore the group's own span unless
+                        // `choose` replaces it below. A rebuilt group's delimiters share one span.
+                        let mut rebuilt = Group::new(group.delimiter(), inner);
+                        rebuilt.set_span(group.span());
+                        TokenTree::Group(rebuilt)
+                    } else {
+                        TokenTree::Group(group)
+                    }
+                }
+                other => other,
+            };
+
+            if let Some(span) = new_span {
+                changed = true;
+                tree.set_span(span);
+            }
+
+            tree
+        })
+        .collect();
+
+    (trees, changed)
 }
 
 /// Whether `token_span` was stamped by `quote!`/`parse_internal!` rather than
