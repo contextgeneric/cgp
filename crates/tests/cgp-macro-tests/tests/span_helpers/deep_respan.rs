@@ -40,40 +40,60 @@ fn label(tree: &TokenTree) -> String {
     }
 }
 
-// Property: the first postcondition of `respan_token_trees`, for a `choose` that never moves a
-//   token and for one that moves every token.
-#[test]
-fn respan_keeps_token_text() {
-    for (tokens, _) in cases() {
-        let kept = respan_token_trees(tokens.clone(), &mut |_| None);
-        assert_eq!(
-            kept.to_string(),
-            tokens.to_string(),
-            "no move keeps `{tokens}`"
-        );
+/// A named `choose` for `respan_token_trees`.
+type Policy = (&'static str, fn(&TokenTree) -> Option<Span>);
 
-        let moved = respan_token_trees(tokens.clone(), &mut |_| Some(Span::call_site()));
-        assert_eq!(
-            moved.to_string(),
-            tokens.to_string(),
-            "moving every token keeps `{tokens}`"
-        );
+/// The `choose` policies the tests run under: none moves a tree, so every group stays as it is;
+/// every tree moves; only groups move, so a group is re-spanned while its contents are not; only
+/// leaves move, so a group whose contents moved is rebuilt with its own span.
+fn policies() -> Vec<Policy> {
+    vec![
+        ("none", |_| None),
+        ("every tree", |_| Some(Span::call_site())),
+        ("groups only", |tree| {
+            matches!(tree, TokenTree::Group(_)).then(Span::call_site)
+        }),
+        ("leaves only", |tree| {
+            (!matches!(tree, TokenTree::Group(_))).then(Span::call_site)
+        }),
+    ]
+}
+
+// Property: the first postcondition of `respan_token_trees`, for every policy and every case.
+#[test]
+fn respan_keeps_token_text_under_every_policy() {
+    for (policy, choose) in policies() {
+        for (tokens, _) in cases() {
+            let result = respan_token_trees(tokens.clone(), &mut |tree| choose(tree));
+            assert_eq!(
+                result.to_string(),
+                tokens.to_string(),
+                "policy `{policy}` keeps the text of `{tokens}`",
+            );
+        }
     }
 }
 
-// Property: the second postcondition of `respan_token_trees`.
+// Property: the second postcondition of `respan_token_trees`, for every policy and every case.
 // Concern: a recursion that skipped a group's contents, or chose for a group only after its
-//   contents, would leave the nested calls of an inline `match` on the macro's call site.
-// Handled: each tree is passed to `choose` before a group's stream is rebuilt from its contents.
+//   contents, would leave the nested calls of an inline `match` on the macro's call site; one that
+//   stopped recursing once a group moved would skip that group's contents.
+// Handled: each tree is passed to `choose` before a group's stream is rebuilt from its contents,
+//   whatever `choose` returns for the group.
 #[test]
-fn respan_visits_every_tree_in_order() {
-    for (tokens, expected) in cases() {
-        let mut visited = Vec::new();
-        respan_token_trees(tokens.clone(), &mut |tree| {
-            visited.push(label(tree));
-            None
-        });
-        assert_eq!(visited, expected, "trees of `{tokens}` in source order");
+fn respan_visits_every_tree_in_order_under_every_policy() {
+    for (policy, choose) in policies() {
+        for (tokens, expected) in cases() {
+            let mut visited = Vec::new();
+            respan_token_trees(tokens.clone(), &mut |tree| {
+                visited.push(label(tree));
+                choose(tree)
+            });
+            assert_eq!(
+                visited, expected,
+                "policy `{policy}` visits the trees of `{tokens}` in source order",
+            );
+        }
     }
 }
 

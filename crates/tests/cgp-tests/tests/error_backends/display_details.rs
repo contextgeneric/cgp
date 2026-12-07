@@ -58,8 +58,9 @@ backend_app!(
 // Property: for every backend B in {anyhow, eyre, std} and every detail d: Display + Send + Sync +
 //   'static, wrapping an error with d through B's standard-error provider makes d's `Display` text
 //   the error's outermost message, with the wrapped error's messages after it in `{:#}`.
-// Concern: the providers' wrap bounds say only `Display`, but the existing tests wrap only
-//   `&'static str` and `String`, so a non-string detail had no runtime check.
+// Concern: a wrapper that served only string-like details, as one bounded on `AsRef<str>` or keyed
+//   on the detail's kind would if it routed non-string types elsewhere, still passes the tests that
+//   wrap `&'static str` and `String`; a number and a type of the test's own catch it.
 // Handled: each wrapper passes the detail to its library (`context`, `wrap_err`, or `WrapError`
 //   through `to_string`), which prints it with `Display`.
 #[test]

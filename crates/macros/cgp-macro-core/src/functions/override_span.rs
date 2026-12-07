@@ -110,9 +110,10 @@ where
 /// [`override_synthesized_span`] moves only the top-level tokens, so a synthesized call nested in a
 /// group, such as one inside a `match` arm, keeps the macro's call site, and a `#[track_caller]`
 /// location or an error caret on it points at the whole invocation. This variant recurses into every
-/// group. `span` must be a user token no resolvable name shares, as for
-/// [`override_synthesized_span`].
+/// group.
 ///
+/// Precondition: `span` is a user token that no resolvable name shares, such as an operator, as for
+/// [`override_synthesized_span`].
 /// Postcondition: the result's tokens, read as text, equal `body`'s.
 /// Postcondition: every token, and every group's delimiters, whose span is the macro's call site, at
 /// any depth, has `span`; every other token keeps its own span.
