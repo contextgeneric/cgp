@@ -56,4 +56,5 @@ export_constructs! {
     CanRaiseError,
     CanWrapError,
     ArgumentsWithContext,
+    FormattedArguments,
 }
