@@ -4,6 +4,8 @@
 
 pub mod anyhow_formatting;
 pub mod anyhow_raise_and_wrap;
+pub mod display_details;
+pub mod display_error_forwarding;
 pub mod eyre_formatting;
 pub mod eyre_location;
 pub mod eyre_raise_and_wrap;
