@@ -3,8 +3,8 @@
 //!
 //! Outside a procedural macro, `proc-macro2` runs in its fallback mode, where every span is the
 //! same and carries no source text, so these tests check the helpers' token text and traversal
-//! rather than the spans they set. The spans are checked end to end, by the location tests of the
-//! macros that use the helpers.
+//! rather than the spans they set. The spans can be checked only end to end, by the location tests
+//! of a macro that uses the helpers.
 //!
 //! See cgp-knowledge-base/cgp/implementation/README.md#spans.
 

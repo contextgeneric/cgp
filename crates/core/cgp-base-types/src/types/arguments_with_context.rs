@@ -6,8 +6,8 @@ use core::fmt::{self, Arguments, Debug};
 /// Never implements `Display` or `core::error::Error`: it is declared
 /// [`IsUnimplemented`](crate::types::IsUnimplemented) for
 /// [`ErrorImplKind`](crate::traits::ErrorImplKind) and
-/// [`DisplayImplKind`](crate::traits::DisplayImplKind), and an impl of either trait would overlap
-/// their blanket impls.
+/// [`DisplayImplKind`](crate::traits::DisplayImplKind), so an impl of `Display` or `Error` for it
+/// would make those declarations overlap the kind traits' blanket impls.
 pub struct ArgumentsWithContext<'a, Context: ?Sized> {
     /// The context that raised the message.
     pub context: &'a Context,

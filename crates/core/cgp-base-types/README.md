@@ -29,7 +29,7 @@ provider can serve these messages beside every standard error.
 Projects reach these types through the `cgp` crate, which re-exports them under `cgp::core::base`
 and the macros that build them under `cgp::prelude`, so they depend on
 [`cgp`](https://crates.io/crates/cgp) alone, as the example does. The website's reference has a page
-for each of its main items: [`Symbol!`](https://contextgeneric.dev/docs/reference/macros/symbol),
+for each of its type-level items: [`Symbol!`](https://contextgeneric.dev/docs/reference/macros/symbol),
 [`Cons`](https://contextgeneric.dev/docs/reference/types/cons),
 [`Nil`](https://contextgeneric.dev/docs/reference/types/nil),
 [`Chars`](https://contextgeneric.dev/docs/reference/types/chars),
