@@ -16,39 +16,56 @@ Each provider goes into the wiring under the components its row names:
 | Provider | Wire it to | What it does |
 |---|---|---|
 | `UseAnyhowError` | `ErrorTypeProviderComponent` | sets the context's `Error` to `anyhow::Error` |
-| `RaiseAnyhowError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises a standard error without formatting it, so `downcast_ref` still finds it; wraps a `Display + Send + Sync + 'static` detail as anyhow context |
+| `RaiseAnyhowError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises a standard error without formatting it, so `downcast_ref` still finds it; wraps a `Display + Send + Sync + 'static` detail as anyhow context; raises and wraps the formatted messages of `#[handle_error]` as their text |
 | `DebugAnyhowError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises or wraps any `Debug` value as a message formatted with `{:?}` |
 | `DisplayAnyhowError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises or wraps any `Display` value as a message formatted with `{}` |
 
-A context usually routes each source type to the provider that suits it:
+A context that raises standard errors and the formatted messages of `#[handle_error]` wires
+`RaiseAnyhowError` to both error components in one line:
 
 ```rust,ignore
+use core::num::ParseIntError;
+
 use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapperComponent};
 use cgp::prelude::*;
-use cgp_error_anyhow::{DisplayAnyhowError, RaiseAnyhowError, UseAnyhowError};
+use cgp_error_anyhow::{RaiseAnyhowError, UseAnyhowError};
+
+#[cgp_fn]
+#[handle_error]
+fn parse_port(&self, raw: &str) -> Result<u16, Error> {
+    if raw.is_empty() {
+        return Err(raise_error!("no port given"));
+    }
+    raw.parse::<u16>()
+        .raise_and_wrap_error::<ParseIntError>("invalid port {raw:?}")
+}
 
 pub struct App;
 
 delegate_components! {
     App {
-        open ErrorRaiserComponent;
-
         ErrorTypeProviderComponent: UseAnyhowError,
-        @ErrorRaiserComponent.std::io::Error: RaiseAnyhowError,
-        @ErrorRaiserComponent.String: DisplayAnyhowError,
-        ErrorWrapperComponent: RaiseAnyhowError,
+        [ErrorRaiserComponent, ErrorWrapperComponent]: RaiseAnyhowError,
     }
 }
 
 fn main() {
-    let error = App::raise_error(std::io::Error::other("disk full"));
-    let error = App::wrap_error(error, "while saving");
-    assert_eq!(format!("{error:#}"), "while saving: disk full");
+    let error = App.parse_port("").unwrap_err();
+    assert_eq!(format!("{error}"), "no port given");
+
+    let error = App.parse_port("80a").unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "invalid port \"80a\": invalid digit found in string"
+    );
 }
 ```
 
-A `String` is not a standard error, so it needs `DisplayAnyhowError` or `DebugAnyhowError`, and the
-debug form prints it with quotes. The crate itself is `no_std` and builds anyhow without its `std`
+A `String` is not a standard error, so raising one needs `DisplayAnyhowError` or
+`DebugAnyhowError`, and the debug form prints it with quotes. Routing it there takes
+`open ErrorRaiserComponent` and an entry for each source type, and the formatted messages then need
+entries of their own, `@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError` and the
+same for `ArgumentsWithContext<'a, App>`. The crate itself is `no_std` and builds anyhow without its `std`
 feature. When another crate in the dependency graph enables that feature, the parts of anyhow that
 need `std`, such as backtrace capture, turn on as well.
 

@@ -8,5 +8,6 @@ mod impls;
 
 pub use anyhow::Error;
 pub use impls::{
-    AnyhowArguments, DebugAnyhowError, DisplayAnyhowError, RaiseAnyhowError, UseAnyhowError,
+    DebugAnyhowError, DisplayAnyhowError, IntoAnyhowContext, IntoAnyhowError, RaiseAnyhowError,
+    UseAnyhowError,
 };

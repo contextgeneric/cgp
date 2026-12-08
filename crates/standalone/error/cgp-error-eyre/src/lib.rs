@@ -6,4 +6,6 @@ extern crate alloc;
 mod impls;
 
 pub use eyre::Error;
-pub use impls::{DebugEyreError, DisplayEyreError, RaiseEyreError, UseEyreError};
+pub use impls::{
+    DebugEyreError, DisplayEyreError, IntoEyreContext, IntoEyreReport, RaiseEyreError, UseEyreError,
+};
