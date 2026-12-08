@@ -1,0 +1,162 @@
+//! `#[handle_error]` on `#[cgp_fn]` rejects the magic-method calls it cannot rewrite, each with a
+//! message on the offending token, before `format_args!` or the `where` clause reports a less
+//! direct error: a message passed to `.raise_error()`, a turbofish that is empty, holds two
+//! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that does
+//! not start with a string literal, a magic method inside a macro body that does not parse as
+//! expressions, and a second `#[handle_error]`. Every rejection in a body is reported, not only the
+//! first.
+//!
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
+//! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
+
+use proc_macro2::TokenStream;
+use quote::quote;
+
+use super::assert_macro_rejects_with;
+
+/// `#[cgp_fn]` on a `#[handle_error]` function with a `&self` receiver and `body`.
+fn handle_error_fn(body: TokenStream) -> syn::Result<TokenStream> {
+    cgp_macro_lib::cgp_fn(
+        quote!(),
+        quote! {
+            #[handle_error]
+            pub fn run(&self) -> Result<(), Error> #body
+        },
+    )
+}
+
+#[test]
+fn rejects_message_on_raise_error() {
+    assert_macro_rejects_with(
+        "a message passed to .raise_error()",
+        "`.raise_error()` takes no message; use `.raise_and_wrap_error(\"…\")` to add one",
+        || handle_error_fn(quote!({ load().raise_error("failed") })),
+    );
+}
+
+#[test]
+fn rejects_empty_turbofish() {
+    // Written as a string, since rustfmt drops an empty turbofish inside `quote!`.
+    let body: TokenStream = "{ load().raise_error::<>() }".parse().unwrap();
+    assert_macro_rejects_with(
+        "an empty turbofish",
+        "expected one source error type in the turbofish",
+        || handle_error_fn(body),
+    );
+}
+
+#[test]
+fn rejects_two_type_arguments() {
+    assert_macro_rejects_with(
+        "two type arguments",
+        "expected one source error type in the turbofish, found more",
+        || handle_error_fn(quote!({ load().raise_error::<A, B>() })),
+    );
+}
+
+#[test]
+fn rejects_lifetime_argument() {
+    assert_macro_rejects_with(
+        "a lifetime argument",
+        "expected a source error type in the turbofish",
+        || handle_error_fn(quote!({ load().raise_and_wrap_error::<'a>("failed") })),
+    );
+}
+
+// Concern: the branch copied `_` into the `where` clause, where it fails with `E0121`.
+#[test]
+fn rejects_inferred_source_type() {
+    assert_macro_rejects_with(
+        "a `_` source type",
+        "the source error type cannot be `_`, since it becomes a `where` bound; name the type, or \
+         omit the turbofish and list the type in `#[handle_error(...)]`",
+        || handle_error_fn(quote!({ load().raise_error::<_>() })),
+    );
+}
+
+#[test]
+fn rejects_turbofish_on_wrap_error() {
+    assert_macro_rejects_with(
+        "a turbofish on .wrap_error()",
+        "`.wrap_error()` takes no type argument; use `.raise_and_wrap_error::<E>(\"…\")` to raise \
+         a source error first",
+        || handle_error_fn(quote!({ load().wrap_error::<A>("failed") })),
+    );
+}
+
+#[test]
+fn rejects_missing_message() {
+    assert_macro_rejects_with(
+        "`.wrap_error()` without a message",
+        "`.wrap_error()` needs a message: a format string and its arguments",
+        || handle_error_fn(quote!({ load().wrap_error() })),
+    );
+    assert_macro_rejects_with(
+        "`raise_error!()` without a message",
+        "`raise_error!` needs a message: a format string and its arguments",
+        || handle_error_fn(quote!({ Err(raise_error!()) })),
+    );
+}
+
+#[test]
+fn rejects_non_literal_message() {
+    assert_macro_rejects_with(
+        "a message that is not a string literal",
+        "`.raise_and_wrap_error()` expects its message to start with a string literal",
+        || handle_error_fn(quote!({ load().raise_and_wrap_error::<A>(message) })),
+    );
+}
+
+// Concern: the branch could not see inside a macro call, and left the magic method as a call to a
+// method that does not exist (`E0599`); a body that does not parse as expressions still cannot be
+// rewritten, so it is rejected on the magic method's name.
+#[test]
+fn rejects_magic_method_in_unparsable_macro_body() {
+    assert_macro_rejects_with(
+        "a magic method in a macro body that does not parse",
+        "`#[handle_error]` cannot rewrite a magic method inside this macro, whose body is not a \
+         list of expressions; bind the result to a variable outside the macro first",
+        || handle_error_fn(quote!({ Ok(vec![load().raise_error::<A>(); 2]) })),
+    );
+}
+
+#[test]
+fn rejects_second_handle_error() {
+    assert_macro_rejects_with(
+        "two #[handle_error] attributes",
+        "handle_error attribute can only be defined once",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote! {
+                    #[handle_error]
+                    #[handle_error(String)]
+                    pub fn run(&self) -> Result<(), Error> { Ok(()) }
+                },
+            )
+        },
+    );
+}
+
+// Property: the third postcondition of `desugar_error_handlers`: every rejection in the body is
+// reported. Concern: the branch kept only the last error and kept walking after one.
+#[test]
+fn reports_every_rejection() {
+    let error = handle_error_fn(quote!({
+        load().raise_error("first")?;
+        load().wrap_error::<A>("second")
+    }))
+    .expect_err("both calls are rejected");
+
+    let messages: Vec<String> = error.into_iter().map(|error| error.to_string()).collect();
+    assert_eq!(
+        messages,
+        vec![
+            "`.raise_error()` takes no message; use `.raise_and_wrap_error(\"…\")` to add one"
+                .to_owned(),
+            "`.wrap_error()` takes no type argument; use `.raise_and_wrap_error::<E>(\"…\")` to \
+             raise a source error first"
+                .to_owned(),
+        ],
+    );
+}

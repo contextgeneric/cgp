@@ -1,0 +1,94 @@
+//! What the rewrite leaves alone, and what it reaches inside macro bodies and closures.
+
+use cgp_macro_core::visitors::QualifiedSelf;
+use quote::quote;
+
+use super::{block_text, desugar};
+
+// Property: the first postcondition of `desugar_error_handlers`: a nested item keeps its magic
+// methods, since its `Self` and `self` are its own.
+// Concern: the branch rewrote `raise_error!` inside a nested `fn`, whose expansion then named the
+// outer `Self` and `self` and failed with `E0401` and `E0434`.
+#[test]
+fn nested_item_keeps_its_magic_methods() {
+    let body = quote!({
+        fn helper(code: u32) -> Error {
+            raise_error!("nested: {}", code)
+        }
+        load().wrap_error("outer")
+    });
+
+    let (actual, _) = desugar(&QualifiedSelf::SelfType, "&self", body);
+
+    assert!(
+        actual.contains("raise_error ! (\"nested: {}\" , code)"),
+        "the nested item's `raise_error!` stays as written: {actual}",
+    );
+    assert!(
+        !actual.contains(". wrap_error"),
+        "the outer `.wrap_error` is rewritten: {actual}",
+    );
+}
+
+// Property: the first postcondition of `desugar_error_handlers`: a call through a path, and a
+// `raise_error!` named by a path, are not magic methods and stay as written.
+#[test]
+fn path_calls_stay_as_written() {
+    let body = quote!({
+        Wrapper::wrap_error(&w, "detail");
+        crate::raise_error!("user macro")
+    });
+
+    let (actual, bounds) = desugar(&QualifiedSelf::SelfType, "&self", body.clone());
+
+    assert_eq!(actual, block_text(body));
+    assert!(
+        bounds.is_empty(),
+        "no bound for calls left alone: {bounds:?}"
+    );
+}
+
+// Property: the first postcondition of `desugar_error_handlers`: a macro body that parses as
+// expressions is rewritten, and one without a magic method is left as written.
+// Concern: the branch could not see inside a macro call, so `vec![r.raise_error()]` kept a call to
+// a method that does not exist and failed with `E0599`.
+#[test]
+fn macro_bodies_are_rewritten_only_when_they_hold_a_magic_method() {
+    let untouched = quote!({
+        println!("{}", value);
+        matches!(value, Some(_) | None)
+    });
+    let (actual, _) = desugar(&QualifiedSelf::SelfType, "&self", untouched.clone());
+    assert_eq!(actual, block_text(untouched));
+
+    let (actual, bounds) = desugar(
+        &QualifiedSelf::SelfType,
+        "&self",
+        quote!({ vec![load().raise_error::<A>()] }),
+    );
+    assert!(
+        actual.starts_with("{ vec ! [match load ()"),
+        "the magic method inside `vec!` is rewritten: {actual}",
+    );
+    assert_eq!(
+        bounds.len(),
+        1,
+        "the rewritten call adds its bound: {bounds:?}"
+    );
+}
+
+// Property: the first postcondition of `desugar_error_handlers`: a closure shares the function's
+// `Self` and `self`, so its magic methods are rewritten.
+#[test]
+fn closures_are_rewritten() {
+    let (actual, _) = desugar(
+        &QualifiedSelf::SelfType,
+        "&self",
+        quote!({ items.iter().map(|item| item.parse().raise_error::<A>()) }),
+    );
+
+    assert!(
+        !actual.contains(". raise_error"),
+        "the closure's `.raise_error` is rewritten: {actual}",
+    );
+}

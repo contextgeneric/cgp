@@ -9,7 +9,7 @@ use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
 use crate::types::implicits::ImplicitArgFields;
-use crate::visitors::desugar_error_handlers;
+use crate::visitors::{QualifiedSelf, desugar_error_handlers};
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
 pub struct PreprocessedItemCgpFn {
@@ -130,9 +130,18 @@ impl PreprocessedItemCgpFn {
 
             let mut bounds = handle_error.to_bounds()?;
 
-            let extra_bounds = desugar_error_handlers(&item_fn.sig, &mut item_fn.block)?;
+            let receiver = item_fn.sig.receiver().cloned();
+            let body_bounds = desugar_error_handlers(
+                &QualifiedSelf::SelfType,
+                receiver.as_ref(),
+                &mut item_fn.block,
+            )?;
 
-            bounds.extend(extra_bounds);
+            for bound in body_bounds {
+                if !bounds.iter().any(|existing| existing == &bound) {
+                    bounds.push(bound);
+                }
+            }
 
             let predicate = parse_internal! {
                 Self: #bounds
