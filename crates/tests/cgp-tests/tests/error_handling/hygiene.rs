@@ -54,6 +54,7 @@ use without_prelude::{CheckLevel, CheckName};
 // Concern: the branch named the bounds of a function without a receiver as a bare `CanRaiseError`,
 // which failed with `E0405` in a module without the prelude; a receiver adds the paths of
 // `ArgumentsWithContext` and `Borrow`.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn compiles_without_the_prelude() {
     assert_eq!(App::check_level(2), Ok(2));

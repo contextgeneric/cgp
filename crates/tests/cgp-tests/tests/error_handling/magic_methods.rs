@@ -165,6 +165,12 @@ pub fn check_code_borrowed<'a>(&'a self, code: u32) -> Result<u32, Error> {
 
 #[cgp_fn]
 #[handle_error]
+pub fn check_named_argument(&self, code: u32) -> Result<u32, Error> {
+    Err(raise_error!("code {c:03}", c = code))
+}
+
+#[cgp_fn]
+#[handle_error]
 pub fn check_name<Name: core::fmt::Display>(&self, name: Name) -> Result<(), Error> {
     Err(raise_error!("bad name {name}"))
 }
@@ -188,6 +194,8 @@ fn raise_error_macro_raises_the_message_with_its_context() {
 
 // Property: G1 for `.raise_error::<E>()` and for `.raise_error()` with `E` listed in
 // `#[handle_error(E)]`: the error is raised as `E`, and the value passes through.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
+// Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
 fn raise_error_raises_the_source_error() {
     assert_eq!(app().lookup("present"), Ok(1));
@@ -199,6 +207,8 @@ fn raise_error_raises_the_source_error() {
 }
 
 // Property: G1 for `.wrap_error`: the abstract error is wrapped with the message, not raised again.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
+// Reaches: a nonzero code makes `check_code` fail, so the `Err` arm runs.
 #[test]
 fn wrap_error_wraps_the_abstract_error() {
     assert_eq!(app().check_twice(0), Ok(0));
@@ -209,6 +219,8 @@ fn wrap_error_wraps_the_abstract_error() {
 }
 
 // Property: G1 for `.raise_and_wrap_error::<E>`: the error is raised as `E`, then wrapped.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
+// Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
 fn raise_and_wrap_error_raises_then_wraps() {
     assert_eq!(app().lookup_in_detail("present"), Ok(1));
@@ -221,6 +233,7 @@ fn raise_and_wrap_error_raises_then_wraps() {
 // Property: G1 for every receiver form: the message borrows the context through `Borrow<Self>`.
 // Concern: a `&'a self` receiver declares `'a` on the impl, which a `for<'a>` binder on the message
 // bound would shadow (`E0496`), so the binder is `'__message`.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn every_receiver_form_lends_its_context() {
     assert_eq!(
@@ -243,12 +256,27 @@ fn every_receiver_form_lends_its_context() {
 
 // Property: G1 in a function generic over a type: the generic lands on the trait and the impl, and
 // the message bounds name only `Self`.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn generic_functions_raise_messages() {
     assert_eq!(app().check_name("x"), Err("[app] bad name x".to_owned()));
 }
 
+// Property: G1 for a message with a named argument: the visitor parses the message as
+// expressions, so `c = code` is an assignment expression that it must print back unchanged for
+// `format_args!` to read it as a named argument.
+// Concern: re-emitting the parsed message could change how `format_args!` reads it.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
+#[test]
+fn named_arguments_reach_format_args() {
+    assert_eq!(
+        app().check_named_argument(7),
+        Err("[app] code 007".to_owned())
+    );
+}
+
 // Property: G1 without a receiver: each message is a `FormattedArguments`, which carries no context.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn messages_without_a_receiver_carry_no_context() {
     assert_eq!(App::parse_level(2), Ok(2));

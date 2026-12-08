@@ -67,6 +67,7 @@ pub fn describe(&self) -> Result<String, Error> {
 
 // Property: G6: a magic method inside a macro body that parses as expressions is rewritten.
 // Concern: the branch left `vec![r.raise_error()]` as a call to a method that does not exist.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn magic_methods_in_macro_bodies_are_rewritten() {
     assert_eq!(App.collect(true), Ok(vec![1, 2]));
@@ -77,6 +78,7 @@ fn magic_methods_in_macro_bodies_are_rewritten() {
 // call of the type's own method.
 // Concern: the branch rewrote `raise_error!` in a nested `fn`, whose expansion then named the
 // outer `Self` and `self` (`E0401`, `E0434`).
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn nested_items_and_path_calls_stay_as_written() {
     assert_eq!(

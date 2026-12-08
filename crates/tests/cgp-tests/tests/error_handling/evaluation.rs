@@ -97,6 +97,7 @@ fn assert_send<T: Send>(_: &T) {}
 // runs inside the function's own `async` body.
 // Concern: the branch's `map_err` closure rejected an `.await` with `E0728`, and a call that takes
 // the message as an argument would run it on success too.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn message_arguments_run_only_on_error() {
     let app = App {
@@ -125,6 +126,8 @@ fn message_arguments_run_only_on_error() {
 
 // Property: G2: a `?` among a message's arguments returns from the function, as in its body,
 // rather than from a closure.
+// Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
+// Reaches: `outcome(false)` fails, so the message runs; `"seven"` makes its `?` return early.
 #[test]
 fn question_mark_in_a_message_returns_from_the_function() {
     let app = App {

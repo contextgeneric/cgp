@@ -50,12 +50,19 @@ fn path_calls_stay_as_written() {
 
 // Property: the first postcondition of `desugar_error_handlers`: a macro body that parses as
 // expressions is rewritten, and one without a magic method is left as written.
+// Reaches: the untouched bodies hold the names a magic method uses, in no position the scan for
+// magic names accepts: a plain identifier, and `raise_error!` after `::`, each in a body that does not
+// parse, where a false match would be rejected rather than re-emitted unchanged.
 // Concern: the branch could not see inside a macro call, so `vec![r.raise_error()]` kept a call to
 // a method that does not exist and failed with `E0599`.
 #[test]
 fn macro_bodies_are_rewritten_only_when_they_hold_a_magic_method() {
+    // `wrap_error` as a plain name and a path-qualified `raise_error!` are not magic names; inside a
+    // body that does not parse, such as `vec![x; n]`, a false match would be rejected.
     let untouched = quote!({
         println!("{}", value);
+        let names = vec![wrap_error; 2];
+        let messages = vec![crate::raise_error!("user macro"); 2];
         matches!(value, Some(_) | None)
     });
     let (actual, _) = desugar(&QualifiedSelf::SelfType, "&self", untouched.clone());
