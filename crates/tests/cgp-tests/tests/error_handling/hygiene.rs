@@ -74,6 +74,8 @@ use without_prelude::{CheckLevel, CheckName};
 // bare `CanRaiseError`, which failed with `E0405` in a module without the prelude; a receiver adds
 // the paths of `ArgumentsWithContext` and `Borrow`, and a provider adds its context type in place
 // of `Self`.
+// Handled: the expansion names every CGP item through `::cgp::macro_prelude` and every standard one
+// through `::core`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn compiles_without_the_prelude() {

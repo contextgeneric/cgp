@@ -45,6 +45,8 @@ pub fn check_name_length(&self, #[implicit] name: &Name, limit: usize) -> Result
 // infers from the `name` field, and the message formats the implicit argument of that type.
 // Concern: `#[handle_error]` and `#[impl_generics]` both change the generated impl, its bounds and
 // its generic list, and the message formats an implicit argument whose type only the impl names.
+// Handled: `#[handle_error]`'s bounds join the impl's `where` clause beside the `Name` parameter,
+// and the host binds the implicit argument at the start of the body, before the message reads it.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target, and
 // `#[impl_generics]`' own tests in `generic_components`.
 // Reaches: a limit of 3 passes a three-letter name and fails a longer one, so both arms run.
