@@ -53,7 +53,7 @@ pub fn fail_fn(&self) -> Result<(), Error> {
     Err(raise_error!("failed"))
 }
 
-/// A component whose method returns the abstract error.
+/// A component for the `#[handle_error]` provider, whose marker struct the macro documents.
 #[cgp_component(Failer)]
 #[use_type(HasErrorType.Error)]
 pub trait CanFail {

@@ -1,9 +1,9 @@
-//! `#[handle_error]` beside `#[impl_generics(...)]` on a `#[cgp_fn]`: the message bound and the
-//! impl-only parameter both land on the generated impl, and a message formats an implicit argument
+//! A `#[cgp_fn]` that carries both `#[handle_error]` and `#[impl_generics(...)]` generates an impl
+//! with the message bound and the impl-only parameter, and its message formats an implicit argument
 //! of the inferred type.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
-//! cgp-knowledge-base/cgp/reference/attributes/impl_generics.md for the attribute it meets.
+//! cgp-knowledge-base/cgp/reference/attributes/impl_generics.md for the other attribute.
 
 use core::fmt::Display;
 
@@ -45,8 +45,8 @@ pub fn check_name_length(&self, #[implicit] name: &Name, limit: usize) -> Result
 // infers from the `name` field, and the message formats the implicit argument of that type.
 // Concern: `#[handle_error]` and `#[impl_generics]` both change the generated impl, its bounds and
 // its generic list, and the message formats an implicit argument whose type only the impl names.
-// Handled: `#[handle_error]`'s bounds join the impl's `where` clause beside the `Name` parameter,
-// and the host binds the implicit argument at the start of the body, before the message reads it.
+// Handled: the host adds `#[handle_error]`'s bounds to the impl's `where` clause beside the `Name`
+// parameter, and binds the implicit argument at the start of the body, before the message reads it.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target, and
 // `#[impl_generics]`' own tests in `generic_components`.
 // Reaches: a limit of 3 passes a three-letter name and fails a longer one, so both arms run.
