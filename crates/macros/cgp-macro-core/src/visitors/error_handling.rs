@@ -55,7 +55,7 @@ pub enum SelfMode {
     Other,
 }
 
-impl<'a> VisitMut for ErrorHandlingVisitor {
+impl VisitMut for ErrorHandlingVisitor {
     fn visit_expr_mut(&mut self, expr: &mut Expr) {
         let replaced_res = self.replace_expr(expr);
 
