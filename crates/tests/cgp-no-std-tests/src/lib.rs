@@ -17,6 +17,7 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
 use cgp::prelude::*;
 
 /// A component, so the build exercises the component macros.
@@ -69,6 +70,40 @@ check_components! {
     }
 }
 
+/// A context whose error is a static string, so raising needs no allocator.
+#[derive(HasField)]
+pub struct Counter {
+    /// The count `check_count` reads.
+    pub count: u32,
+}
+
+/// A raiser that drops the message, so it formats nothing.
+#[cgp_impl(new DropMessage)]
+impl<'a> ErrorRaiser<ArgumentsWithContext<'a, Counter>> for Counter {
+    fn raise_error(_message: ArgumentsWithContext<'a, Counter>) -> &'static str {
+        "count too high"
+    }
+}
+
+delegate_components! {
+    Counter {
+        ErrorTypeProviderComponent: UseType<&'static str>,
+        ErrorRaiserComponent: DropMessage,
+    }
+}
+
+/// A `#[handle_error]` function, so the build exercises the magic methods' expansion and the
+/// message types.
+#[cgp_fn]
+#[handle_error]
+pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
+    if count <= 3 {
+        Ok(count)
+    } else {
+        Err(raise_error!("count {count} is above 3"))
+    }
+}
+
 /// A type-level string, so the build exercises the type-level primitives.
 pub type NameTag = Symbol!("name");
 
@@ -89,5 +124,11 @@ mod tests {
     #[test]
     fn the_context_greets() {
         assert_eq!(App.greet(), "Hello");
+    }
+
+    #[test]
+    fn the_counter_raises_above_three() {
+        assert_eq!(Counter { count: 2 }.check_count(), Ok(2));
+        assert_eq!(Counter { count: 5 }.check_count(), Err("count too high"));
     }
 }

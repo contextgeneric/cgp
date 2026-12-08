@@ -46,6 +46,30 @@ pub fn greet_fn(&self, #[implicit] name: &str) -> String {
     name.to_owned()
 }
 
+/// A `#[handle_error]` function, whose trait and method the macro documents.
+#[cgp_fn]
+#[handle_error]
+pub fn fail_fn(&self) -> Result<(), Error> {
+    Err(raise_error!("failed"))
+}
+
+/// A component whose method returns the abstract error.
+#[cgp_component(Failer)]
+#[use_type(HasErrorType.Error)]
+pub trait CanFail {
+    /// Fails.
+    fn fail(&self) -> Result<(), Error>;
+}
+
+/// A `#[handle_error]` provider, whose struct the macro documents.
+#[cgp_impl(new FailWithMessage)]
+#[handle_error]
+impl Failer {
+    fn fail(&self) -> Result<(), Error> {
+        Err(raise_error!("failed"))
+    }
+}
+
 /// An abstract type, whose marker struct the macro documents.
 #[cgp_type]
 pub trait HasProbeType {

@@ -1,10 +1,16 @@
-//! The expansion names every CGP item through `::cgp`, so a `#[handle_error]` function compiles in
-//! a module that does not import the prelude.
+//! The expansion names every CGP item through `::cgp`, so a `#[handle_error]` function or provider
+//! compiles in a module that does not import the prelude.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
 use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
 use cgp::prelude::*;
+
+#[cgp_component(ScoreChecker)]
+#[use_type(HasErrorType.Error)]
+pub trait CanCheckScore {
+    fn check_score(&self, score: u32) -> Result<u32, Error>;
+}
 
 pub struct App;
 
@@ -26,6 +32,7 @@ delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserComponent: FormatMessage,
+        ScoreCheckerComponent: without_prelude::CheckScoreBelowTen,
     }
 }
 
@@ -46,6 +53,18 @@ pub mod without_prelude {
     pub fn check_name(&self, name: &str) -> Result<(), Error> {
         Err(raise_error!("bad name {name}"))
     }
+
+    #[cgp::prelude::cgp_impl(new CheckScoreBelowTen)]
+    #[handle_error]
+    impl super::ScoreChecker {
+        fn check_score(&self, score: u32) -> Result<u32, Error> {
+            if score < 10 {
+                Ok(score)
+            } else {
+                Err(raise_error!("score {score} is not below 10"))
+            }
+        }
+    }
 }
 
 use without_prelude::{CheckLevel, CheckName};
@@ -53,11 +72,17 @@ use without_prelude::{CheckLevel, CheckName};
 // Property: G7: the expansion does not depend on the caller's imports.
 // Concern: an earlier draft of the visitor named the bounds of a function without a receiver as a
 // bare `CanRaiseError`, which failed with `E0405` in a module without the prelude; a receiver adds
-// the paths of `ArgumentsWithContext` and `Borrow`.
+// the paths of `ArgumentsWithContext` and `Borrow`, and a provider adds its context type in place
+// of `Self`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn compiles_without_the_prelude() {
     assert_eq!(App::check_level(2), Ok(2));
     assert_eq!(App::check_level(5), Err("level 5 is above 3".to_owned()));
     assert_eq!(App.check_name("x"), Err("app: bad name x".to_owned()));
+    assert_eq!(App.check_score(4), Ok(4));
+    assert_eq!(
+        App.check_score(12),
+        Err("app: score 12 is not below 10".to_owned())
+    );
 }
