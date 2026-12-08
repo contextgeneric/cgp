@@ -92,3 +92,20 @@ fn closures_are_rewritten() {
         "the closure's `.raise_error` is rewritten: {actual}",
     );
 }
+
+// Property: the first postcondition of `desugar_error_handlers`: a struct-literal receiver, which a
+// `match` scrutinee cannot hold bare, is rewritten into a `match` that still parses.
+// Concern: `match Outcome { … } { … }` would read the struct literal's braces as the `match` body.
+#[test]
+fn struct_literal_receiver_is_parenthesized() {
+    let (actual, _) = desugar(
+        &QualifiedSelf::SelfType,
+        "&self",
+        quote!({ Outcome { code: 1 }.into_result().raise_error::<A>() }),
+    );
+
+    assert!(
+        actual.starts_with("{ match (Outcome { code : 1 }) . into_result () {"),
+        "the struct literal is parenthesized: {actual}",
+    );
+}

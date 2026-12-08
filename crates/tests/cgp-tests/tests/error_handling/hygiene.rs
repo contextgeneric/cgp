@@ -15,6 +15,13 @@ impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
     }
 }
 
+#[cgp_impl(FormatMessage)]
+impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
+    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
+        format!("app: {}", message.arguments)
+    }
+}
+
 delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
@@ -33,15 +40,23 @@ pub mod without_prelude {
             Err(raise_error!("level {level} is above 3"))
         }
     }
+
+    #[cgp::prelude::cgp_fn]
+    #[handle_error]
+    pub fn check_name(&self, name: &str) -> Result<(), Error> {
+        Err(raise_error!("bad name {name}"))
+    }
 }
 
-use without_prelude::CheckLevel;
+use without_prelude::{CheckLevel, CheckName};
 
 // Property: G7: the expansion does not depend on the caller's imports.
 // Concern: the branch named the bounds of a function without a receiver as a bare `CanRaiseError`,
-// which failed with `E0405` in a module without the prelude.
+// which failed with `E0405` in a module without the prelude; a receiver adds the paths of
+// `ArgumentsWithContext` and `Borrow`.
 #[test]
 fn compiles_without_the_prelude() {
     assert_eq!(App::check_level(2), Ok(2));
     assert_eq!(App::check_level(5), Err("level 5 is above 3".to_owned()));
+    assert_eq!(App.check_name("x"), Err("app: bad name x".to_owned()));
 }

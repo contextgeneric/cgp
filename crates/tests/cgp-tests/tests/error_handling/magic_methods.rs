@@ -137,6 +137,38 @@ pub fn lookup_without_context(key: &str) -> Result<u32, Error> {
     find(key).raise_and_wrap_error::<Failure>("looking up {key}")
 }
 
+// One function per receiver form beside `&self`, each building a message from the context.
+
+#[cgp_fn]
+#[handle_error]
+pub fn check_code_mut(&mut self, code: u32) -> Result<u32, Error> {
+    Err(raise_error!("mutable code {code}"))
+}
+
+#[cgp_fn]
+#[handle_error]
+pub fn check_code_owned(self, code: u32) -> Result<u32, Error> {
+    Err(raise_error!("owned code {code}"))
+}
+
+#[cgp_fn]
+#[handle_error]
+pub fn check_code_boxed(self: Box<Self>, code: u32) -> Result<u32, Error> {
+    Err(raise_error!("boxed code {code}"))
+}
+
+#[cgp_fn]
+#[handle_error]
+pub fn check_code_borrowed<'a>(&'a self, code: u32) -> Result<u32, Error> {
+    Err(raise_error!("borrowed code {code}"))
+}
+
+#[cgp_fn]
+#[handle_error]
+pub fn check_name<Name: core::fmt::Display>(&self, name: Name) -> Result<(), Error> {
+    Err(raise_error!("bad name {name}"))
+}
+
 fn app() -> App {
     App {
         name: "app".to_owned(),
@@ -184,6 +216,36 @@ fn raise_and_wrap_error_raises_then_wraps() {
         app().lookup_in_detail("absent"),
         Err("[app] looking up absent: failure: missing".to_owned()),
     );
+}
+
+// Property: G1 for every receiver form: the message borrows the context through `Borrow<Self>`.
+// Concern: a `&'a self` receiver declares `'a` on the impl, which a `for<'a>` binder on the message
+// bound would shadow (`E0496`), so the binder is `'__message`.
+#[test]
+fn every_receiver_form_lends_its_context() {
+    assert_eq!(
+        app().check_code_mut(7),
+        Err("[app] mutable code 7".to_owned())
+    );
+    assert_eq!(
+        app().check_code_owned(7),
+        Err("[app] owned code 7".to_owned())
+    );
+    assert_eq!(
+        Box::new(app()).check_code_boxed(7),
+        Err("[app] boxed code 7".to_owned()),
+    );
+    assert_eq!(
+        app().check_code_borrowed(7),
+        Err("[app] borrowed code 7".to_owned())
+    );
+}
+
+// Property: G1 in a function generic over a type: the generic lands on the trait and the impl, and
+// the message bounds name only `Self`.
+#[test]
+fn generic_functions_raise_messages() {
+    assert_eq!(app().check_name("x"), Err("[app] bad name x".to_owned()));
 }
 
 // Property: G1 without a receiver: each message is a `FormattedArguments`, which carries no context.
