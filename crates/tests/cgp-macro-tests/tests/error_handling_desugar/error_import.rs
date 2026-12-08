@@ -1,5 +1,7 @@
 //! `add_error_import` adds the error import only when the item lacks one, so an explicit import of
 //! the error type, pinned or aliased, works beside `#[handle_error]`.
+//!
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
 
 use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes, add_error_import};
 use quote::ToTokens;
@@ -33,10 +35,12 @@ fn parse_specs(specs: &[&str]) -> Vec<UseTypeAttribute> {
 const ADDED: &str = ":: cgp :: macro_prelude :: HasErrorType.Error";
 
 // Property: the postcondition of `add_error_import`: the import is added exactly when no spec
-// imports `Error` from `HasErrorType`, under any alias, and no spec uses the alias `Error`; the
-// other specs stay as they were.
+// imports `Error` from `HasErrorType` for `Self`, under any alias, and no spec uses the alias
+// `Error`; the other specs stay as they were.
 // Concern: the attribute once added its import unconditionally, so an explicit
 // `#[use_type(HasErrorType.Error)]` beside it failed as a duplicate alias.
+// Concern: an earlier draft of the check counted another context's error, imported with
+// `in Context`, as the item's own, and added no import for `Self`.
 #[test]
 fn error_import_is_added_exactly_when_absent() {
     let cases: &[(&[&str], bool)] = &[
@@ -52,6 +56,8 @@ fn error_import_is_added_exactly_when_absent() {
         (&["HasFailureType.Failure as Error"], false),
         // Absent: another trait's type named `Error`, under another alias.
         (&["HasOtherType.Error as OtherError"], true),
+        // Absent: another context's error type, under another alias.
+        (&["HasErrorType.Error as OtherError in Other"], true),
     ];
 
     for (specs, added) in cases {
