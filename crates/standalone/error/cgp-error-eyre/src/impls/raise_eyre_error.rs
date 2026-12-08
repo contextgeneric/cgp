@@ -53,7 +53,7 @@ impl IntoEyreReport<IsUnimplemented> for FormattedArguments<'_> {
 ///
 /// A displayable detail wraps the report, and a formatted message wraps it with its text.
 pub trait IntoEyreContext<Kind> {
-    /// Adds the detail to `report`, passing the caller's location on to eyre.
+    /// Adds the detail to `report`.
     #[track_caller]
     fn into_eyre_context(self, report: eyre::Report) -> eyre::Report;
 }

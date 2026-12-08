@@ -23,7 +23,7 @@ pub struct RaiseAnyhowError;
 /// A standard error converts with `Into`, keeping its value, and a formatted message becomes a new
 /// error holding its text.
 pub trait IntoAnyhowError<Kind> {
-    /// Converts the source error, passing the caller's location on to anyhow.
+    /// Converts the source error.
     #[track_caller]
     fn into_anyhow_error(self) -> anyhow::Error;
 }
@@ -54,7 +54,7 @@ impl IntoAnyhowError<IsUnimplemented> for FormattedArguments<'_> {
 ///
 /// A displayable detail becomes the context, and a formatted message adds its text as the context.
 pub trait IntoAnyhowContext<Kind> {
-    /// Adds the detail to `error`, passing the caller's location on to anyhow.
+    /// Adds the detail to `error`.
     #[track_caller]
     fn into_anyhow_context(self, error: anyhow::Error) -> anyhow::Error;
 }
