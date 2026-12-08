@@ -1,8 +1,9 @@
-//! `#[handle_error]` on a `#[cgp_impl]` provider rewrites the magic methods of every method, whatever
-//! its receiver, with the provider's context type in place of `Self`, in each form of the impl
-//! header and in the `#[cgp_impl(Self)]` form.
+//! `#[handle_error]` on a `#[cgp_impl]` provider rewrites the magic methods of every method, under a
+//! `&self`, a `&mut self`, or no receiver, with the provider's context type in place of `Self`, in
+//! each form of the impl header and in the `#[cgp_impl(Self)]` form.
 //!
-//! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
+//! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
 use core::marker::PhantomData;
 use core::num::ParseIntError;
@@ -98,8 +99,8 @@ where
     }
 }
 
-// The bare header, which lets the macro insert `__Context__`, with a receiver of each kind and an
-// implicit argument.
+// The bare header, which lets the macro insert `__Context__`, with a `&self`, a `&mut self`, and no
+// receiver, and an implicit argument.
 #[cgp_impl(new LoadCheckedLevel)]
 #[handle_error]
 impl LevelLoader {
@@ -114,7 +115,9 @@ impl LevelLoader {
     }
 
     fn bump_level(&mut self, text: &str) -> Result<u32, Error> {
-        let level = text.parse::<u32>().raise_error::<ParseIntError>()?;
+        let level = text
+            .parse::<u32>()
+            .raise_and_wrap_error::<ParseIntError>("bumping by {text}")?;
         Ok(level + 1)
     }
 
@@ -210,7 +213,8 @@ fn bare_header_provider_raises_and_wraps_in_every_method() {
     assert_eq!(app.bump_level("3"), Ok(4));
     assert_eq!(
         app.bump_level("x"),
-        Err("not a number: invalid digit found in string".to_owned()),
+        Err("[app] bumping by x: not a number: invalid digit found in string".to_owned()),
+        "a message under `&mut self` borrows the context",
     );
     assert_eq!(
         <App as CanLoadLevel>::parse_level("x"),

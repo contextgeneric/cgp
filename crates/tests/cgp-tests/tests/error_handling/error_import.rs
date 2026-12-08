@@ -2,7 +2,8 @@
 //! import, so a function that imports it itself, plainly, pinned, or under another alias, keeps
 //! its own import beside the attribute.
 //!
-//! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
+//! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
 use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
 use cgp::prelude::*;
