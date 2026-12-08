@@ -64,7 +64,9 @@ pub fn read_entry(&self, config: &str, key: &str) -> Result<String, Error> {
 //   "[session S] " followed by m's text, where S is c's session.
 // Relies on: `RaiseAnyhowError` raising a message as its text (`error_backends`'
 //   `formatted_messages.rs`), and the magic method passing the function's context in the message.
-// Reaches: the key is missing from the configuration, so `ok_or_else` raises the message.
+// Reaches: the key is missing from the configuration, so `ok_or_else` raises the message. The
+//   function takes the configuration as an argument, since neither an `#[implicit]` argument nor a
+//   getter reads a borrowed field.
 // Concern: the context borrows its configuration, and the bound the magic method adds,
 //   `for<'m> CanRaiseError<ArgumentsWithContext<'m, Self>>`, could require a `'static` context.
 // Handled: the bound quantifies over the message's lifetime alone, so it holds for `App<'a>`.
@@ -72,7 +74,7 @@ pub fn read_entry(&self, config: &str, key: &str) -> Result<String, Error> {
 //   `'a`; an inner bound on `'a` rather than a higher-ranked one fails to borrow-check (`E0716`).
 // Handled: the inner bound is `for<'b>`, so the new message may live as briefly as the call.
 #[test]
-fn test_raiser_adds_the_session_from_the_context() {
+fn raiser_adds_the_session_from_a_borrowing_context() {
     let config = String::from("port=8080");
     let app = App {
         session: String::from("s-42"),

@@ -10,6 +10,7 @@ use std::io;
 
 use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapperComponent};
 use cgp::prelude::*;
+use cgp_error_std::StringError;
 
 macro_rules! backend_app {
     ($app:ident, $use:ty, $raise:ty) => {
@@ -56,8 +57,9 @@ backend_app!(
 );
 
 // Property: for every backend B in {anyhow, eyre, std} and every formatted message m, of either
-//   message type, raising m through B's standard-error provider gives an error whose `{}` is m's
-//   text, and wrapping an error with m makes m's text its `{}` and the first link of its `{:#}`,
+//   message type, raising m through B's standard-error provider gives a new error holding only m's
+//   text: its `{}` is m's text, an anyhow or eyre error has a one-link chain, and a std error is a
+//   `StringError` whose message is m's text. Wrapping an error with m makes m's text its `{}` and the first link of its `{:#}`,
 //   with the wrapped error's messages after it.
 // Relies on: the backends' results for standard errors and `Display` details, which
 //   `anyhow_raise_and_wrap.rs`, `eyre_raise_and_wrap.rs`, `std_raise_and_wrap.rs`, and
@@ -77,6 +79,11 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         "port 8080 is taken",
         "anyhow, FormattedArguments"
     );
+    assert_eq!(
+        anyhow.chain().count(),
+        1,
+        "anyhow, FormattedArguments: no source behind the text"
+    );
     let anyhow = AnyhowApp::raise_error(ArgumentsWithContext::new(
         &AnyhowApp,
         format_args!("port {port} is taken"),
@@ -85,6 +92,11 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         format!("{anyhow}"),
         "port 8080 is taken",
         "anyhow, ArgumentsWithContext"
+    );
+    assert_eq!(
+        anyhow.chain().count(),
+        1,
+        "anyhow, ArgumentsWithContext: no source behind the text"
     );
     let anyhow = AnyhowApp::raise_error(io::Error::other("disk full"));
     let anyhow = AnyhowApp::wrap_error(
@@ -109,6 +121,11 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         "port 8080 is taken",
         "eyre, FormattedArguments"
     );
+    assert_eq!(
+        eyre.chain().count(),
+        1,
+        "eyre, FormattedArguments: no source behind the text"
+    );
     let eyre = EyreApp::raise_error(ArgumentsWithContext::new(
         &EyreApp,
         format_args!("port {port} is taken"),
@@ -117,6 +134,11 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         format!("{eyre}"),
         "port 8080 is taken",
         "eyre, ArgumentsWithContext"
+    );
+    assert_eq!(
+        eyre.chain().count(),
+        1,
+        "eyre, ArgumentsWithContext: no source behind the text"
     );
     let eyre = EyreApp::raise_error(io::Error::other("disk full"));
     let eyre = EyreApp::wrap_error(
@@ -141,6 +163,12 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         "port 8080 is taken",
         "std, FormattedArguments"
     );
+    assert_eq!(
+        std.downcast_ref::<StringError>()
+            .map(|e| e.message.as_str()),
+        Some("port 8080 is taken"),
+        "std, FormattedArguments: a StringError"
+    );
     let std = StdApp::raise_error(ArgumentsWithContext::new(
         &StdApp,
         format_args!("port {port} is taken"),
@@ -149,6 +177,12 @@ fn test_backends_raise_and_wrap_formatted_messages() {
         format!("{std}"),
         "port 8080 is taken",
         "std, ArgumentsWithContext"
+    );
+    assert_eq!(
+        std.downcast_ref::<StringError>()
+            .map(|e| e.message.as_str()),
+        Some("port 8080 is taken"),
+        "std, ArgumentsWithContext: a StringError"
     );
     let std = StdApp::raise_error(io::Error::other("disk full"));
     let std = StdApp::wrap_error(

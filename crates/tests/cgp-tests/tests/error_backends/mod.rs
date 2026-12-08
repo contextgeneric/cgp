@@ -17,6 +17,7 @@ pub mod namespace_wiring;
 pub mod readme_anyhow;
 pub mod readme_eyre;
 pub mod readme_std;
+pub mod registered_kinds;
 pub mod std_formatting;
 pub mod std_raise_and_wrap;
 pub mod std_wrap_error;
