@@ -1,5 +1,6 @@
-//! Each magic method in a `#[cgp_fn]` function raises or wraps the error that its expansion, written
-//! by hand, would: with a receiver, a message carries the context, and without one it does not.
+//! Each magic method in a `#[cgp_fn]` function raises or wraps the error that its expansion,
+//! written by hand, would: with a receiver, a message carries the context, and without one it does
+//! not.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
@@ -275,7 +276,8 @@ fn named_arguments_reach_format_args() {
     );
 }
 
-// Property: G1 without a receiver: each message is a `FormattedArguments`, which carries no context.
+// Property: G1 without a receiver: each message is a `FormattedArguments`, which carries no
+// context.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn messages_without_a_receiver_carry_no_context() {

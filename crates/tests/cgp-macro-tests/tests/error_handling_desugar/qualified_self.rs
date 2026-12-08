@@ -1,6 +1,6 @@
-//! `ItemCgpImpl::qualified_self` reads the context type `#[handle_error]` names from a `#[cgp_impl]`
-//! header. This test checks that choice directly, since the provider rewrite turns an emitted `Self`
-//! into the same text, and the integration tests cannot tell the choices apart.
+//! `ItemCgpImpl::qualified_self` reads the context type `#[handle_error]` names from a
+//! `#[cgp_impl]` header. This test checks that choice directly, since the provider rewrite turns an
+//! emitted `Self` into the same text, and the integration tests cannot tell the choices apart.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/cgp_impl.md.
 

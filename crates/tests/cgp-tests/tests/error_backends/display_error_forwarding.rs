@@ -36,7 +36,8 @@ check_components! {
 //   context's `String` raiser gives for `e.to_string()`, and for all d: Display, wrapping with d
 //   through `DisplayError` gives what the `String` wrapper gives for `d.to_string()`.
 // Relies on: `DisplayAnyhowError` raising a `String` as a one-link message, and `RaiseAnyhowError`
-//   wrapping a `String` as context, which `anyhow_formatting.rs` and `anyhow_raise_and_wrap.rs` pin.
+//   wrapping a `String` as context, which `anyhow_formatting.rs` and `anyhow_raise_and_wrap.rs`
+//   pin.
 // Reaches: `ParseIntError` and `u32` are wired to `DisplayError` alone, so each call takes the
 //   formatting path; `ParseIntError` is also a standard error, so a kept source would show in the
 //   chain.

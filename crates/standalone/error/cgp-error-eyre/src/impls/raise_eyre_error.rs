@@ -12,9 +12,9 @@ use cgp::prelude::*;
 /// report records the location that called `raise_error`.
 ///
 /// It also raises a message of `#[handle_error]`, an [`ArgumentsWithContext`] or a
-/// [`FormattedArguments`], as a new error holding its text, and wraps with its text. The raiser picks the conversion through
-/// [`ErrorImplKind`] and the wrapper through [`DisplayImplKind`], so one wiring line serves both
-/// kinds of source.
+/// [`FormattedArguments`], as a new error holding its text, and wraps with its text. The raiser
+/// picks the conversion through [`ErrorImplKind`] and the wrapper through [`DisplayImplKind`], so
+/// one wiring line serves both kinds of source.
 pub struct RaiseEyreError;
 
 /// Converts a source error of the kind `Kind` into an [`eyre::Report`], for [`RaiseEyreError`].
