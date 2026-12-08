@@ -3,9 +3,10 @@
 //! direct error: a message passed to `.raise_error()`, a turbofish that is empty, holds two
 //! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
 //! does not start with a string literal, a magic method inside a macro body that does not parse as
-//! expressions, and a second `#[handle_error]`. Every rejection in a body is reported, not only the
-//! first. The trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
-//! `#[cgp_auto_getter]`, reject the attribute, since a trait definition has no body to rewrite.
+//! expressions, and a second `#[handle_error]` on a function or a provider. Every rejection in a
+//! body is reported, not only the first. The trait macros, `#[cgp_component]`, `#[cgp_type]`,
+//! `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait definition has no
+//! body to rewrite.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
@@ -154,8 +155,8 @@ fn rejects_magic_method_in_unparsable_macro_body() {
     );
 }
 
-// Property: for all bodies with a second `#[handle_error]`, `#[cgp_fn]` rejects the function, as
-// the reference's *Syntax* documents, with the message this test pins.
+// Property: for all items with a second `#[handle_error]`, `#[cgp_fn]` and `#[cgp_impl]` reject
+// the item, as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_second_handle_error() {
     assert_macro_rejects_with(
@@ -168,6 +169,22 @@ fn rejects_second_handle_error() {
                     #[handle_error]
                     #[handle_error(String)]
                     pub fn run(&self) -> Result<(), Error> { Ok(()) }
+                },
+            )
+        },
+    );
+    assert_macro_rejects_with(
+        "two #[handle_error] attributes on a provider",
+        "handle_error attribute can only be defined once",
+        || {
+            cgp_macro_lib::cgp_impl(
+                quote!(new Run),
+                quote! {
+                    #[handle_error]
+                    #[handle_error(String)]
+                    impl Runner {
+                        fn run(&self) -> Result<(), Error> { Ok(()) }
+                    }
                 },
             )
         },
