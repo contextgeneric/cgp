@@ -57,6 +57,7 @@ pub fn fail_with_pinned_import(&self) -> Result<(), Error> {
 // whose raiser formats the message with the context's name.
 // Concern: the attribute once added its import unconditionally, so each of these functions failed
 // with "Multiple abstract types cannot share the same identifier or alias".
+// Handled: `add_error_import` leaves an item's own import of the error type in place and adds none.
 #[test]
 fn explicit_error_imports_work_beside_the_attribute() {
     let app = App {

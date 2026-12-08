@@ -188,7 +188,7 @@ check_components! {
     }
 }
 
-// Property: G1 in `#[cgp_impl]`: for all methods of a provider with the bare header, each magic
+// Property: in `#[cgp_impl]`, for all methods of a provider with the bare header, each magic
 // method gives the result of its expansion written by hand with `__Context__` in place of `Self`:
 // with a receiver, a message carries the context, and without one it does not.
 // Relies on: the desugaring's unit tests under `QualifiedSelf::Type`, and the providers above.
@@ -222,7 +222,7 @@ fn bare_header_provider_raises_and_wraps_in_every_method() {
     );
 }
 
-// Property: G1 in `#[cgp_impl]`: for all methods of a provider whose header names its context with
+// Property: in `#[cgp_impl]`, for all methods of a provider whose header names its context with
 // `for Context`, the magic methods raise through that context, an untyped `.raise_error()` through
 // the attribute's listed source type, beside the provider's own pinned error import.
 // Relies on: `add_error_import`'s postcondition, which keeps the pinned import.
@@ -249,7 +249,7 @@ fn for_context_provider_raises_with_a_pinned_import() {
     );
 }
 
-// Property: G1 for `#[cgp_impl(Self)]`: the passthrough keeps `Self` as the context, and a magic
+// Property: for `#[cgp_impl(Self)]`, the passthrough keeps `Self` as the context, and a magic
 // method raises through the context's own wiring.
 // Relies on: `qualified_self`'s postcondition for the passthrough, and `App`'s raiser.
 // Reaches: an empty name takes the `raise_error!` branch.

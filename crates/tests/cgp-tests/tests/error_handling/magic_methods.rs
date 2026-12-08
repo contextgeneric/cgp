@@ -182,7 +182,7 @@ fn app() -> App {
     }
 }
 
-// Property: G1 for `raise_error!` with a receiver: the message raised is
+// Property: for `raise_error!` with a receiver, the message raised is
 // `ArgumentsWithContext::new(self, format_args!(…))`, and the `Ok` path is untouched.
 // Relies on: the desugaring's unit tests; `FormatMessage` prints the context's name.
 #[test]
@@ -193,8 +193,8 @@ fn raise_error_macro_raises_the_message_with_its_context() {
     assert_eq!(app().code_error(7), "[app] code 7");
 }
 
-// Property: G1 for `.raise_error::<E>()` and for `.raise_error()` with `E` listed in
-// `#[handle_error(E)]`: the error is raised as `E`, and the value passes through.
+// Property: for `.raise_error::<E>()` and for `.raise_error()` with `E` listed in
+// `#[handle_error(E)]`, the error is raised as `E`, and the value passes through.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 // Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
@@ -207,7 +207,7 @@ fn raise_error_raises_the_source_error() {
     );
 }
 
-// Property: G1 for `.wrap_error`: the abstract error is wrapped with the message, not raised again.
+// Property: for `.wrap_error`, the abstract error is wrapped with the message, not raised again.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 // Reaches: a nonzero code makes `check_code` fail, so the `Err` arm runs.
 #[test]
@@ -219,7 +219,7 @@ fn wrap_error_wraps_the_abstract_error() {
     );
 }
 
-// Property: G1 for `.raise_and_wrap_error::<E>`: the error is raised as `E`, then wrapped.
+// Property: for `.raise_and_wrap_error::<E>`, the error is raised as `E`, then wrapped.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 // Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
@@ -231,9 +231,10 @@ fn raise_and_wrap_error_raises_then_wraps() {
     );
 }
 
-// Property: G1 for every receiver form: the message borrows the context through `Borrow<Self>`.
+// Property: for every receiver form, the message borrows the context through `Borrow<Self>`.
 // Concern: a `&'a self` receiver declares `'a` on the impl, which a `for<'a>` binder on the message
-// bound would shadow (`E0496`), so the binder is `'__message`.
+// bound would shadow (`E0496`).
+// Handled: the message bounds use the binder `for<'__message>`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn every_receiver_form_lends_its_context() {
@@ -255,7 +256,7 @@ fn every_receiver_form_lends_its_context() {
     );
 }
 
-// Property: G1 in a function generic over a type: the generic lands on the trait and the impl, and
+// Property: in a function generic over a type, the generic lands on the trait and the impl, and
 // the message bounds name only `Self`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
@@ -263,10 +264,12 @@ fn generic_functions_raise_messages() {
     assert_eq!(app().check_name("x"), Err("[app] bad name x".to_owned()));
 }
 
-// Property: G1 for a message with a named argument: the visitor parses the message as
+// Property: for a message with a named argument, the visitor parses the message as
 // expressions, so `c = code` is an assignment expression that it must print back unchanged for
 // `format_args!` to read it as a named argument.
 // Concern: re-emitting the parsed message could change how `format_args!` reads it.
+// Handled: the visitor re-emits the message from its parsed expressions, and `c = code` prints
+// back as the same tokens, which `format_args!` reads as a named argument.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn named_arguments_reach_format_args() {
@@ -276,7 +279,7 @@ fn named_arguments_reach_format_args() {
     );
 }
 
-// Property: G1 without a receiver: each message is a `FormattedArguments`, which carries no
+// Property: without a receiver, each message is a `FormattedArguments`, which carries no
 // context.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]

@@ -4,9 +4,9 @@
 //! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
 //! does not start with a string literal, a magic method inside a macro body that does not parse as
 //! expressions, and a second `#[handle_error]` on a function or a provider. Every rejection in a
-//! body, and in every method of a provider, is reported, not only the first. The trait macros, `#[cgp_component]`, `#[cgp_type]`,
-//! `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait definition has no
-//! body to rewrite.
+//! body, and in every method of a provider, is reported, not only the first. The trait macros,
+//! `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the
+//! attribute, since a trait definition has no body to rewrite.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
@@ -75,6 +75,7 @@ fn rejects_lifetime_argument() {
 
 // Concern: an earlier draft of the visitor copied `_` into the `where` clause, where it fails with
 // `E0121`.
+// Handled: `source_type` rejects a `_` type argument before any bound is built.
 // Property: for all bodies with a `_` turbofish, `#[cgp_fn]` rejects the function, as the
 // reference's *Syntax* documents, with the message this test pins.
 #[test]
@@ -130,6 +131,8 @@ fn rejects_non_literal_message() {
 // `#[cgp_fn]` rejects the function, as the reference's *Syntax* documents, with the message this
 // test pins.
 // Concern: such a body otherwise reached `format_args!`, which reports it on the macro's call site.
+// Handled: `desugar_raise_macro` parses the body as comma-separated expressions and rejects it,
+// on the macro's delimiters, when that fails.
 #[test]
 fn rejects_unparsable_raise_error_body() {
     assert_macro_rejects_with(
@@ -142,6 +145,7 @@ fn rejects_unparsable_raise_error_body() {
 // Concern: an earlier draft of the visitor did not rewrite inside a macro call, and left the magic
 // method as a call to a method that does not exist (`E0599`); a body that does not parse as
 // expressions still cannot be rewritten, so it is rejected on the magic method's name.
+// Handled: `visit_macro_mut` rejects such a body on the first magic name `find_magic_name` finds.
 // Property: for all bodies with a magic method in a macro body that does not parse as expressions,
 // `#[cgp_fn]` rejects the function, as the reference's *Syntax* documents, with the message this
 // test pins.
@@ -194,6 +198,8 @@ fn rejects_second_handle_error() {
 // Property: the third postcondition of `desugar_error_handlers`: every rejection in the body is
 // reported.
 // Concern: an earlier draft of the visitor kept only the last error and continued after one.
+// Handled: `push_error` combines each rejection with the earlier ones, and the visitor keeps
+// walking.
 #[test]
 fn reports_every_rejection() {
     let error = handle_error_fn(quote!({
@@ -260,6 +266,8 @@ const ON_TRAIT: &str = "`#[handle_error]` rewrites the body of a `#[cgp_fn]` fun
 // with the message this test pins.
 // Concern: the trait macros passed the attribute through, so the compiler reported only that it
 // does not know the attribute.
+// Handled: `CgpComponentAttributes`, which the trait macros parse their attributes with, rejects
+// `#[handle_error]` with a spanned error.
 #[test]
 fn rejects_handle_error_on_trait_macros() {
     assert_macro_rejects_with("#[handle_error] on cgp_component", ON_TRAIT, || {

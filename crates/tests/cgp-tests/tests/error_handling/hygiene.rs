@@ -69,7 +69,7 @@ pub mod without_prelude {
 
 use without_prelude::{CheckLevel, CheckName};
 
-// Property: G7: the expansion does not depend on the caller's imports.
+// Property: the expansion does not depend on the caller's imports.
 // Concern: an earlier draft of the visitor named the bounds of a function without a receiver as a
 // bare `CanRaiseError`, which failed with `E0405` in a module without the prelude; a receiver adds
 // the paths of `ArgumentsWithContext` and `Borrow`, and a provider adds its context type in place

@@ -65,9 +65,11 @@ pub fn describe(&self) -> Result<String, Error> {
     ))
 }
 
-// Property: G6: a magic method inside a macro body that parses as expressions is rewritten.
+// Property: a magic method inside a macro body that parses as expressions is rewritten.
 // Concern: an earlier draft of the visitor left `vec![r.raise_error()]` as a call to a method that
 // does not exist.
+// Handled: `visit_macro_mut` rewrites a magic method inside a macro body that parses as
+// comma-separated expressions.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn magic_methods_in_macro_bodies_are_rewritten() {
@@ -75,10 +77,11 @@ fn magic_methods_in_macro_bodies_are_rewritten() {
     assert_eq!(App.collect(false), Err("failure".to_owned()));
 }
 
-// Property: G6: a nested item keeps its own `raise_error!`, and a call through a path stays the
+// Property: a nested item keeps its own `raise_error!`, and a call through a path stays the
 // call of the type's own method.
 // Concern: an earlier draft of the visitor rewrote `raise_error!` in a nested `fn`, whose expansion
 // then named the outer `Self` and `self` (`E0401`, `E0434`).
+// Handled: the visitor skips nested items, so the nested `fn` calls the user's `raise_error!`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn nested_items_and_path_calls_stay_as_written() {

@@ -1,6 +1,6 @@
 //! `HandleErrorAttribute::desugar_body` joins the attribute's listed source errors with the bounds
-//! of the body's magic methods, and `HandleErrorAttribute::desugar_impl_items` joins the bounds of a
-//! `#[cgp_impl]` block's methods, so a host gets one ordered list without duplicates.
+//! of the body's magic methods, and `HandleErrorAttribute::desugar_impl_items` joins the bounds of
+//! a `#[cgp_impl]` block's methods, so a host gets one ordered list without duplicates.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
 
@@ -17,6 +17,8 @@ use super::{message_bound, raise_bound};
 // (`bound_order.rs`).
 // Concern: a source type both listed in the attribute and named in a turbofish could appear twice,
 // or move from the attribute's position to the body's.
+// Handled: `desugar_body` starts from the listed bounds and appends each body bound only when
+// it is not already among them.
 #[test]
 fn listed_bounds_come_first_and_body_bounds_join_once() {
     let attribute: HandleErrorAttribute = parse_str("A, B").unwrap();

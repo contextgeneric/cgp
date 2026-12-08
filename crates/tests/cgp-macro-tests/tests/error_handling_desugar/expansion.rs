@@ -152,8 +152,12 @@ fn expected_bounds(form: Form, has_receiver: bool) -> Vec<String> {
 // every receiver form, and both `QualifiedSelf` variants.
 // Concern: `#[cgp_impl]` passes its context type where `#[cgp_fn]` passes `Self`; without the
 // `QualifiedSelf::Type` cases every other case could pass while that form is wrong.
+// Handled: every generated call and message names the context through `QualifiedSelf`; only the
+// bounds name `Self`, which `#[cgp_impl]`'s provider rewrite replaces with the context.
 // Concern: `raise_error!` at a body's tail parses as a statement macro, not an expression, so it is
 // checked both there and inside an expression.
+// Handled: `visit_stmt_mut` turns a `raise_error!` statement macro into an expression statement
+// before `visit_expr_mut` rewrites it.
 #[test]
 fn every_magic_method_expands_as_the_table_gives() {
     for (qualified_self, context) in contexts() {

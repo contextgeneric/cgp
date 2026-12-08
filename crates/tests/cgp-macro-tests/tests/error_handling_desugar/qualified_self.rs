@@ -25,6 +25,9 @@ fn context(ty: Type) -> QualifiedSelf {
 // with `for`, and a header without it.
 // Concern: an emitted `Self` passes every integration test, since the provider rewrite replaces it
 // with the same context type; only the span differs.
+// Handled: `qualified_self` returns `QualifiedSelf::Type` for every header but the
+// `#[cgp_impl(Self)]` passthrough, with the type after `for` or the `__Context__` that `lower`
+// inserts.
 #[test]
 fn context_type_follows_the_header_form() {
     assert_eq!(

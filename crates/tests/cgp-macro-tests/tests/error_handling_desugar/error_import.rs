@@ -46,8 +46,12 @@ const ADDED: &str = ":: cgp :: macro_prelude :: HasErrorType.Error";
 // `Error`; the other specs stay as they were.
 // Concern: the attribute once added its import unconditionally, so an explicit
 // `#[use_type(HasErrorType.Error)]` beside it failed as a duplicate alias.
+// Handled: `add_error_import` adds the import only when no spec imports `Error` from
+// `HasErrorType` for `Self` or takes the alias `Error`.
 // Concern: an earlier draft of the check counted another context's error, imported with
 // `in Context`, as the item's own, and added no import for `Self`.
+// Handled: the check counts an import from `HasErrorType` as the item's own only when the spec's
+// context type is `Self`.
 #[test]
 fn error_import_is_added_exactly_when_absent() {
     let cases: &[(&[&str], bool)] = &[

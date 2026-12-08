@@ -9,6 +9,7 @@ use super::{block_text, desugar};
 // methods, since its `Self` and `self` are its own.
 // Concern: an earlier draft of the visitor rewrote `raise_error!` inside a nested `fn`, whose
 // expansion then named the outer `Self` and `self` and failed with `E0401` and `E0434`.
+// Handled: the visitor's `visit_item_mut` does nothing, so it never enters a nested item.
 #[test]
 fn nested_item_keeps_its_magic_methods() {
     let body = quote!({
@@ -55,6 +56,8 @@ fn path_calls_stay_as_written() {
 // not parse, where a false match would be rejected rather than re-emitted unchanged.
 // Concern: an earlier draft of the visitor did not rewrite inside a macro call, so
 // `vec![r.raise_error()]` kept a call to a method that does not exist and failed with `E0599`.
+// Handled: `visit_macro_mut` parses a body that holds a magic name as comma-separated expressions
+// and rewrites each one.
 #[test]
 fn macro_bodies_are_rewritten_only_when_they_hold_a_magic_method() {
     // `wrap_error` as a plain name and a path-qualified `raise_error!` are not magic names; inside
@@ -103,6 +106,8 @@ fn closures_are_rewritten() {
 // Property: the first postcondition of `desugar_error_handlers`: a struct-literal receiver, which a
 // `match` scrutinee cannot hold bare, is rewritten into a `match` that still parses.
 // Concern: `match Outcome { … } { … }` would read the struct literal's braces as the `match` body.
+// Handled: `error_arm_match` sets the receiver on the parsed `ExprMatch`, whose printing
+// parenthesizes a struct literal.
 #[test]
 fn struct_literal_receiver_is_parenthesized() {
     let (actual, _) = desugar(

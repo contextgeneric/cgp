@@ -104,14 +104,17 @@ pub fn raise_and_wrap(&self) -> (Result<(), Error>, u32) {
     (result, line)
 }
 
-// Property: G3: the location of every raise and wrap is the line of the magic method's call.
+// Property: the location of every raise and wrap is the line of the magic method's call.
 // Relies on: `#[track_caller]` on `CanRaiseError` and `CanWrapError`, which every provider impl and
 // forwarding impl inherits (`error_backends`' `eyre_location.rs`).
 // Concern: an earlier draft of the visitor reported the `#[cgp_fn]` attribute's line for
 // `raise_error!` and `.wrap_error`, and a line of `core`'s `result.rs` for `.raise_error()`,
 // through `map_err`.
+// Handled: the expansion calls the `#[track_caller]` error traits directly, without `map_err`.
 // Concern: a top-level re-span leaves a call nested in a `match` arm on the attribute's line, so
 // these tests are the first check of the deep re-span's spans.
+// Handled: `override_synthesized_span_deep` recurses into every group and moves each synthesized
+// token onto the call's `.` or `!`.
 #[test]
 fn every_raise_and_wrap_records_the_line_of_its_call() {
     let (result, line) = App.raise_with_macro();
@@ -185,12 +188,14 @@ delegate_components! {
     }
 }
 
-// Property: G3 in `#[cgp_impl]`: the location of every raise and wrap in a provider is the line of
+// Property: in `#[cgp_impl]`, the location of every raise and wrap in a provider is the line of
 // the magic method's call.
 // Relies on: the same `#[track_caller]` chain as the `#[cgp_fn]` test above.
 // Reaches: `fail` always returns `Err`, so both halves of `.raise_and_wrap_error` run.
 // Concern: the provider rewrite replaces `self` and `Self` after the visitor runs, and could move
 // the call's tokens off the magic method's line.
+// Handled: the visitor emits the context type rather than `Self`, so the provider rewrite finds no
+// `Self` in a call to replace, and each call keeps the magic method's spans.
 #[test]
 fn every_raise_and_wrap_in_a_provider_records_the_line_of_its_call() {
     let (result, line) = App.run_raise();

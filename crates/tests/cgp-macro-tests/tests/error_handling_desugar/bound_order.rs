@@ -10,6 +10,7 @@ use super::{desugar, message_bound, raise_bound};
 // Concern: an earlier draft of the visitor collected the bounds in a `HashSet`, whose order changed
 // between runs, so a snapshot of the `where` clause failed at random; the expected order here is
 // unique.
+// Handled: the visitor keeps the bounds in a `Vec` and adds each one only when it is absent.
 #[test]
 fn bounds_follow_the_calls_in_order_without_duplicates() {
     let body = quote!({
