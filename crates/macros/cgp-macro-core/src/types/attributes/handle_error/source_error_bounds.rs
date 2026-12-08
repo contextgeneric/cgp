@@ -5,7 +5,7 @@ use syn::{Type, TypeParamBound};
 use crate::exports::CanRaiseError;
 use crate::parse_internal;
 
-/// TODO: doc
+/// The `CanRaiseError` bound of each source error type, in the given order.
 pub fn to_source_error_bounds<'a>(
     source_errors: impl Iterator<Item = &'a Type>,
 ) -> syn::Result<Punctuated<TypeParamBound, Plus>> {

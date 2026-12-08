@@ -7,10 +7,10 @@ use syn::{Attribute, Block, Meta, Receiver, Type, TypeParamBound};
 use crate::types::attributes::to_source_error_bounds;
 use crate::visitors::{QualifiedSelf, desugar_error_handlers};
 
-/// TODO: doc
+/// A parsed `#[handle_error]` attribute, which `#[cgp_fn]` and `#[cgp_impl]` share.
 #[derive(Default, Clone)]
 pub struct HandleErrorAttribute {
-    /// TODO: doc
+    /// The source error types the attribute lists, each needing a `CanRaiseError` bound.
     pub source_errors: Punctuated<Type, Comma>,
 }
 

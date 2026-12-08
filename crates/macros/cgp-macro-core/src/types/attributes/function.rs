@@ -22,7 +22,7 @@ pub struct FunctionAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[impl_generics]` parameters.
     pub impl_generics: Vec<GenericParam>,
-    /// TODO: doc
+    /// The `#[handle_error]` attribute, when given.
     pub handle_error: Option<HandleErrorAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,

@@ -2,7 +2,7 @@ use crate::exports::HasErrorType;
 use crate::parse_internal;
 use crate::types::attributes::UseTypeAttribute;
 
-/// TODO: doc
+/// The `#[use_type(HasErrorType.Error)]` import that `#[handle_error]` adds to an item.
 pub fn use_error_type_attribute() -> syn::Result<UseTypeAttribute> {
     let context_type = parse_internal! { Self };
     let trait_path = parse_internal! { #HasErrorType };
