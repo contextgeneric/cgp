@@ -42,12 +42,11 @@ impl PreprocessedItemCgpFn {
         let Self {
             ident,
             item_fn,
+            attributes,
             generics,
             visibility,
             ..
         } = self;
-
-        let attributes = self.attributes.clone();
 
         // The function's doc comment describes the operation, so it stays on the
         // method, where the function's body lands. The trait gets a line of its
@@ -83,7 +82,7 @@ impl PreprocessedItemCgpFn {
         item_trait.generics = generics.clone();
         item_trait.generics.where_clause = None;
 
-        item_trait.supertraits.extend(attributes.extend);
+        item_trait.supertraits.extend(attributes.extend.clone());
 
         if !attributes.extend_where.is_empty() {
             item_trait
@@ -108,18 +107,18 @@ impl PreprocessedItemCgpFn {
     pub fn to_item_impl(&self) -> syn::Result<ItemImpl> {
         let Self {
             ident,
+            item_fn,
             implicit_args,
+            attributes,
             generics,
+            error_bounds,
             ..
         } = self;
 
-        let item_fn = &self.item_fn;
-        let attributes = &self.attributes;
-
-        let error_predicate: Option<WherePredicate> = if self.error_bounds.is_empty() {
+        let error_predicate: Option<WherePredicate> = if error_bounds.is_empty() {
             None
         } else {
-            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(self.error_bounds.clone());
+            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(error_bounds.clone());
             Some(parse_internal! { Self: #bounds })
         };
 
@@ -134,7 +133,6 @@ impl PreprocessedItemCgpFn {
         };
 
         item_impl.generics = generics.clone();
-
         // Insert the context as the leading impl generic. Position 0 is safe with
         // a lifetime present because `syn::Generics::to_tokens` emits lifetimes
         // first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion

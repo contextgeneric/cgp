@@ -6,7 +6,6 @@ use syn::{Type, TypeParamBound, WherePredicate};
 use crate::parse_internal;
 use crate::types::ident::PathWithTypeArgs;
 
-#[derive(Clone)]
 /// One `#[use_provider]` import.
 pub struct UseProviderAttribute {
     /// The context type.

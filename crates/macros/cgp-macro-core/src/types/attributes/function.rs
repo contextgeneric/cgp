@@ -8,7 +8,7 @@ use crate::types::attributes::{
 };
 
 /// The modifier attributes a `#[cgp_fn]` function carries.
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct FunctionAttributes {
     /// The `#[extend]` supertraits.
     pub extend: Vec<TypeParamBound>,
