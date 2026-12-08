@@ -191,10 +191,10 @@ fn respan_trees_tracking(
 /// `call_site` span, whose source text is the entire invocation; a user token's
 /// source text is just that token, so the two never coincide.
 ///
-/// rust-analyzer's proc-macro server gives no span a source text, so there every
-/// token would match `call_site`. No token counts as synthesized then, which
-/// keeps each user token on its own span, where the editor's hover and
-/// go-to-definition find it.
+/// Without source text, as in rust-analyzer's proc-macro server, no token counts
+/// as synthesized. Every span there lacks source text, so a plain comparison
+/// would match every token to `call_site` and move the user's tokens as well,
+/// out of reach of the editor's hover and go-to-definition.
 fn is_synthesized(token_span: Span, call_site_text: &Option<String>) -> bool {
     call_site_text.is_some() && token_span.source_text() == *call_site_text
 }
