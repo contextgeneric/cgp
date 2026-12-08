@@ -43,9 +43,8 @@ pub fn check_name_length(&self, #[implicit] name: &Name, limit: usize) -> Result
 
 // Property: G1 beside `#[impl_generics]`: the trait takes no parameter for `Name`, which the impl
 // infers from the `name` field, and the message formats the implicit argument of that type.
-// Concern: the host adds the message bound and the `#[impl_generics]` parameter to the same impl,
-// so the bound must not need `Name` in scope on the trait, and the implicit argument must be bound
-// before the rewritten message reads it.
+// Concern: `#[handle_error]` and `#[impl_generics]` both change the generated impl, its bounds and
+// its generic list, and the message formats an implicit argument whose type only the impl names.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target, and
 // `#[impl_generics]`' own tests in `generic_components`.
 // Reaches: a limit of 3 passes a three-letter name and fails a longer one, so both arms run.
