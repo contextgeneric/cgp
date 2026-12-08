@@ -2,7 +2,7 @@ use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::token::Comma;
-use syn::{Attribute, Block, Meta, Receiver, Type, TypeParamBound};
+use syn::{Attribute, Block, ImplItem, Meta, Receiver, Type, TypeParamBound};
 
 use crate::types::attributes::to_source_error_bounds;
 use crate::visitors::{QualifiedSelf, desugar_error_handlers};
@@ -51,6 +51,33 @@ impl HandleErrorAttribute {
         for bound in desugar_error_handlers(qualified_self, receiver, body)? {
             if !bounds.contains(&bound) {
                 bounds.push(bound);
+            }
+        }
+
+        Ok(bounds)
+    }
+
+    /// Desugars every method of a `#[cgp_impl]` block and returns the `Self` bounds they need.
+    ///
+    /// Postcondition: the result is the bounds `desugar_body` returns for each method, in the
+    /// methods' order; no bound appears twice.
+    pub fn desugar_impl_items(
+        &self,
+        qualified_self: &QualifiedSelf,
+        items: &mut [ImplItem],
+    ) -> syn::Result<Vec<TypeParamBound>> {
+        let mut bounds: Vec<TypeParamBound> = Vec::new();
+
+        for item in items.iter_mut() {
+            if let ImplItem::Fn(method) = item {
+                let receiver = method.sig.receiver().cloned();
+                let method_bounds =
+                    self.desugar_body(qualified_self, receiver.as_ref(), &mut method.block)?;
+                for bound in method_bounds {
+                    if !bounds.contains(&bound) {
+                        bounds.push(bound);
+                    }
+                }
             }
         }
 

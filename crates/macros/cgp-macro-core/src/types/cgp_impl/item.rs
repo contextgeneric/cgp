@@ -1,7 +1,7 @@
 use quote::ToTokens;
 use syn::punctuated::Punctuated;
 use syn::token::Plus;
-use syn::{ImplItem, ItemImpl, Type, TypeParamBound};
+use syn::{ItemImpl, Type, TypeParamBound};
 
 use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
@@ -43,23 +43,7 @@ impl ItemCgpImpl {
             add_error_import(&mut attributes.use_type)?;
 
             let qualified_self = self.qualified_self()?;
-
-            let mut bounds: Vec<TypeParamBound> = Vec::new();
-            for item in item_impl.items.iter_mut() {
-                if let ImplItem::Fn(method) = item {
-                    let receiver = method.sig.receiver().cloned();
-                    let method_bounds = handle_error.desugar_body(
-                        &qualified_self,
-                        receiver.as_ref(),
-                        &mut method.block,
-                    )?;
-                    for bound in method_bounds {
-                        if !bounds.contains(&bound) {
-                            bounds.push(bound);
-                        }
-                    }
-                }
-            }
+            let bounds = handle_error.desugar_impl_items(&qualified_self, &mut item_impl.items)?;
 
             if !bounds.is_empty() {
                 let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(bounds);
