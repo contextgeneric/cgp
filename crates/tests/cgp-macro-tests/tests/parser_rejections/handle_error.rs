@@ -4,7 +4,8 @@
 //! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
 //! does not start with a string literal, a magic method inside a macro body that does not parse as
 //! expressions, and a second `#[handle_error]`. Every rejection in a body is reported, not only the
-//! first.
+//! first. The trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
+//! `#[cgp_auto_getter]`, reject the attribute, since a trait definition has no body to rewrite.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
@@ -195,4 +196,59 @@ fn reports_every_rejection() {
                 .to_owned(),
         ],
     );
+}
+
+const ON_TRAIT: &str = "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition";
+
+// Property: for all trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
+// `#[cgp_auto_getter]`, a trait carrying `#[handle_error]` is rejected, as the reference documents,
+// with the message this test pins.
+// Concern: the trait macros passed the attribute through, so the compiler reported only that it
+// does not know the attribute.
+#[test]
+fn rejects_handle_error_on_trait_macros() {
+    assert_macro_rejects_with("#[handle_error] on cgp_component", ON_TRAIT, || {
+        cgp_macro_lib::cgp_component(
+            quote!(Loader),
+            quote! {
+                #[handle_error]
+                pub trait CanLoad {
+                    fn load(&self) -> u32;
+                }
+            },
+        )
+    });
+    assert_macro_rejects_with("#[handle_error] on cgp_type", ON_TRAIT, || {
+        cgp_macro_lib::cgp_type(
+            quote!(),
+            quote! {
+                #[handle_error]
+                pub trait HasNameType {
+                    type Name;
+                }
+            },
+        )
+    });
+    assert_macro_rejects_with("#[handle_error] on cgp_getter", ON_TRAIT, || {
+        cgp_macro_lib::cgp_getter(
+            quote!(),
+            quote! {
+                #[handle_error]
+                pub trait HasName {
+                    fn name(&self) -> &str;
+                }
+            },
+        )
+    });
+    assert_macro_rejects_with("#[handle_error] on cgp_auto_getter", ON_TRAIT, || {
+        cgp_macro_lib::cgp_auto_getter(
+            quote!(),
+            quote! {
+                #[handle_error]
+                pub trait HasName {
+                    fn name(&self) -> &str;
+                }
+            },
+        )
+    });
 }
