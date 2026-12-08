@@ -20,8 +20,8 @@ pub struct PreprocessedItemCgpFn {
     pub implicit_args: ImplicitArgFields,
     /// The function's modifier attributes.
     pub attributes: FunctionAttributes,
-    /// The `Self` bounds `#[handle_error]` needs, in order, or `None` without the attribute.
-    pub error_bounds: Option<Vec<TypeParamBound>>,
+    /// The `Self` bounds `#[handle_error]` needs, in order; empty without the attribute.
+    pub error_bounds: Vec<TypeParamBound>,
     /// The function's visibility.
     pub visibility: Visibility,
     /// The function's generics.
@@ -116,12 +116,11 @@ impl PreprocessedItemCgpFn {
         let item_fn = &self.item_fn;
         let attributes = &self.attributes;
 
-        let error_predicate: Option<WherePredicate> = match &self.error_bounds {
-            Some(bounds) => {
-                let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(bounds.iter().cloned());
-                Some(parse_internal! { Self: #bounds })
-            }
-            None => None,
+        let error_predicate: Option<WherePredicate> = if self.error_bounds.is_empty() {
+            None
+        } else {
+            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(self.error_bounds.clone());
+            Some(parse_internal! { Self: #bounds })
         };
 
         let type_generics = generics.split_for_impl().1;

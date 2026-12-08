@@ -41,13 +41,13 @@ impl ItemCgpFn {
                 add_error_import(&mut attributes.use_type)?;
 
                 let receiver = item_fn.sig.receiver().cloned();
-                Some(handle_error.desugar_body(
+                handle_error.desugar_body(
                     &QualifiedSelf::SelfType,
                     receiver.as_ref(),
                     &mut item_fn.block,
-                )?)
+                )?
             }
-            None => None,
+            None => Vec::new(),
         };
 
         let generics = core::mem::take(&mut item_fn.sig.generics);
