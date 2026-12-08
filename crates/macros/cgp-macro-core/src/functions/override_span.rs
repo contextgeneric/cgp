@@ -116,7 +116,8 @@ where
 /// [`override_synthesized_span`].
 /// Postcondition: the result's tokens, read as text, equal `body`'s.
 /// Postcondition: every token, and every group's delimiters, whose span is the macro's call site,
-/// at any depth, has `span`; every other token keeps its own span.
+/// at any depth, has `span`; every other token keeps its own span. Without source text, as in
+/// rust-analyzer, every token keeps its own span, as `is_synthesized` describes.
 pub fn override_synthesized_span_deep<T>(span: Span, body: &T) -> syn::Result<T>
 where
     T: Parse + ToTokens,
@@ -188,9 +189,12 @@ fn respan_trees_tracking(
 /// Whether `token_span` was stamped by `quote!`/`parse_internal!` rather than
 /// carried in from user input. A synthesized token carries the macro's
 /// `call_site` span, whose source text is the entire invocation; a user token's
-/// source text is just that token, so the two never coincide. Comparing the
-/// source text works because a synthesized token *is* `call_site`, so it yields
-/// the exact same result as `call_site_text` — even when that is `None`.
+/// source text is just that token, so the two never coincide.
+///
+/// rust-analyzer's proc-macro server gives no span a source text, so there every
+/// token would match `call_site`. No token counts as synthesized then, which
+/// keeps each user token on its own span, where the editor's hover and
+/// go-to-definition find it.
 fn is_synthesized(token_span: Span, call_site_text: &Option<String>) -> bool {
-    token_span.source_text() == *call_site_text
+    call_site_text.is_some() && token_span.source_text() == *call_site_text
 }
