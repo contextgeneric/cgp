@@ -1,8 +1,8 @@
 //! `#[handle_error]` on `#[cgp_fn]` rejects the magic-method calls it cannot rewrite, each with a
 //! message on the offending token, before `format_args!` or the `where` clause reports a less
 //! direct error: a message passed to `.raise_error()`, a turbofish that is empty, holds two
-//! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that does
-//! not start with a string literal, a magic method inside a macro body that does not parse as
+//! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
+//! does not start with a string literal, a magic method inside a macro body that does not parse as
 //! expressions, and a second `#[handle_error]`. Every rejection in a body is reported, not only the
 //! first.
 //!
@@ -25,8 +25,8 @@ fn handle_error_fn(body: TokenStream) -> syn::Result<TokenStream> {
     )
 }
 
-// Property: for all bodies with a message passed to `.raise_error()`, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a message passed to `.raise_error()`, `#[cgp_fn]` rejects the
+// function, as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_message_on_raise_error() {
     assert_macro_rejects_with(
@@ -36,8 +36,8 @@ fn rejects_message_on_raise_error() {
     );
 }
 
-// Property: for all bodies with an empty turbofish, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with an empty turbofish, `#[cgp_fn]` rejects the function, as the
+// reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_empty_turbofish() {
     // Written as a string, since rustfmt drops an empty turbofish inside `quote!`.
@@ -49,8 +49,8 @@ fn rejects_empty_turbofish() {
     );
 }
 
-// Property: for all bodies with a turbofish of two types, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a turbofish of two types, `#[cgp_fn]` rejects the function, as the
+// reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_two_type_arguments() {
     assert_macro_rejects_with(
@@ -60,8 +60,8 @@ fn rejects_two_type_arguments() {
     );
 }
 
-// Property: for all bodies with a turbofish holding a lifetime, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a turbofish holding a lifetime, `#[cgp_fn]` rejects the function,
+// as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_lifetime_argument() {
     assert_macro_rejects_with(
@@ -71,9 +71,10 @@ fn rejects_lifetime_argument() {
     );
 }
 
-// Concern: the branch copied `_` into the `where` clause, where it fails with `E0121`.
-// Property: for all bodies with a `_` turbofish, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Concern: an earlier draft of the visitor copied `_` into the `where` clause, where it fails with
+// `E0121`.
+// Property: for all bodies with a `_` turbofish, `#[cgp_fn]` rejects the function, as the
+// reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_inferred_source_type() {
     assert_macro_rejects_with(
@@ -84,8 +85,8 @@ fn rejects_inferred_source_type() {
     );
 }
 
-// Property: for all bodies with a turbofish on `.wrap_error()`, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a turbofish on `.wrap_error()`, `#[cgp_fn]` rejects the function,
+// as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_turbofish_on_wrap_error() {
     assert_macro_rejects_with(
@@ -96,8 +97,8 @@ fn rejects_turbofish_on_wrap_error() {
     );
 }
 
-// Property: for all bodies with a missing message, on each form that takes one, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a missing message, on each form that takes one, `#[cgp_fn]` rejects
+// the function, as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_missing_message() {
     assert_macro_rejects_with(
@@ -112,8 +113,8 @@ fn rejects_missing_message() {
     );
 }
 
-// Property: for all bodies with a message that does not start with a string literal, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a message that does not start with a string literal, `#[cgp_fn]`
+// rejects the function, as the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_non_literal_message() {
     assert_macro_rejects_with(
@@ -124,7 +125,8 @@ fn rejects_non_literal_message() {
 }
 
 // Property: for all bodies whose `raise_error!` does not parse as comma-separated expressions,
-// `#[cgp_fn]` rejects the function with the message the reference's *Syntax* documents.
+// `#[cgp_fn]` rejects the function, as the reference's *Syntax* documents, with the message this
+// test pins.
 // Concern: such a body otherwise reached `format_args!`, which reports it on the macro's call site.
 #[test]
 fn rejects_unparsable_raise_error_body() {
@@ -135,11 +137,12 @@ fn rejects_unparsable_raise_error_body() {
     );
 }
 
-// Concern: the branch could not see inside a macro call, and left the magic method as a call to a
-// method that does not exist (`E0599`); a body that does not parse as expressions still cannot be
-// rewritten, so it is rejected on the magic method's name.
-// Property: for all bodies with a magic method in a macro body that does not parse as expressions, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Concern: an earlier draft of the visitor did not rewrite inside a macro call, and left the magic
+// method as a call to a method that does not exist (`E0599`); a body that does not parse as
+// expressions still cannot be rewritten, so it is rejected on the magic method's name.
+// Property: for all bodies with a magic method in a macro body that does not parse as expressions,
+// `#[cgp_fn]` rejects the function, as the reference's *Syntax* documents, with the message this
+// test pins.
 #[test]
 fn rejects_magic_method_in_unparsable_macro_body() {
     assert_macro_rejects_with(
@@ -150,8 +153,8 @@ fn rejects_magic_method_in_unparsable_macro_body() {
     );
 }
 
-// Property: for all bodies with a second `#[handle_error]`, `#[cgp_fn]` rejects the function with the message the
-// reference's *Syntax* documents.
+// Property: for all bodies with a second `#[handle_error]`, `#[cgp_fn]` rejects the function, as
+// the reference's *Syntax* documents, with the message this test pins.
 #[test]
 fn rejects_second_handle_error() {
     assert_macro_rejects_with(
@@ -171,7 +174,8 @@ fn rejects_second_handle_error() {
 }
 
 // Property: the third postcondition of `desugar_error_handlers`: every rejection in the body is
-// reported. Concern: the branch kept only the last error and kept walking after one.
+// reported.
+// Concern: an earlier draft of the visitor kept only the last error and continued after one.
 #[test]
 fn reports_every_rejection() {
     let error = handle_error_fn(quote!({

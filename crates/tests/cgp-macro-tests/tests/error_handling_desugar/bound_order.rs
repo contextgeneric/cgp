@@ -7,8 +7,9 @@ use super::{desugar, message_bound, raise_bound};
 
 // Property: the second postcondition of `desugar_error_handlers`: the bounds follow the order of
 // the calls that need them, a call after the calls in its receiver and arguments, once each.
-// Concern: the branch collected the bounds in a `HashSet`, whose order changed between runs, so a
-// snapshot of the `where` clause failed at random; the expected order here is unique.
+// Concern: an earlier draft of the visitor collected the bounds in a `HashSet`, whose order changed
+// between runs, so a snapshot of the `where` clause failed at random; the expected order here is
+// unique.
 #[test]
 fn bounds_follow_the_calls_in_order_without_duplicates() {
     let body = quote!({

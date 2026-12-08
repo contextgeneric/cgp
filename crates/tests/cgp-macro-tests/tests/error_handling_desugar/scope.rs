@@ -1,4 +1,4 @@
-//! What the rewrite leaves alone, and what it reaches inside macro bodies and closures.
+//! What the rewrite keeps as written, and what it rewrites inside macro bodies and closures.
 
 use cgp_macro_core::visitors::QualifiedSelf;
 use quote::quote;
@@ -7,8 +7,8 @@ use super::{block_text, desugar};
 
 // Property: the first postcondition of `desugar_error_handlers`: a nested item keeps its magic
 // methods, since its `Self` and `self` are its own.
-// Concern: the branch rewrote `raise_error!` inside a nested `fn`, whose expansion then named the
-// outer `Self` and `self` and failed with `E0401` and `E0434`.
+// Concern: an earlier draft of the visitor rewrote `raise_error!` inside a nested `fn`, whose
+// expansion then named the outer `Self` and `self` and failed with `E0401` and `E0434`.
 #[test]
 fn nested_item_keeps_its_magic_methods() {
     let body = quote!({
@@ -51,14 +51,14 @@ fn path_calls_stay_as_written() {
 // Property: the first postcondition of `desugar_error_handlers`: a macro body that parses as
 // expressions is rewritten, and one without a magic method is left as written.
 // Reaches: the untouched bodies hold the names a magic method uses, in no position the scan for
-// magic names accepts: a plain identifier, and `raise_error!` after `::`, each in a body that does not
-// parse, where a false match would be rejected rather than re-emitted unchanged.
-// Concern: the branch could not see inside a macro call, so `vec![r.raise_error()]` kept a call to
-// a method that does not exist and failed with `E0599`.
+// magic names accepts: a plain identifier, and `raise_error!` after `::`, each in a body that does
+// not parse, where a false match would be rejected rather than re-emitted unchanged.
+// Concern: an earlier draft of the visitor did not rewrite inside a macro call, so
+// `vec![r.raise_error()]` kept a call to a method that does not exist and failed with `E0599`.
 #[test]
 fn macro_bodies_are_rewritten_only_when_they_hold_a_magic_method() {
-    // `wrap_error` as a plain name and a path-qualified `raise_error!` are not magic names; inside a
-    // body that does not parse, such as `vec![x; n]`, a false match would be rejected.
+    // `wrap_error` as a plain name and a path-qualified `raise_error!` are not magic names; inside
+    // a body that does not parse, such as `vec![x; n]`, a false match would be rejected.
     let untouched = quote!({
         println!("{}", value);
         let names = vec![wrap_error; 2];

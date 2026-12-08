@@ -1,4 +1,4 @@
-//! Entrypoint for the tests of `desugar_error_handlers`, the visitor behind `#[handle_error]`,
+//! Entrypoint for the tests of `desugar_error_handlers`, the visitor that `#[handle_error]` runs,
 //! which rewrites the magic methods of a function body into calls of `CanRaiseError` and
 //! `CanWrapError` and collects the bounds those calls need.
 //!

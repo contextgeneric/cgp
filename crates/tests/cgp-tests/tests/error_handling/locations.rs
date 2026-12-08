@@ -107,8 +107,9 @@ pub fn raise_and_wrap(&self) -> (Result<(), Error>, u32) {
 // Property: G3: the location of every raise and wrap is the line of the magic method's call.
 // Relies on: `#[track_caller]` on `CanRaiseError` and `CanWrapError`, which every provider impl and
 // forwarding impl inherits (`error_backends`' `eyre_location.rs`).
-// Concern: the branch reported the `#[cgp_fn]` attribute's line for `raise_error!` and
-// `.wrap_error`, and a line of `core`'s `result.rs` for `.raise_error()`, through `map_err`.
+// Concern: an earlier draft of the visitor reported the `#[cgp_fn]` attribute's line for
+// `raise_error!` and `.wrap_error`, and a line of `core`'s `result.rs` for `.raise_error()`,
+// through `map_err`.
 // Concern: a top-level re-span leaves a call nested in a `match` arm on the attribute's line, so
 // these tests are the first check of the deep re-span's spans.
 #[test]

@@ -3,8 +3,8 @@
 //! Covers `#[handle_error]`, which lets a `#[cgp_fn]` function raise and wrap errors through magic
 //! methods: `raise_error!`, `.raise_error()`, `.wrap_error()`, and `.raise_and_wrap_error()`. The
 //! tests run each magic method end to end against test-local error providers, check where each
-//! error records its location, when a message's arguments run, and what the rewrite leaves alone.
-//! This concept owns the `#[handle_error]` expansion snapshot.
+//! error records its location, when a message's arguments run, and what the rewrite keeps as
+//! written. This concept owns the `#[handle_error]` expansion snapshot.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md and
 //! cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.

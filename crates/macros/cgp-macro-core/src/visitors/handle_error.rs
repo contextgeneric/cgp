@@ -101,7 +101,7 @@ impl QualifiedSelf {
     }
 }
 
-/// The visitor behind [`desugar_error_handlers`].
+/// The visitor that [`desugar_error_handlers`] runs.
 pub struct ErrorHandlingVisitor {
     /// The type the expansion names as the context.
     pub qualified_self: QualifiedSelf,
@@ -114,7 +114,8 @@ pub struct ErrorHandlingVisitor {
 }
 
 impl VisitMut for ErrorHandlingVisitor {
-    // A nested item has its own `Self` and `self`, as in the `replace_self` visitors.
+    // A nested item has its own `Self` and `self`, so the visitor skips it, as the `replace_self`
+    // visitors do.
     fn visit_item_mut(&mut self, _item: &mut Item) {}
 
     fn visit_stmt_mut(&mut self, stmt: &mut Stmt) {

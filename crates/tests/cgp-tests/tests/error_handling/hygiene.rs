@@ -51,9 +51,9 @@ pub mod without_prelude {
 use without_prelude::{CheckLevel, CheckName};
 
 // Property: G7: the expansion does not depend on the caller's imports.
-// Concern: the branch named the bounds of a function without a receiver as a bare `CanRaiseError`,
-// which failed with `E0405` in a module without the prelude; a receiver adds the paths of
-// `ArgumentsWithContext` and `Borrow`.
+// Concern: an earlier draft of the visitor named the bounds of a function without a receiver as a
+// bare `CanRaiseError`, which failed with `E0405` in a module without the prelude; a receiver adds
+// the paths of `ArgumentsWithContext` and `Borrow`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn compiles_without_the_prelude() {

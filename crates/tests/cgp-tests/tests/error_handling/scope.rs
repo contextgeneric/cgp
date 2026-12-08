@@ -1,4 +1,4 @@
-//! The rewrite reaches a magic method inside a macro body, and leaves alone what is not a magic
+//! The rewrite changes a magic method inside a macro body, and keeps as written what is not a magic
 //! method: a nested item's own macros and a call through a path.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
@@ -66,7 +66,8 @@ pub fn describe(&self) -> Result<String, Error> {
 }
 
 // Property: G6: a magic method inside a macro body that parses as expressions is rewritten.
-// Concern: the branch left `vec![r.raise_error()]` as a call to a method that does not exist.
+// Concern: an earlier draft of the visitor left `vec![r.raise_error()]` as a call to a method that
+// does not exist.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn magic_methods_in_macro_bodies_are_rewritten() {
@@ -76,8 +77,8 @@ fn magic_methods_in_macro_bodies_are_rewritten() {
 
 // Property: G6: a nested item keeps its own `raise_error!`, and a call through a path stays the
 // call of the type's own method.
-// Concern: the branch rewrote `raise_error!` in a nested `fn`, whose expansion then named the
-// outer `Self` and `self` (`E0401`, `E0434`).
+// Concern: an earlier draft of the visitor rewrote `raise_error!` in a nested `fn`, whose expansion
+// then named the outer `Self` and `self` (`E0401`, `E0434`).
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn nested_items_and_path_calls_stay_as_written() {
