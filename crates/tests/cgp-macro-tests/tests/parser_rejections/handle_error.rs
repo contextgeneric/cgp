@@ -4,9 +4,9 @@
 //! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
 //! does not start with a string literal, a magic method inside a macro body that does not parse as
 //! expressions, and a second `#[handle_error]` on a function or a provider. Every rejection in a
-//! body, and in every method of a provider, is reported, not only the first. The trait macros,
-//! `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the
-//! attribute, since a trait definition has no body to rewrite.
+//! body, and in every method of a provider, is reported. The trait macros, `#[cgp_component]`,
+//! `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait
+//! definition lacks a body to rewrite.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.

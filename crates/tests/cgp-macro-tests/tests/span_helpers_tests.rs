@@ -2,7 +2,7 @@
 //! that error carets and `#[track_caller]` locations point at what the user wrote.
 //!
 //! Outside a procedural macro, `proc-macro2` runs in its fallback mode, where every span is the
-//! same and carries no source text, so these tests check the helpers' token text and traversal
+//! same and lacks source text, so these tests check the helpers' token text and traversal
 //! rather than the spans they set. The spans can be checked only end to end, by the location tests
 //! of a macro that uses the helpers.
 //!

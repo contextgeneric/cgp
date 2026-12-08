@@ -49,13 +49,13 @@ const ADDED: &str = ":: cgp :: macro_prelude :: HasErrorType.Error";
 // Handled: `add_error_import` adds the import only when no spec imports `Error` from
 // `HasErrorType` for `Self` or takes the alias `Error`.
 // Concern: an earlier draft of the check counted another context's error, imported with
-// `in Context`, as the item's own, and added no import for `Self`.
+// `in Context`, as the item's own, and did not add an import for `Self`.
 // Handled: the check counts an import from `HasErrorType` as the item's own only when the spec's
 // context type is `Self`.
 #[test]
 fn error_import_is_added_exactly_when_absent() {
     let cases: &[(&[&str], bool)] = &[
-        // Absent: no import at all, and an unrelated import.
+        // Absent: an empty import list, and an unrelated import.
         (&[], true),
         (&["HasNameType.Name"], true),
         // Present: the plain import, a path to the trait, a pinned one, and an aliased one.

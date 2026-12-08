@@ -41,8 +41,8 @@ pub fn check_name_length(&self, #[implicit] name: &Name, limit: usize) -> Result
     }
 }
 
-// Property: beside `#[impl_generics]`, the trait takes no parameter for `Name`, which the impl
-// infers from the `name` field, and the message formats the implicit argument of that type.
+// Property: beside `#[impl_generics]`, the trait does not take a parameter for `Name`, which the
+// impl infers from the `name` field, and the message formats the implicit argument of that type.
 // Concern: `#[handle_error]` and `#[impl_generics]` both change the generated impl, its bounds and
 // its generic list, and the message formats an implicit argument whose type only the impl names.
 // Handled: the host adds `#[handle_error]`'s bounds to the impl's `where` clause beside the `Name`

@@ -50,11 +50,11 @@ pub fn fail_with_pinned_import(&self) -> Result<(), Error> {
 }
 
 // Property: for all `#[cgp_fn]` functions that import `HasErrorType.Error` themselves, plainly,
-// pinned, or under another alias, `#[handle_error]` adds no second import, and the magic methods
-// raise through the context's error type.
+// pinned, or under another alias, `#[handle_error]` does not add a second import, and the magic
+// methods raise through the context's error type.
 // Relies on: the postcondition of `add_error_import` and its unit test in `cgp-macro-tests`.
-// Reaches: each function compiles only when no second import is added, and calls `raise_error!`,
-// whose raiser formats the message with the context's name.
+// Reaches: each function compiles only when the attribute does not add a second import, and calls
+// `raise_error!`, whose raiser formats the message with the context's name.
 // Concern: the attribute once added its import unconditionally, so each of these functions failed
 // with "Multiple abstract types cannot share the same identifier or alias".
 // Handled: `add_error_import` leaves an item's own import of the error type in place and adds none.

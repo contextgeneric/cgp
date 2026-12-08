@@ -51,7 +51,7 @@ fn path_calls_stay_as_written() {
 
 // Property: the first postcondition of `desugar_error_handlers`: a macro body that parses as
 // expressions is rewritten, and one without a magic method is left as written.
-// Reaches: the untouched bodies hold the names a magic method uses, in no position the scan for
+// Reaches: the untouched bodies hold the names a magic method uses, in positions the scan for
 // magic names accepts: a plain identifier, and `raise_error!` after `::`, each in a body that does
 // not parse, where a false match would be rejected rather than re-emitted unchanged.
 // Concern: an earlier draft of the visitor did not rewrite inside a macro call, so

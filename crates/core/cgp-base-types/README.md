@@ -21,10 +21,11 @@ fn main() {
 }
 ```
 
-The crate also holds two formatted error messages, `ArgumentsWithContext`, which carries the
-context that raised it, and `FormattedArguments`, which does not. Neither implements `Display` or
-`Error`, and the kind traits `ErrorImplKind` and `DisplayImplKind` record that promise, so one error
-provider can serve these messages beside every standard error.
+The crate also holds the types of two formatted error messages: `ArgumentsWithContext`, which
+carries a reference to the context that raised the message, and `FormattedArguments`, which carries
+the message alone. Neither type implements `Display` or `Error`, and the crate promises it never
+will through the kind traits `ErrorImplKind` and `DisplayImplKind`, so one error provider can serve
+both types beside every standard error.
 
 Projects reach these types through the `cgp` crate, which re-exports them under `cgp::core::base`
 and the macros that build them under `cgp::prelude`, so they depend on

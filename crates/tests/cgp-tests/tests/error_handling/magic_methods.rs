@@ -256,8 +256,8 @@ fn every_receiver_form_lends_its_context() {
     );
 }
 
-// Property: in a function generic over a type, the generic lands on the trait and the impl, and
-// the message bounds name only `Self`.
+// Property: in a function generic over a type, the generic parameter moves to the trait and the
+// impl, and the message bounds name only `Self`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn generic_functions_raise_messages() {

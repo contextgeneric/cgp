@@ -1,6 +1,6 @@
 //! `#[handle_error]` on a `#[cgp_impl]` provider rewrites the magic methods of every method, under
-//! a `&self`, a `&mut self`, or no receiver, with the provider's context type in place of `Self`,
-//! in each form of the impl header and in the `#[cgp_impl(Self)]` form.
+//! a `&self`, a `&mut self`, or without a receiver, with the provider's context type in place of
+//! `Self`, in each form of the impl header and in the `#[cgp_impl(Self)]` form.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.

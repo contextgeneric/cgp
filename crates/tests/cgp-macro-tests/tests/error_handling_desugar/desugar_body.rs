@@ -55,7 +55,7 @@ fn listed_bounds_come_first_and_body_bounds_join_once() {
 // order, each once, with each method desugared under its own receiver.
 // Relies on: the postcondition of `desugar_body` for each method's own bounds.
 // Reaches: the second method shares `CanRaiseError<A>` with the first and adds a bound of its own;
-// it has no receiver, so its message bound names `FormattedArguments`; the `const` item is not a
+// it lacks a receiver, so its message bound names `FormattedArguments`; the `const` item is not a
 // method and is left alone.
 #[test]
 fn impl_items_join_their_methods_bounds_once() {
