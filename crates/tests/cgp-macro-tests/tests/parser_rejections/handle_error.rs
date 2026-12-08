@@ -4,7 +4,7 @@
 //! arguments, a lifetime, or `_`, a turbofish on `.wrap_error()`, a missing message or one that
 //! does not start with a string literal, a magic method inside a macro body that does not parse as
 //! expressions, and a second `#[handle_error]` on a function or a provider. Every rejection in a
-//! body is reported, not only the first. The trait macros, `#[cgp_component]`, `#[cgp_type]`,
+//! body, and in every method of a provider, is reported, not only the first. The trait macros, `#[cgp_component]`, `#[cgp_type]`,
 //! `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait definition has no
 //! body to rewrite.
 //!
@@ -201,6 +201,44 @@ fn reports_every_rejection() {
         load().wrap_error::<A>("second")
     }))
     .expect_err("both calls are rejected");
+
+    let messages: Vec<String> = error.into_iter().map(|error| error.to_string()).collect();
+    assert_eq!(
+        messages,
+        vec![
+            "`.raise_error()` takes no message; use `.raise_and_wrap_error(\"…\")` to add one"
+                .to_owned(),
+            "`.wrap_error()` takes no type argument; use `.raise_and_wrap_error::<E>(\"…\")` to \
+             raise a source error first"
+                .to_owned(),
+        ],
+    );
+}
+
+// Property: the rejection postcondition of `desugar_impl_items`: a `#[cgp_impl]` block reports the
+// rejections of every method, in the methods' order.
+// Concern: the provider lowering returned at the first method with a rejection, so a second
+// method's malformed call was reported only after the first was fixed.
+// Handled: `desugar_impl_items` combines each method's rejections with the earlier ones and
+// desugars the remaining methods.
+#[test]
+fn reports_every_rejection_across_provider_methods() {
+    let error = cgp_macro_lib::cgp_impl(
+        quote!(new Run),
+        quote! {
+            #[handle_error]
+            impl Runner {
+                fn run(&self) -> Result<(), Error> {
+                    load().raise_error("first")
+                }
+
+                fn rerun(&self) -> Result<(), Error> {
+                    load().wrap_error::<A>("second")
+                }
+            }
+        },
+    )
+    .expect_err("both methods are rejected");
 
     let messages: Vec<String> = error.into_iter().map(|error| error.to_string()).collect();
     assert_eq!(

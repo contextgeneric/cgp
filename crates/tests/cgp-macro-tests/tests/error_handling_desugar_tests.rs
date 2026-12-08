@@ -1,7 +1,9 @@
 //! Entrypoint for the tests of `#[handle_error]`'s lowering: `desugar_error_handlers`, the visitor
 //! that rewrites the magic methods of a function body into calls of `CanRaiseError` and
 //! `CanWrapError` and collects the bounds those calls need; `HandleErrorAttribute::desugar_body`,
-//! which joins those bounds with the attribute's listed source errors; `add_error_import`, which
+//! which joins those bounds with the attribute's listed source errors;
+//! `HandleErrorAttribute::desugar_impl_items`, which joins the bounds of a provider's methods;
+//! `add_error_import`, which
 //! adds the error import only when the item lacks one; and `ItemCgpImpl::qualified_self`, which
 //! reads the context type from a `#[cgp_impl]` header.
 //!

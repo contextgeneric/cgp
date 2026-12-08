@@ -61,27 +61,38 @@ impl HandleErrorAttribute {
     ///
     /// Postcondition: the result is the bounds `desugar_body` returns for each method, in the
     /// methods' order; no bound appears twice.
+    /// Postcondition: `Err` combines the rejections of every method, in the methods' order.
     pub fn desugar_impl_items(
         &self,
         qualified_self: &QualifiedSelf,
         items: &mut [ImplItem],
     ) -> syn::Result<Vec<TypeParamBound>> {
         let mut bounds: Vec<TypeParamBound> = Vec::new();
+        let mut errors: Option<syn::Error> = None;
 
         for item in items.iter_mut() {
             if let ImplItem::Fn(method) = item {
                 let receiver = method.sig.receiver().cloned();
-                let method_bounds =
-                    self.desugar_body(qualified_self, receiver.as_ref(), &mut method.block)?;
-                for bound in method_bounds {
-                    if !bounds.contains(&bound) {
-                        bounds.push(bound);
+                match self.desugar_body(qualified_self, receiver.as_ref(), &mut method.block) {
+                    Ok(method_bounds) => {
+                        for bound in method_bounds {
+                            if !bounds.contains(&bound) {
+                                bounds.push(bound);
+                            }
+                        }
                     }
+                    Err(error) => match &mut errors {
+                        Some(errors) => errors.combine(error),
+                        None => errors = Some(error),
+                    },
                 }
             }
         }
 
-        Ok(bounds)
+        match errors {
+            Some(errors) => Err(errors),
+            None => Ok(bounds),
+        }
     }
 }
 
