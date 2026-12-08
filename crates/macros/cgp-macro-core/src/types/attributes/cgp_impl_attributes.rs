@@ -4,8 +4,8 @@ use syn::token::Comma;
 use syn::{Attribute, TypeParamBound};
 
 use crate::types::attributes::{
-    DefaultImplAttribute, DefaultImplAttributes, UseProviderAttribute, UseProviderAttributes,
-    UseTypeAttribute, UseTypeAttributes, UsesAttributes,
+    DefaultImplAttribute, DefaultImplAttributes, HandleErrorAttribute, UseProviderAttribute,
+    UseProviderAttributes, UseTypeAttribute, UseTypeAttributes, UsesAttributes,
 };
 
 /// The modifier attributes a `#[cgp_impl]` block carries.
@@ -19,6 +19,8 @@ pub struct CgpImplAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[default_impl]` registrations.
     pub default_impls: DefaultImplAttributes,
+    /// The `#[handle_error]` attribute, when given.
+    pub handle_error: Option<HandleErrorAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -63,6 +65,12 @@ impl CgpImplAttributes {
                             .default_impls
                             .attributes
                             .push(default_impl);
+                    }
+                    "handle_error" => {
+                        HandleErrorAttribute::parse_into(
+                            &mut parsed_attributes.handle_error,
+                            attribute,
+                        )?;
                     }
                     _ => {
                         parsed_attributes.raw_attributes.push(attribute.clone());

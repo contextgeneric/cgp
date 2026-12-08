@@ -154,3 +154,61 @@ fn every_raise_and_wrap_records_the_line_of_its_call() {
         "both halves of .raise_and_wrap_error",
     );
 }
+
+#[cgp_component(Runner)]
+#[use_type(HasErrorType.Error)]
+pub trait CanRun {
+    fn run_raise(&self) -> (Result<(), Error>, u32);
+
+    fn run_raise_and_wrap(&self) -> (Result<(), Error>, u32);
+}
+
+#[cgp_impl(new RunAndFail)]
+#[handle_error]
+impl Runner {
+    fn run_raise(&self) -> (Result<(), Error>, u32) {
+        let line = line!() + 1;
+        let result = Err(raise_error!("failed"));
+        (result, line)
+    }
+
+    fn run_raise_and_wrap(&self) -> (Result<(), Error>, u32) {
+        let line = line!() + 1;
+        let result = fail().raise_and_wrap_error::<Failure>("while running");
+        (result, line)
+    }
+}
+
+delegate_components! {
+    App {
+        RunnerComponent: RunAndFail,
+    }
+}
+
+// Property: G3 in `#[cgp_impl]`: the location of every raise and wrap in a provider is the line of
+// the magic method's call.
+// Relies on: the same `#[track_caller]` chain as the `#[cgp_fn]` test above.
+// Concern: the provider rewrite replaces `self` and `Self` after the visitor runs, and could move
+// the call's tokens off the magic method's line.
+#[test]
+fn every_raise_and_wrap_in_a_provider_records_the_line_of_its_call() {
+    let (result, line) = App.run_raise();
+    assert_eq!(
+        result,
+        Err(Located {
+            raised: line,
+            wrapped: None
+        }),
+        "raise_error! in a provider"
+    );
+
+    let (result, line) = App.run_raise_and_wrap();
+    assert_eq!(
+        result,
+        Err(Located {
+            raised: line,
+            wrapped: Some(line),
+        }),
+        "both halves of .raise_and_wrap_error in a provider",
+    );
+}
