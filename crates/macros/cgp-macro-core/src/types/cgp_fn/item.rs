@@ -34,8 +34,8 @@ impl ItemCgpFn {
         let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
 
         // `#[handle_error]` is lowered once, here: the error import, when the function lacks
-        // one, joins the `#[use_type]` imports that the trait and the impl both apply, and the
-        // body is desugared in place.
+        // one, is added to the `#[use_type]` imports that the trait and the impl both apply, and
+        // the body is desugared in place.
         let error_bounds = match &attributes.handle_error {
             Some(handle_error) => {
                 add_error_import(&mut attributes.use_type)?;

@@ -189,8 +189,8 @@ check_components! {
 }
 
 // Property: G1 in `#[cgp_impl]`: for all methods of a provider with the bare header, each magic
-// method raises or wraps what its expansion, written by hand with `__Context__` in place of `Self`,
-// would: with a receiver, a message carries the context, and without one it does not.
+// method gives the result of its expansion written by hand with `__Context__` in place of `Self`:
+// with a receiver, a message carries the context, and without one it does not.
 // Relies on: the desugaring's unit tests under `QualifiedSelf::Type`, and the providers above.
 // Reaches: `"x"` fails to parse, so each magic method's `Err` arm runs; `"7"` parses but is above
 // the limit of 5, so `raise_error!` runs.
