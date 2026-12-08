@@ -73,7 +73,7 @@ pub fn desugar_error_handlers(
 }
 
 /// The type a magic method's expansion names as the context.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum QualifiedSelf {
     /// `Self`, as in a `#[cgp_fn]` function.
     SelfType,

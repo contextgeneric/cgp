@@ -1,6 +1,8 @@
 pub mod bound_order;
+pub mod desugar_body;
 pub mod error_import;
 pub mod expansion;
+pub mod qualified_self;
 pub mod scope;
 
 use cgp_macro_core::visitors::{QualifiedSelf, desugar_error_handlers};

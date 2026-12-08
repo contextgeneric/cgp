@@ -33,8 +33,11 @@ impl HandleErrorAttribute {
         Ok(())
     }
 
-    /// Desugars one body and returns the `Self` bounds it needs: the attribute's own source
-    /// errors first, then the body's, each once.
+    /// Desugars one body and returns the `Self` bounds it needs.
+    ///
+    /// Postcondition: the result is the `CanRaiseError` bound of each listed source error, in the
+    /// attribute's order, followed by the bounds `desugar_error_handlers` returns for `body` that
+    /// are not already among them; no bound appears twice.
     pub fn desugar_body(
         &self,
         qualified_self: &QualifiedSelf,

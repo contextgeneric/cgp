@@ -113,9 +113,11 @@ impl ItemCgpImpl {
         })
     }
 
-    /// The context type `#[handle_error]`'s expansion names, read from the header alone: `Self`
-    /// for the `#[cgp_impl(Self)]` passthrough, whose `Self` stays as written, the type after
-    /// `for`, or the `__Context__` that `lower` inserts when `for` is omitted.
+    /// The context type `#[handle_error]`'s expansion names, read from the header alone.
+    ///
+    /// Postcondition: `QualifiedSelf::SelfType` for the `#[cgp_impl(Self)]` passthrough, whose
+    /// `Self` stays as written; otherwise `QualifiedSelf::Type` of the type after `for`, or of
+    /// `__Context__`, which `lower` inserts, when the header omits `for`.
     pub fn qualified_self(&self) -> syn::Result<QualifiedSelf> {
         let self_type: Type = parse_internal! { Self };
         if self.args.provider_type == self_type {

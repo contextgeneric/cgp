@@ -7,8 +7,15 @@ use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes, add
 use quote::ToTokens;
 use syn::parse_str;
 
-/// A spec as `Trait.Type` text, with each alias, which is all the import check reads.
+/// A spec as `Trait.Type` text, with each alias and any `in Context`, which is all the import check
+/// reads.
 fn render(spec: &UseTypeAttribute) -> String {
+    let context = spec.context_type.to_token_stream().to_string();
+    let context = if context == "Self" {
+        String::new()
+    } else {
+        format!(" in {context}")
+    };
     let idents: Vec<String> = spec
         .type_idents
         .iter()
@@ -18,7 +25,7 @@ fn render(spec: &UseTypeAttribute) -> String {
         })
         .collect();
     format!(
-        "{}.{}",
+        "{}.{}{context}",
         spec.trait_path.path.to_token_stream(),
         idents.join(", ")
     )
