@@ -66,7 +66,7 @@ pub fn read_entry(&self, config: &str, key: &str) -> Result<String, Error> {
 //   `formatted_messages.rs`), and the magic method passing the function's context in the message.
 // Reaches: the key is missing from the configuration, so `ok_or_else` raises the message. The
 //   function takes the configuration as an argument, since neither an `#[implicit]` argument nor a
-//   getter reads a borrowed field.
+//   getter reads the borrowed `&'a str` field.
 // Concern: the context borrows its configuration, and the bound the magic method adds,
 //   `for<'m> CanRaiseError<ArgumentsWithContext<'m, Self>>`, could require a `'static` context.
 // Handled: the bound quantifies over the message's lifetime alone, so it holds for `App<'a>`.

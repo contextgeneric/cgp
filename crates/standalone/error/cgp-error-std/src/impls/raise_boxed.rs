@@ -13,8 +13,8 @@ use crate::{Error, StringError, WrapError};
 /// Boxes a standard error without formatting it, so the source stays available to `downcast_ref`
 /// and to the error chain, and wraps a `Display` detail in a [`WrapError`].
 ///
-/// It also raises the formatted messages of `#[handle_error]`, [`ArgumentsWithContext`] and
-/// [`FormattedArguments`], as a [`StringError`] holding their text, and wraps with their text in a
+/// It also raises a message of `#[handle_error]`, an [`ArgumentsWithContext`] or a
+/// [`FormattedArguments`], as a [`StringError`] holding its text, and wraps with its text in a
 /// [`WrapError`]. The raiser picks the conversion through [`ErrorImplKind`] and the wrapper
 /// through [`DisplayImplKind`], so one wiring line serves both kinds of source.
 pub struct RaiseBoxedStdError;
@@ -22,8 +22,8 @@ pub struct RaiseBoxedStdError;
 /// Converts a source error of the kind `Kind` into a boxed standard [`Error`], for
 /// [`RaiseBoxedStdError`].
 ///
-/// A standard error is boxed as itself, and a formatted message as a [`StringError`] holding its
-/// text.
+/// A standard error is boxed, keeping its value, and a formatted message becomes a [`StringError`]
+/// holding its text.
 pub trait IntoBoxedError<Kind> {
     /// Converts the source error.
     #[track_caller]

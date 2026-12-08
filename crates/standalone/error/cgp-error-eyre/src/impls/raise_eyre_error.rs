@@ -11,15 +11,16 @@ use cgp::prelude::*;
 /// available to `downcast_ref` and to the error chain, and wraps a detail with `wrap_err`. The
 /// report records the location that called `raise_error`.
 ///
-/// It also raises and wraps the formatted messages of `#[handle_error]`, [`ArgumentsWithContext`]
-/// and [`FormattedArguments`], as their text. The raiser picks the conversion through
+/// It also raises a message of `#[handle_error]`, an [`ArgumentsWithContext`] or a
+/// [`FormattedArguments`], as a new error holding its text, and wraps with its text. The raiser picks the conversion through
 /// [`ErrorImplKind`] and the wrapper through [`DisplayImplKind`], so one wiring line serves both
 /// kinds of source.
 pub struct RaiseEyreError;
 
 /// Converts a source error of the kind `Kind` into an [`eyre::Report`], for [`RaiseEyreError`].
 ///
-/// A standard error converts as itself, and a formatted message as its text.
+/// A standard error converts with `Into`, keeping its value, and a formatted message becomes a new
+/// report holding its text.
 pub trait IntoEyreReport<Kind> {
     /// Converts the source error, passing the caller's location on to the report.
     #[track_caller]
@@ -50,7 +51,7 @@ impl IntoEyreReport<IsUnimplemented> for FormattedArguments<'_> {
 /// Adds a detail of the kind `Kind` to an [`eyre::Report`] with `wrap_err`, for
 /// [`RaiseEyreError`].
 ///
-/// A displayable detail wraps the report as itself, and a formatted message as its text.
+/// A displayable detail wraps the report, and a formatted message wraps it with its text.
 pub trait IntoEyreContext<Kind> {
     /// Adds the detail to `report`, passing the caller's location on to eyre.
     #[track_caller]

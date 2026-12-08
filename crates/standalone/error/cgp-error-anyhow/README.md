@@ -61,13 +61,15 @@ fn main() {
 }
 ```
 
-A `String` is not a standard error, so raising one needs `DisplayAnyhowError` or
-`DebugAnyhowError`, and the debug form prints it with quotes. Routing it there takes
-`open ErrorRaiserComponent` and an entry for each source type, and the formatted messages then need
-entries of their own, `@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError` and the
-same for `ArgumentsWithContext<'a, App>`. The crate itself is `no_std` and builds anyhow without its `std`
-feature. When another crate in the dependency graph enables that feature, the parts of anyhow that
-need `std`, such as backtrace capture, turn on as well.
+A `String` is not a standard error, so raising one needs `DisplayAnyhowError` or `DebugAnyhowError`,
+and the debug form prints it with quotes. Routing it there takes `open ErrorRaiserComponent` and an
+entry for each source type, and the formatted messages then need entries of their own:
+`@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseAnyhowError` and the same entry for
+`ArgumentsWithContext<'a, App>`.
+
+The crate itself is `no_std` and builds anyhow without its `std` feature. When another crate in the
+dependency graph enables that feature, the parts of anyhow that need `std`, such as backtrace
+capture, turn on as well.
 
 The crate re-exports `anyhow::Error` as `cgp_error_anyhow::Error`.
 

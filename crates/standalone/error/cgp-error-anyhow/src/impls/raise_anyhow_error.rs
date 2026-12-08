@@ -11,8 +11,8 @@ use cgp::prelude::*;
 /// Raises a standard error into [`anyhow::Error`] without formatting it, so the source stays
 /// available to `downcast_ref` and to the error chain, and wraps a detail as anyhow context.
 ///
-/// It also raises and wraps the formatted messages of `#[handle_error]`, [`ArgumentsWithContext`]
-/// and [`FormattedArguments`], as their text. The raiser picks the conversion through
+/// It also raises a message of `#[handle_error]`, an [`ArgumentsWithContext`] or a
+/// [`FormattedArguments`], as a new error holding its text, and wraps with its text. The raiser picks the conversion through
 /// [`ErrorImplKind`] and the wrapper through [`DisplayImplKind`], so one wiring line serves both
 /// kinds of source.
 pub struct RaiseAnyhowError;
@@ -20,7 +20,8 @@ pub struct RaiseAnyhowError;
 /// Converts a source error of the kind `Kind` into an [`anyhow::Error`], for
 /// [`RaiseAnyhowError`].
 ///
-/// A standard error converts as itself, and a formatted message as its text.
+/// A standard error converts with `Into`, keeping its value, and a formatted message becomes a new
+/// error holding its text.
 pub trait IntoAnyhowError<Kind> {
     /// Converts the source error, passing the caller's location on to anyhow.
     #[track_caller]
@@ -51,7 +52,7 @@ impl IntoAnyhowError<IsUnimplemented> for FormattedArguments<'_> {
 /// Adds a detail of the kind `Kind` to an [`anyhow::Error`] as context, for
 /// [`RaiseAnyhowError`].
 ///
-/// A displayable detail becomes the context as itself, and a formatted message as its text.
+/// A displayable detail becomes the context, and a formatted message adds its text as the context.
 pub trait IntoAnyhowContext<Kind> {
     /// Adds the detail to `error`, passing the caller's location on to anyhow.
     #[track_caller]

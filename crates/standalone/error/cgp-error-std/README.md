@@ -72,6 +72,6 @@ message once, while `{:#}` and `{:?}` print the whole chain.
 A `String` is not a standard error, so raising one needs `DisplayBoxedStdError` or
 `DebugBoxedStdError`, and the debug form prints it with quotes. Routing it there takes
 `open ErrorRaiserComponent` and an entry for each source type, and the formatted messages then need
-entries of their own, `@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseBoxedStdError` and
-the same for `ArgumentsWithContext<'a, App>`.
+entries of their own: `@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseBoxedStdError` and
+the same entry for `ArgumentsWithContext<'a, App>`.
 

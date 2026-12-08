@@ -61,10 +61,10 @@ fn main() {
 }
 ```
 
-A `String` is not a standard error, so raising one needs `DisplayEyreError` or `DebugEyreError`,
-and the debug form prints it with quotes. Routing it there takes `open ErrorRaiserComponent` and an
-entry for each source type, and the formatted messages then need entries of their own,
-`@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseEyreError` and the same for
+A `String` is not a standard error, so raising one needs `DisplayEyreError` or `DebugEyreError`, and
+the debug form prints it with quotes. Routing it there takes `open ErrorRaiserComponent` and an
+entry for each source type, and the formatted messages then need entries of their own:
+`@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseEyreError` and the same entry for
 `ArgumentsWithContext<'a, App>`.
 
 The crate enables eyre's `auto-install` feature, so eyre's default report handler is installed the

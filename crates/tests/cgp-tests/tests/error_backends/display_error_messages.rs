@@ -1,7 +1,7 @@
-//! `cgp-error-extra`'s `DisplayError` formats the messages of `#[handle_error]`,
-//! `ArgumentsWithContext` and `FormattedArguments`, as their text and forwards it to the context's
-//! own `String` raiser or wrapper, so a context whose error is a `String` raises formatted
-//! messages through it.
+//! `cgp-error-extra`'s `DisplayError` formats a message of `#[handle_error]`, an
+//! `ArgumentsWithContext` or a `FormattedArguments`, into its text and forwards the text to the
+//! context's own `String` raiser or wrapper, so a context whose error is a `String` raises
+//! formatted messages through it.
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/error_providers.md.
 
@@ -34,7 +34,7 @@ check_components! {
     }
 }
 
-/// A context whose `String` wrapper adds anyhow context, so wrapping can be observed.
+/// A context whose `String` wrapper adds anyhow context, so the test can observe the wrapping.
 pub struct AnyhowApp;
 
 delegate_components! {
