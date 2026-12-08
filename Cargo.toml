@@ -56,7 +56,6 @@ description     = "A language extension for Rust, with pluggable trait implement
 [workspace.dependencies]
 cgp                         = { version = "0.8.0", path = "./crates/main/cgp" }
 cgp-base                    = { version = "0.8.0", path = "./crates/main/cgp-base" }
-cgp-base-extra              = { version = "0.8.0", path = "./crates/main/cgp-base-extra" }
 cgp-core                    = { version = "0.8.0", path = "./crates/main/cgp-core" }
 cgp-extra                   = { version = "0.8.0", path = "./crates/main/cgp-extra" }
 

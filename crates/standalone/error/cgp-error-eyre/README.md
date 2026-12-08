@@ -16,39 +16,56 @@ Each provider goes into the wiring under the components its row names:
 | Provider | Wire it to | What it does |
 |---|---|---|
 | `UseEyreError` | `ErrorTypeProviderComponent` | sets the context's `Error` to `eyre::Report` |
-| `RaiseEyreError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises a standard error without formatting it, so `downcast_ref` still finds it; wraps a `Display + Send + Sync + 'static` detail with `wrap_err` |
+| `RaiseEyreError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises a standard error without formatting it, so `downcast_ref` still finds it; wraps a `Display + Send + Sync + 'static` detail with `wrap_err`; raises and wraps the formatted messages of `#[handle_error]` as their text |
 | `DebugEyreError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises or wraps any `Debug` value as a message formatted with `{:?}` |
 | `DisplayEyreError` | `ErrorRaiserComponent`, `ErrorWrapperComponent` | raises or wraps any `Display` value as a message formatted with `{}` |
 
-A context usually routes each source type to the provider that suits it:
+A context that raises standard errors and the formatted messages of `#[handle_error]` wires
+`RaiseEyreError` to both error components in one line:
 
 ```rust,ignore
+use core::num::ParseIntError;
+
 use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapperComponent};
 use cgp::prelude::*;
-use cgp_error_eyre::{DisplayEyreError, RaiseEyreError, UseEyreError};
+use cgp_error_eyre::{RaiseEyreError, UseEyreError};
+
+#[cgp_fn]
+#[handle_error]
+fn parse_port(&self, raw: &str) -> Result<u16, Error> {
+    if raw.is_empty() {
+        return Err(raise_error!("no port given"));
+    }
+    raw.parse::<u16>()
+        .raise_and_wrap_error::<ParseIntError>("invalid port {raw:?}")
+}
 
 pub struct App;
 
 delegate_components! {
     App {
-        open ErrorRaiserComponent;
-
         ErrorTypeProviderComponent: UseEyreError,
-        @ErrorRaiserComponent.std::io::Error: RaiseEyreError,
-        @ErrorRaiserComponent.String: DisplayEyreError,
-        ErrorWrapperComponent: RaiseEyreError,
+        [ErrorRaiserComponent, ErrorWrapperComponent]: RaiseEyreError,
     }
 }
 
 fn main() {
-    let error = App::raise_error(std::io::Error::other("disk full"));
-    let error = App::wrap_error(error, "while saving");
-    assert_eq!(format!("{error:#}"), "while saving: disk full");
+    let error = App.parse_port("").unwrap_err();
+    assert_eq!(format!("{error}"), "no port given");
+
+    let error = App.parse_port("80a").unwrap_err();
+    assert_eq!(
+        format!("{error:#}"),
+        "invalid port \"80a\": invalid digit found in string"
+    );
 }
 ```
 
-A `String` is not a standard error, so it needs `DisplayEyreError` or `DebugEyreError`, and the
-debug form prints it with quotes.
+A `String` is not a standard error, so raising one needs `DisplayEyreError` or `DebugEyreError`, and
+the debug form prints it with quotes. Routing it there takes `open ErrorRaiserComponent` and an
+entry for each source type, and the formatted messages then need entries of their own:
+`@ErrorRaiserComponent.<'a> FormattedArguments<'a>: RaiseEyreError` and the same entry for
+`ArgumentsWithContext<'a, App>`.
 
 The crate enables eyre's `auto-install` feature, so eyre's default report handler is installed the
 first time a report is built. To use another handler, such as `color-eyre`, install it with

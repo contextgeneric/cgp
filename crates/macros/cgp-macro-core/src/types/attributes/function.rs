@@ -3,10 +3,11 @@ use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
 use crate::types::attributes::{
-    UseProviderAttribute, UseProviderAttributes, UseTypeAttribute, UseTypeAttributes,
+    HandleErrorAttribute, UseProviderAttribute, UseProviderAttributes, UseTypeAttribute,
+    UseTypeAttributes,
 };
 
-/// The modifier attributes a `#[cgp_fn]` or `#[cgp_impl]` function carries.
+/// The modifier attributes a `#[cgp_fn]` function carries.
 #[derive(Default)]
 pub struct FunctionAttributes {
     /// The `#[extend]` supertraits.
@@ -21,6 +22,8 @@ pub struct FunctionAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[impl_generics]` parameters.
     pub impl_generics: Vec<GenericParam>,
+    /// The `#[handle_error]` attribute, when given.
+    pub handle_error: Option<HandleErrorAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -66,6 +69,11 @@ impl FunctionAttributes {
                         .parse_args_with(Punctuated::<GenericParam, Comma>::parse_terminated)?;
 
                     parsed_attributes.impl_generics.extend(impl_generics);
+                } else if ident == "handle_error" {
+                    HandleErrorAttribute::parse_into(
+                        &mut parsed_attributes.handle_error,
+                        &attribute,
+                    )?;
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }

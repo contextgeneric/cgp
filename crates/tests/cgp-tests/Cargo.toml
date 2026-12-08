@@ -13,7 +13,7 @@ categories   = { workspace = true }
 description  = { workspace = true }
 
 [dependencies]
-cgp                     = { workspace = true }
+cgp                     = { workspace = true, features = [ "alloc" ] }
 cgp-macro-test-util     = { workspace = true }
 insta                   = { version = "1.49.0" }
 futures                 = { version = "0.3.34" }

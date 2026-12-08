@@ -2,7 +2,7 @@ use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{
     Generics, Ident, Item, ItemFn, ItemImpl, ItemTrait, TraitItemFn, Type, TypeParamBound,
-    Visibility, parse_quote,
+    Visibility, WherePredicate, parse_quote,
 };
 
 use crate::functions::parse_internal;
@@ -20,6 +20,8 @@ pub struct PreprocessedItemCgpFn {
     pub implicit_args: ImplicitArgFields,
     /// The function's modifier attributes.
     pub attributes: FunctionAttributes,
+    /// The `Self` bounds `#[handle_error]` needs, in order; empty without the attribute.
+    pub error_bounds: Vec<TypeParamBound>,
     /// The function's visibility.
     pub visibility: Visibility,
     /// The function's generics.
@@ -109,8 +111,16 @@ impl PreprocessedItemCgpFn {
             implicit_args,
             attributes,
             generics,
+            error_bounds,
             ..
         } = self;
+
+        let error_predicate: Option<WherePredicate> = if error_bounds.is_empty() {
+            None
+        } else {
+            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(error_bounds.clone());
+            Some(parse_internal! { Self: #bounds })
+        };
 
         let type_generics = generics.split_for_impl().1;
 
@@ -159,6 +169,14 @@ impl PreprocessedItemCgpFn {
                 .make_where_clause()
                 .predicates
                 .extend(attributes.extend_where.clone());
+        }
+
+        if let Some(predicate) = error_predicate {
+            item_impl
+                .generics
+                .make_where_clause()
+                .predicates
+                .push(predicate);
         }
 
         implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;

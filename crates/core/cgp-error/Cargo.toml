@@ -15,4 +15,3 @@ description  = "CGP's error components: the abstract error type, raising, and wr
 cgp                 = { version = "0.8.0", path = "../../main/cgp-base-extra", package = "cgp-base-extra" }
 cgp-macro           = { workspace = true }
 cgp-type            = { workspace = true }
-cgp-field           = { workspace = true }

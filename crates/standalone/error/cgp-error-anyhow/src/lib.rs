@@ -7,4 +7,7 @@ extern crate alloc;
 mod impls;
 
 pub use anyhow::Error;
-pub use impls::{DebugAnyhowError, DisplayAnyhowError, RaiseAnyhowError, UseAnyhowError};
+pub use impls::{
+    DebugAnyhowError, DisplayAnyhowError, IntoAnyhowContext, IntoAnyhowError, RaiseAnyhowError,
+    UseAnyhowError,
+};

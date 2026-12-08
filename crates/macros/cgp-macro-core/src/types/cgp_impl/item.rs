@@ -1,11 +1,14 @@
 use quote::ToTokens;
-use syn::{ItemImpl, Type};
+use syn::punctuated::Punctuated;
+use syn::token::Plus;
+use syn::{ItemImpl, Type, TypeParamBound};
 
 use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
-use crate::types::attributes::CgpImplAttributes;
+use crate::types::attributes::{CgpImplAttributes, add_error_import};
 use crate::types::cgp_impl::{ImplArgs, LoweredCgpImpl};
 use crate::types::implicits::ImplicitArgFields;
+use crate::visitors::QualifiedSelf;
 
 /// The raw input stage of `#[cgp_impl]`: the parsed attribute args and the
 /// `impl` block, before any lowering.
@@ -23,8 +26,8 @@ impl ItemCgpImpl {
     pub fn lower(&self) -> syn::Result<LoweredCgpImpl> {
         let mut item_impl = self.item_impl.clone();
 
-        let attributes = CgpImplAttributes::parse(&item_impl.attrs)?;
-        item_impl.attrs = attributes.raw_attributes;
+        let mut attributes = CgpImplAttributes::parse(&item_impl.attrs)?;
+        item_impl.attrs = core::mem::take(&mut attributes.raw_attributes);
 
         let self_type: Type = parse_internal!(Self);
 
@@ -33,6 +36,24 @@ impl ItemCgpImpl {
         attributes
             .uses
             .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
+
+        // `#[handle_error]` is lowered before `#[use_type]` rewrites the bare `Error` and before
+        // the provider rewrite turns `self` and `Self` into the context.
+        if let Some(handle_error) = &attributes.handle_error {
+            add_error_import(&mut attributes.use_type)?;
+
+            let qualified_self = self.qualified_self()?;
+            let bounds = handle_error.desugar_impl_items(&qualified_self, &mut item_impl.items)?;
+
+            if !bounds.is_empty() {
+                let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(bounds);
+                item_impl
+                    .generics
+                    .make_where_clause()
+                    .predicates
+                    .push(parse_internal! { Self: #bounds });
+            }
+        }
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
         attributes
@@ -73,6 +94,23 @@ impl ItemCgpImpl {
             context_type,
             provider_trait_path,
             default_impls,
+        })
+    }
+
+    /// The context type `#[handle_error]`'s expansion names, read from the header alone.
+    ///
+    /// Postcondition: `QualifiedSelf::SelfType` for the `#[cgp_impl(Self)]` passthrough, whose
+    /// `Self` stays as written; otherwise `QualifiedSelf::Type` of the type after `for`, or of
+    /// `__Context__`, which `lower` inserts, when the header omits `for`.
+    pub fn qualified_self(&self) -> syn::Result<QualifiedSelf> {
+        let self_type: Type = parse_internal! { Self };
+        if self.args.provider_type == self_type {
+            return Ok(QualifiedSelf::SelfType);
+        }
+
+        Ok(match &self.item_impl.trait_ {
+            Some(_) => QualifiedSelf::Type(self.item_impl.self_ty.clone()),
+            None => QualifiedSelf::Type(Box::new(parse_internal! { __Context__ })),
         })
     }
 }

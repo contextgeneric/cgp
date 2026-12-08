@@ -69,6 +69,18 @@ check_components! {
     }
 }
 
+/// A `#[handle_error]` function, so the build exercises the magic methods' expansion and the
+/// message types.
+#[cgp_fn]
+#[handle_error]
+pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
+    if count <= 3 {
+        Ok(count)
+    } else {
+        Err(raise_error!("count {count} is above 3"))
+    }
+}
+
 /// A type-level string, so the build exercises the type-level primitives.
 pub type NameTag = Symbol!("name");
 

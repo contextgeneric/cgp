@@ -46,9 +46,10 @@ is the reference example of the layout.
 
 The concept targets currently cover: basic delegation, impl-side dependencies,
 implicit arguments, higher-order providers, generic components, abstract types,
-getters, field access, extensible records, extensible variants, checking,
-dispatching, namespaces, handlers, monadic handlers, async and Send bounds,
-blanket traits, and the standalone error backends (`error_backends`). The crate's build script
+getters, field access, extensible records, extensible variants, the shape macros,
+checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
+async and Send bounds, blanket traits, error handling with `#[handle_error]`
+(`error_handling`), and the standalone error backends (`error_backends`). The crate's build script
 turns the example in each error backend's README into a test module, which the `readme_*.rs` files
 in `error_backends` include, so those examples are tested without being copied.
 
@@ -58,8 +59,11 @@ generated item that loses its doc line fails the build. The `implicit_arguments`
 
 The set grows and subdivides over time. `cgp-macro-tests` follows
 the same shape, with `ident_with_type_params` and `shape_macro_parsing` for parser corner cases,
-`companion_attrs` for the attributes the data derives copy onto their companion types, and the
-failure-case targets `parser_rejections` and `invalid_expansion`.
+`companion_attrs` for the attributes the data derives copy onto their companion types,
+`span_helpers` for the helpers that re-span generated tokens, `error_handling_desugar` for how
+`#[handle_error]` rewrites each magic method, collects the bounds, adds the error import, and picks
+a provider's context type, and the failure-case targets
+`parser_rejections` and `invalid_expansion`.
 
 ## Running the tests
 

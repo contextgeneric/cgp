@@ -78,6 +78,13 @@ impl CgpComponentAttributes {
                             "`#[uses]` declares the dependencies of a provider, not of a trait; write `#[extend({bounds})]` to make it a supertrait"
                         ),
                     ));
+                } else if ident == "handle_error" {
+                    // `#[handle_error]` rewrites a body, and a trait definition has none to
+                    // rewrite; left in place, the compiler would report an unknown attribute.
+                    return Err(syn::Error::new_spanned(
+                        &attribute,
+                        "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition",
+                    ));
                 } else if ident == "derive_delegate" {
                     let derive_delegate_attribute =
                         attribute.parse_args_with(DeriveDelegateAttribute::parse)?;

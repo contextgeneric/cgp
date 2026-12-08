@@ -52,4 +52,9 @@ export_constructs! {
     IsMut,
     MapType,
     MapTypeRef,
+    HasErrorType,
+    CanRaiseError,
+    CanWrapError,
+    ArgumentsWithContext,
+    FormattedArguments,
 }
