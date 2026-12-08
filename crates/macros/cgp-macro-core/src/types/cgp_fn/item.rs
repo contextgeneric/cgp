@@ -1,8 +1,9 @@
 use syn::{Ident, ItemFn, Visibility};
 
 use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
-use crate::types::attributes::FunctionAttributes;
+use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
 use crate::types::cgp_fn::PreprocessedItemCgpFn;
+use crate::visitors::QualifiedSelf;
 
 /// The parsed `#[cgp_fn]` input.
 pub struct ItemCgpFn {
@@ -30,7 +31,26 @@ impl ItemCgpFn {
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
         implicit_args.prepend_to_block(&mut item_fn.block)?;
 
-        let attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
+        let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
+
+        // `#[handle_error]` is lowered once, here: the error import joins the `#[use_type]`
+        // imports that the trait and the impl both apply, and the body is desugared in place.
+        let error_bounds = match &attributes.handle_error {
+            Some(handle_error) => {
+                attributes
+                    .use_type
+                    .attributes
+                    .push(use_error_type_attribute()?);
+
+                let receiver = item_fn.sig.receiver().cloned();
+                Some(handle_error.desugar_body(
+                    &QualifiedSelf::SelfType,
+                    receiver.as_ref(),
+                    &mut item_fn.block,
+                )?)
+            }
+            None => None,
+        };
 
         let generics = core::mem::take(&mut item_fn.sig.generics);
 
@@ -39,6 +59,7 @@ impl ItemCgpFn {
             item_fn,
             implicit_args,
             attributes,
+            error_bounds,
             visibility,
             generics,
         })

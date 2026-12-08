@@ -2,14 +2,13 @@ use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{
     Generics, Ident, Item, ItemFn, ItemImpl, ItemTrait, TraitItemFn, Type, TypeParamBound,
-    Visibility, parse_quote,
+    Visibility, WherePredicate, parse_quote,
 };
 
 use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
-use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
+use crate::types::attributes::FunctionAttributes;
 use crate::types::implicits::ImplicitArgFields;
-use crate::visitors::{QualifiedSelf, desugar_error_handlers};
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
 pub struct PreprocessedItemCgpFn {
@@ -21,6 +20,8 @@ pub struct PreprocessedItemCgpFn {
     pub implicit_args: ImplicitArgFields,
     /// The function's modifier attributes.
     pub attributes: FunctionAttributes,
+    /// The `Self` bounds `#[handle_error]` needs, in order, or `None` without the attribute.
+    pub error_bounds: Option<Vec<TypeParamBound>>,
     /// The function's visibility.
     pub visibility: Visibility,
     /// The function's generics.
@@ -46,7 +47,7 @@ impl PreprocessedItemCgpFn {
             ..
         } = self;
 
-        let mut attributes = self.attributes.clone();
+        let attributes = self.attributes.clone();
 
         // The function's doc comment describes the operation, so it stays on the
         // method, where the function's body lands. The trait gets a line of its
@@ -92,13 +93,6 @@ impl PreprocessedItemCgpFn {
                 .extend(attributes.extend_where.clone());
         }
 
-        if attributes.handle_error.is_some() {
-            attributes
-                .use_type
-                .attributes
-                .push(use_error_type_attribute()?);
-        }
-
         attributes.use_type.transform_item_trait(&mut item_trait)?;
 
         item_trait.attrs.extend(other_attrs);
@@ -119,37 +113,15 @@ impl PreprocessedItemCgpFn {
             ..
         } = self;
 
-        let mut item_fn = self.item_fn.clone();
-        let mut attributes = self.attributes.clone();
+        let item_fn = &self.item_fn;
+        let attributes = &self.attributes;
 
-        let error_predicate = if let Some(handle_error) = &attributes.handle_error {
-            attributes
-                .use_type
-                .attributes
-                .push(use_error_type_attribute()?);
-
-            let mut bounds = handle_error.to_bounds()?;
-
-            let receiver = item_fn.sig.receiver().cloned();
-            let body_bounds = desugar_error_handlers(
-                &QualifiedSelf::SelfType,
-                receiver.as_ref(),
-                &mut item_fn.block,
-            )?;
-
-            for bound in body_bounds {
-                if !bounds.iter().any(|existing| existing == &bound) {
-                    bounds.push(bound);
-                }
+        let error_predicate: Option<WherePredicate> = match &self.error_bounds {
+            Some(bounds) => {
+                let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(bounds.iter().cloned());
+                Some(parse_internal! { Self: #bounds })
             }
-
-            let predicate = parse_internal! {
-                Self: #bounds
-            };
-
-            Some(predicate)
-        } else {
-            None
+            None => None,
         };
 
         let type_generics = generics.split_for_impl().1;

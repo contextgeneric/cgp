@@ -1,5 +1,4 @@
 use syn::punctuated::Punctuated;
-use syn::spanned::Spanned;
 use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
@@ -71,22 +70,10 @@ impl FunctionAttributes {
 
                     parsed_attributes.impl_generics.extend(impl_generics);
                 } else if ident == "handle_error" {
-                    if parsed_attributes.handle_error.is_some() {
-                        return Err(syn::Error::new(
-                            attribute.span(),
-                            "handle_error attribute can only be defined once",
-                        ));
-                    }
-
-                    match &attribute.meta {
-                        syn::Meta::Path(_) => {
-                            parsed_attributes.handle_error = Some(HandleErrorAttribute::default());
-                        }
-                        _ => {
-                            let raise_error = attribute.parse_args()?;
-                            parsed_attributes.handle_error = Some(raise_error);
-                        }
-                    }
+                    HandleErrorAttribute::parse_into(
+                        &mut parsed_attributes.handle_error,
+                        &attribute,
+                    )?;
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }
