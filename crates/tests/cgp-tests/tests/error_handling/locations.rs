@@ -188,6 +188,7 @@ delegate_components! {
 // Property: G3 in `#[cgp_impl]`: the location of every raise and wrap in a provider is the line of
 // the magic method's call.
 // Relies on: the same `#[track_caller]` chain as the `#[cgp_fn]` test above.
+// Reaches: `fail` always returns `Err`, so both halves of `.raise_and_wrap_error` run.
 // Concern: the provider rewrite replaces `self` and `Self` after the visitor runs, and could move
 // the call's tokens off the magic method's line.
 #[test]

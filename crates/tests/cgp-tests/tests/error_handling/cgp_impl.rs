@@ -251,6 +251,7 @@ fn for_context_provider_raises_with_a_pinned_import() {
 
 // Property: G1 for `#[cgp_impl(Self)]`: the passthrough keeps `Self` as the context, and a magic
 // method raises through the context's own wiring.
+// Relies on: `qualified_self`'s postcondition for the passthrough, and `App`'s raiser.
 // Reaches: an empty name takes the `raise_error!` branch.
 #[test]
 fn self_impl_raises_through_the_context() {
