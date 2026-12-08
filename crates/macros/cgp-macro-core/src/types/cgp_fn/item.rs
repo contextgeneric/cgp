@@ -1,7 +1,7 @@
 use syn::{Ident, ItemFn, Visibility};
 
 use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
-use crate::types::attributes::{FunctionAttributes, use_error_type_attribute};
+use crate::types::attributes::{FunctionAttributes, add_error_import};
 use crate::types::cgp_fn::PreprocessedItemCgpFn;
 use crate::visitors::QualifiedSelf;
 
@@ -33,14 +33,12 @@ impl ItemCgpFn {
 
         let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
 
-        // `#[handle_error]` is lowered once, here: the error import joins the `#[use_type]`
-        // imports that the trait and the impl both apply, and the body is desugared in place.
+        // `#[handle_error]` is lowered once, here: the error import, when the function lacks
+        // one, joins the `#[use_type]` imports that the trait and the impl both apply, and the
+        // body is desugared in place.
         let error_bounds = match &attributes.handle_error {
             Some(handle_error) => {
-                attributes
-                    .use_type
-                    .attributes
-                    .push(use_error_type_attribute()?);
+                add_error_import(&mut attributes.use_type)?;
 
                 let receiver = item_fn.sig.receiver().cloned();
                 Some(handle_error.desugar_body(
