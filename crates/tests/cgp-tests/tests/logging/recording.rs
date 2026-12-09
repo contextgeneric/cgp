@@ -26,7 +26,6 @@ pub trait HasRecordedCalls {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Recorded {
     pub level: String,
-    pub with_context: bool,
     pub target: &'static str,
     pub module_path: &'static str,
     pub file: &'static str,
@@ -71,16 +70,10 @@ fn field_texts(common: &[(&str, &dyn LogValue)], fields: &LogFields<'_>) -> Vec<
         .collect()
 }
 
-fn record(
-    level: String,
-    with_context: bool,
-    event: &LogEvent<'_>,
-    fields: Vec<String>,
-) -> Recorded {
+fn record(level: String, event: &LogEvent<'_>, fields: Vec<String>) -> Recorded {
     let site = event.site;
     Recorded {
         level,
-        with_context,
         target: site.target,
         module_path: site.module_path,
         file: site.file,
@@ -95,7 +88,7 @@ fn record(
 impl<'a, Level: Debug> Logger<Level, LogEvent<'a>> {
     fn log(level: Level, event: LogEvent<'a>) {
         let fields = field_texts(&[], &event.fields);
-        let recorded = record(format!("{level:?}"), false, &event, fields);
+        let recorded = record(format!("{level:?}"), &event, fields);
         CALLS_WITHOUT_CONTEXT.with(|calls| calls.borrow_mut().push(recorded));
     }
 }
@@ -113,7 +106,7 @@ impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
                 .collect();
             field_texts(&common, &detail.event.fields)
         });
-        let recorded = record(format!("{level:?}"), true, &detail.event, fields);
+        let recorded = record(format!("{level:?}"), &detail.event, fields);
         detail
             .context
             .recorded_calls()

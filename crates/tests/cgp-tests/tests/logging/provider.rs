@@ -48,6 +48,8 @@ delegate_components! {
 
 // Property: a provider's method with a receiver passes `LogEventWithContext`, and one without
 //   passes `LogEvent`, as in a `#[cgp_fn]` function (G2, G6).
+// Reaches: `Record` records a `LogEventWithContext` into the calling context and a `LogEvent` into
+//   the thread-local, so where each record lands shows the detail its call passed.
 #[test]
 fn provider_methods_log_with_and_without_a_receiver() {
     let app = App::default();
@@ -56,17 +58,12 @@ fn provider_methods_log_with_and_without_a_receiver() {
 
     let with_context = take_recorded(&app.recorded_calls);
     assert_eq!(with_context.len(), 1, "`serve` records into its context");
-    assert!(with_context[0].with_context, "`serve` passes its context");
     assert_eq!(with_context[0].fields, ["port=u64:8080"]);
     let without_context = take_recorded_without_context();
     assert_eq!(
         without_context.len(),
         1,
         "`start` records without a context"
-    );
-    assert!(
-        !without_context[0].with_context,
-        "`start` passes a `LogEvent`"
     );
     assert_eq!(without_context[0].message, "starting");
 }

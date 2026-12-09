@@ -119,7 +119,6 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
         recorded,
         [Recorded {
             level: "LevelInfo".to_owned(),
-            with_context: true,
             target: module_path!(),
             module_path: module_path!(),
             file: file!(),
@@ -192,14 +191,13 @@ fn runtime_level_reaches_the_logger_wired_for_any_level() {
 // Property: a function without a receiver logs a `LogEvent` alone, without the context's common
 //   fields (G6).
 // Reaches: `start` lacks a receiver, so its call passes `LogEvent`, which `Record` serves without a
-//   `HasCommonLogFields` bound.
+//   `HasCommonLogFields` bound and records into the thread-local, where the test reads it.
 #[test]
 fn static_method_logs_its_event_alone() {
     App::start();
 
     let recorded = take_recorded_without_context();
     assert_eq!(recorded.len(), 1);
-    assert!(!recorded[0].with_context, "the detail is a `LogEvent`");
     assert_eq!(recorded[0].message, "started v1");
     assert_eq!(recorded[0].fields, ["pid=u64:7"]);
 }
