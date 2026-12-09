@@ -72,7 +72,7 @@ pub enum LogFieldKind {
 }
 
 /// One field of a magic macro.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogField {
     /// The field's key, without a raw identifier's `r#`.
     pub key: Ident,
@@ -83,7 +83,7 @@ pub struct LogField {
 }
 
 /// The parsed arguments of one magic macro call.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogMacroArgs {
     /// The `target: "…"` the call names, if any.
     pub target: Option<LitStr>,

@@ -168,13 +168,12 @@ impl LogHandlingVisitor {
     fn desugar_macro(&mut self, mac: &Macro, level: LogMacroLevel) -> syn::Result<Expr> {
         let LogMacroArgs {
             target,
-            level: level_expr,
+            level: mut level_expr,
             mut fields,
             mut message,
         } = LogMacroArgs::parse(level, mac.tokens.clone(), mac.delimiter.span().join())?;
 
         // Rewrite the magic macros inside the arguments first, so their bounds come first.
-        let mut level_expr = level_expr;
         if let Some(level_expr) = &mut level_expr {
             self.visit_expr_mut(level_expr);
         }
