@@ -63,7 +63,8 @@ the same shape, with `ident_with_type_params` and `shape_macro_parsing` for pars
 `companion_attrs` for the attributes the data derives copy onto their companion types,
 `span_helpers` for the helpers that re-span generated tokens, `error_handling_desugar` for how
 `#[handle_error]` rewrites each magic method, collects the bounds, adds the error import, and picks
-a provider's context type, and the failure-case targets
+a provider's context type, `log_handling_desugar` for how `#[handle_log]` parses its magic macros'
+arguments, and the failure-case targets
 `parser_rejections` and `invalid_expansion`.
 
 ## Running the tests
