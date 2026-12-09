@@ -1,40 +1,19 @@
-//! A call with a receiver passes a `LogEventWithContext` that lends the logger the calling
-//! context, through the bounds a log call in a method writes, so the logger can read the context's
-//! common fields beside the call's own.
+//! A call with a receiver passes a `LogEventWithContext` that gives the logger a reference to the
+//! calling context, through the bounds a log call in a method writes, so the logger reads that
+//! context's common fields beside the call's own and records into that context.
 //!
 //! See cgp-knowledge-base/cgp/reference/types/log_event.md and
 //! cgp-knowledge-base/cgp/reference/components/has_common_log_fields.md.
 
-use core::cell::RefCell;
-use core::fmt::Debug;
+use std::sync::Mutex;
 
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LevelWarn, LogFields,
-    LogFilterComponent, LogSite, LogValue, Logger, LoggerComponent,
+    LogFilterComponent, LogSite, LogValue, LoggerComponent,
 };
 use cgp::prelude::*;
 
-std::thread_local! {
-    static RECORDED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Records the context's common fields, then the call's own, as `key=value`.
-#[cgp_impl(new RecordWithCommonFields)]
-#[uses(HasCommonLogFields)]
-impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
-    fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
-        let fields = &detail.event.fields;
-        let line = detail.context.with_common_log_values(|common| {
-            let pairs = Self::COMMON_LOG_KEYS
-                .iter()
-                .zip(common)
-                .chain(fields.keys().iter().zip(fields.values()));
-            let pairs: Vec<String> = pairs.map(|(key, value)| format!("{key}={value}")).collect();
-            format!("{level:?}: {} [{}]", detail.event.message, pairs.join(" "))
-        });
-        RECORDED.with(|recorded| recorded.borrow_mut().push(line));
-    }
-}
+use super::recording::{Record, Recorded, take_recorded};
 
 #[cgp_impl(new RequestIdFields)]
 impl CommonLogFieldsGetter {
@@ -52,6 +31,7 @@ impl CommonLogFieldsGetter {
 #[derive(HasField)]
 pub struct App {
     pub request_id: u64,
+    pub recorded_calls: Mutex<Vec<Recorded>>,
 }
 
 delegate_components! {
@@ -59,7 +39,7 @@ delegate_components! {
         open { LoggerComponent, LogFilterComponent };
 
         @LogFilterComponent.LevelWarn: EnableLog,
-        @LoggerComponent.<Detail> LevelWarn.Detail: RecordWithCommonFields,
+        @LoggerComponent.<Detail> LevelWarn.Detail: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
 }
@@ -91,20 +71,30 @@ where
 //   context, so a logger that serves `LogEventWithContext` reads that context's common fields.
 // Relies on: `RequestIdFields` gives one value per key in `COMMON_LOG_KEYS`, as
 //   `HasCommonLogFields` requires; the logger writes the common fields before the call's own.
-// Reaches: `App` wires WARN's filter to `EnableLog` and its logger, for any detail, to
-//   `RecordWithCommonFields`, whose impl for `LogEventWithContext` needs the `HasCommonLogFields`
-//   that `App` wires to `RequestIdFields`; two contexts with different IDs show that the value comes
-//   from the calling one.
+// Reaches: `App` wires WARN's filter to `EnableLog` and its logger, for any detail, to `Record`,
+//   whose impl for `LogEventWithContext` needs the `HasCommonLogFields` that `App` wires to
+//   `RequestIdFields`; two contexts with different IDs each record into themselves, so each record
+//   shows that the value comes from the calling context.
 #[test]
-fn call_with_receiver_lends_the_calling_context_and_its_common_fields() {
-    log_slow(&App { request_id: 7 }, 8080);
-    log_slow(&App { request_id: 9 }, 8081);
-    let recorded = RECORDED.with(|recorded| recorded.take());
-    assert_eq!(
-        recorded,
-        [
-            "LevelWarn: slow [request_id=7 port=8080]",
-            "LevelWarn: slow [request_id=9 port=8081]",
-        ],
-    );
+fn call_with_receiver_passes_the_calling_context_and_its_common_fields() {
+    let first = App {
+        request_id: 7,
+        recorded_calls: Mutex::default(),
+    };
+    let second = App {
+        request_id: 9,
+        recorded_calls: Mutex::default(),
+    };
+
+    log_slow(&first, 8080);
+    log_slow(&second, 8081);
+
+    let fields = |app: &App| -> Vec<Vec<String>> {
+        take_recorded(&app.recorded_calls)
+            .into_iter()
+            .map(|recorded| recorded.fields)
+            .collect()
+    };
+    assert_eq!(fields(&first), [["request_id=u64:7", "port=u64:8080"]]);
+    assert_eq!(fields(&second), [["request_id=u64:9", "port=u64:8081"]]);
 }

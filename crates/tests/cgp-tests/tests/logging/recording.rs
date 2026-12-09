@@ -1,15 +1,25 @@
-//! The recording logger the `#[handle_log]` tests wire: it writes each call's level, detail kind,
-//! site, message, and fields, each field as its key, its `LogPrimitive` variant, and its text, so a
-//! test sees whether a value stayed typed.
+//! The recording logger the logging tests wire: it writes each call's level, detail kind, site,
+//! message, and fields, each field as its key, its `LogPrimitive` variant, and its text, so a test
+//! sees whether a value stayed typed. A call with a receiver records into the calling context's
+//! `recorded_calls` field, which the logger reads through `HasRecordedCalls`; a call without a
+//! receiver passes a `LogEvent`, which lacks a context, so it records into a thread-local.
 
 use core::cell::RefCell;
 use core::fmt::Debug;
+use std::sync::Mutex;
 
 use cgp::core::log::{LogFields, LogPrimitive, LogValue, Logger, LoggerComponent};
 use cgp::prelude::*;
 
 std::thread_local! {
-    static RECORDED: RefCell<Vec<Recorded>> = const { RefCell::new(Vec::new()) };
+    static CALLS_WITHOUT_CONTEXT: RefCell<Vec<Recorded>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The calls a context recorded, in a `Mutex` so a context stays `Sync` and an `async` call that
+/// borrows it stays `Send`.
+#[cgp_auto_getter]
+pub trait HasRecordedCalls {
+    fn recorded_calls(&self) -> &Mutex<Vec<Recorded>>;
 }
 
 /// One recorded call.
@@ -25,9 +35,14 @@ pub struct Recorded {
     pub fields: Vec<String>,
 }
 
-/// The calls recorded on this thread so far, which the call removes.
-pub fn take_recorded() -> Vec<Recorded> {
-    RECORDED.with(|recorded| recorded.take())
+/// The calls recorded into `calls` so far, which the call removes.
+pub fn take_recorded(calls: &Mutex<Vec<Recorded>>) -> Vec<Recorded> {
+    core::mem::take(&mut *calls.lock().unwrap())
+}
+
+/// The calls without a receiver recorded on this thread so far, which the call removes.
+pub fn take_recorded_without_context() -> Vec<Recorded> {
+    CALLS_WITHOUT_CONTEXT.with(|calls| calls.take())
 }
 
 /// Each field as `key=variant:text`, the context's common fields first.
@@ -56,9 +71,14 @@ fn field_texts(common: &[(&str, &dyn LogValue)], fields: &LogFields<'_>) -> Vec<
         .collect()
 }
 
-fn record(level: String, with_context: bool, event: &LogEvent<'_>, fields: Vec<String>) {
+fn record(
+    level: String,
+    with_context: bool,
+    event: &LogEvent<'_>,
+    fields: Vec<String>,
+) -> Recorded {
     let site = event.site;
-    let recorded = Recorded {
+    Recorded {
         level,
         with_context,
         target: site.target,
@@ -67,8 +87,7 @@ fn record(level: String, with_context: bool, event: &LogEvent<'_>, fields: Vec<S
         line: site.line,
         message: event.message.to_string(),
         fields,
-    };
-    RECORDED.with(|calls| calls.borrow_mut().push(recorded));
+    }
 }
 
 /// Records a call without a receiver.
@@ -76,13 +95,14 @@ fn record(level: String, with_context: bool, event: &LogEvent<'_>, fields: Vec<S
 impl<'a, Level: Debug> Logger<Level, LogEvent<'a>> {
     fn log(level: Level, event: LogEvent<'a>) {
         let fields = field_texts(&[], &event.fields);
-        record(format!("{level:?}"), false, &event, fields);
+        let recorded = record(format!("{level:?}"), false, &event, fields);
+        CALLS_WITHOUT_CONTEXT.with(|calls| calls.borrow_mut().push(recorded));
     }
 }
 
-/// Records a call with a receiver, with the calling context's common fields first.
+/// Records a call with a receiver into the calling context, with its common fields first.
 #[cgp_impl(Record)]
-#[uses(HasCommonLogFields)]
+#[uses(HasCommonLogFields, HasRecordedCalls)]
 impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
     fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
         let fields = detail.context.with_common_log_values(|values| {
@@ -93,6 +113,12 @@ impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
                 .collect();
             field_texts(&common, &detail.event.fields)
         });
-        record(format!("{level:?}"), true, &detail.event, fields);
+        let recorded = record(format!("{level:?}"), true, &detail.event, fields);
+        detail
+            .context
+            .recorded_calls()
+            .lock()
+            .unwrap()
+            .push(recorded);
     }
 }

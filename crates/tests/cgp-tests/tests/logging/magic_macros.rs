@@ -7,6 +7,7 @@
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
 use core::cell::Cell;
+use std::sync::Mutex;
 
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
@@ -14,7 +15,7 @@ use cgp::core::log::{
 };
 use cgp::prelude::*;
 
-use super::recording::{Record, Recorded, take_recorded};
+use super::recording::{Record, Recorded, take_recorded, take_recorded_without_context};
 
 #[cgp_impl(new RequestIdFields)]
 impl CommonLogFieldsGetter {
@@ -33,6 +34,7 @@ impl CommonLogFieldsGetter {
 pub struct App {
     pub request_id: u64,
     pub name: String,
+    pub recorded_calls: Mutex<Vec<Recorded>>,
 }
 
 delegate_components! {
@@ -89,6 +91,7 @@ fn app() -> App {
     App {
         request_id: 7,
         name: "Ada".to_owned(),
+        recorded_calls: Mutex::default(),
     }
 }
 
@@ -102,9 +105,10 @@ fn app() -> App {
 //   checked against the source.
 #[test]
 fn recorded_call_carries_its_site_message_and_typed_fields() {
-    app().greet();
+    let app = app();
+    app.greet();
 
-    let recorded = take_recorded();
+    let recorded = take_recorded(&app.recorded_calls);
     assert_eq!(
         recorded.len(),
         1,
@@ -145,14 +149,15 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
 fn filtered_call_evaluates_no_field_or_argument() {
     let counter = Counter(Cell::new(0));
 
-    app().log_counted(&counter);
+    let app = app();
+    app.log_counted(&counter);
 
     assert_eq!(
         counter.0.get(),
         2,
         "only the INFO call evaluates its field and its argument"
     );
-    let recorded = take_recorded();
+    let recorded = take_recorded(&app.recorded_calls);
     assert_eq!(
         recorded.len(),
         1,
@@ -171,13 +176,14 @@ fn filtered_call_evaluates_no_field_or_argument() {
 #[test]
 fn runtime_level_reaches_the_logger_wired_for_any_level() {
     let calls = Cell::new(0);
-    app().log_at(|| {
+    let app = app();
+    app.log_at(|| {
         calls.set(calls.get() + 1);
         AnyLogLevel::Warn
     });
 
     assert_eq!(calls.get(), 1, "the level is evaluated once");
-    let recorded = take_recorded();
+    let recorded = take_recorded(&app.recorded_calls);
     assert_eq!(recorded.len(), 1, "the call records once: {recorded:?}");
     assert_eq!(recorded[0].level, "Warn");
     assert_eq!(recorded[0].fields, ["request_id=u64:7", "status=u64:404"]);
@@ -191,7 +197,7 @@ fn runtime_level_reaches_the_logger_wired_for_any_level() {
 fn static_method_logs_its_event_alone() {
     App::start();
 
-    let recorded = take_recorded();
+    let recorded = take_recorded_without_context();
     assert_eq!(recorded.len(), 1);
     assert!(!recorded[0].with_context, "the detail is a `LogEvent`");
     assert_eq!(recorded[0].message, "started v1");
@@ -227,7 +233,7 @@ fn async_fields_and_message_await_inside_the_body() {
     assert_send(&future);
 
     assert_eq!(futures::executor::block_on(future), 4);
-    let recorded = take_recorded();
+    let recorded = take_recorded(&app.recorded_calls);
     assert_eq!(recorded.len(), 1);
     assert_eq!(recorded[0].message, "loaded 3");
     assert_eq!(

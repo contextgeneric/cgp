@@ -3,13 +3,15 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
+use std::sync::Mutex;
+
 use cgp::core::log::{
     CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LoggerComponent,
     NoCommonLogFields,
 };
 use cgp::prelude::*;
 
-use super::recording::{Record, take_recorded};
+use super::recording::{Record, Recorded, take_recorded, take_recorded_without_context};
 
 #[cgp_component(Server)]
 pub trait CanServe {
@@ -30,7 +32,10 @@ impl Server {
     }
 }
 
-pub struct App;
+#[derive(Default, HasField)]
+pub struct App {
+    pub recorded_calls: Mutex<Vec<Recorded>>,
+}
 
 delegate_components! {
     App {
@@ -45,13 +50,23 @@ delegate_components! {
 //   passes `LogEvent`, as in a `#[cgp_fn]` function (G2, G6).
 #[test]
 fn provider_methods_log_with_and_without_a_receiver() {
-    App.serve(8080);
+    let app = App::default();
+    app.serve(8080);
     <App as CanServe>::start();
 
-    let recorded = take_recorded();
-    assert_eq!(recorded.len(), 2);
-    assert!(recorded[0].with_context, "`serve` passes its context");
-    assert_eq!(recorded[0].fields, ["port=u64:8080"]);
-    assert!(!recorded[1].with_context, "`start` passes a `LogEvent`");
-    assert_eq!(recorded[1].message, "starting");
+    let with_context = take_recorded(&app.recorded_calls);
+    assert_eq!(with_context.len(), 1, "`serve` records into its context");
+    assert!(with_context[0].with_context, "`serve` passes its context");
+    assert_eq!(with_context[0].fields, ["port=u64:8080"]);
+    let without_context = take_recorded_without_context();
+    assert_eq!(
+        without_context.len(),
+        1,
+        "`start` records without a context"
+    );
+    assert!(
+        !without_context[0].with_context,
+        "`start` passes a `LogEvent`"
+    );
+    assert_eq!(without_context[0].message, "starting");
 }
