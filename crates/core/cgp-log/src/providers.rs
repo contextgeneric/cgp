@@ -5,7 +5,7 @@ use crate::{
     LogValue, Logger, LoggerComponent,
 };
 
-/// Adds no fields, for a context without common log fields.
+/// Gives an empty set of common fields, for a context without them.
 #[cgp_new_provider]
 impl<Context> CommonLogFieldsGetter<Context> for NoCommonLogFields {
     const COMMON_LOG_KEYS: &'static [&'static str] = &[];

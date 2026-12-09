@@ -4,7 +4,8 @@
 trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log`
 provides the pieces behind it: the log levels as types, the detail a log call passes, and the
 components that filter and record it. Generic code logs without naming a logging library, and each
-context wires the backend that records its calls, or drops a level at compile time:
+context wires the backend that records its calls. A context can also drop a level at compile time,
+as this one does for DEBUG:
 
 ```rust,ignore
 use cgp::core::log::{IgnoreLog, LevelDebug, LogFilterComponent, LoggerComponent};

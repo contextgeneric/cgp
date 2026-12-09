@@ -1,8 +1,8 @@
 /// What a log call knows at compile time apart from its fields, held in a `static` that the
 /// magic macro declares at each call.
 ///
-/// The site holds no mutable state: a backend that keeps state per call site keys it by the
-/// site's address in a map of its own.
+/// The site holds only constants: a backend that keeps state per call site keys it by the site's
+/// address in a map of its own.
 #[derive(Debug)]
 pub struct LogSite {
     /// The call's target, the module path unless the call names another.

@@ -2,8 +2,8 @@ use crate::LogValue;
 
 /// The keys and values of a log call's fields, in one order.
 ///
-/// Invariant: `self.keys.len() == self.values.len()`; `new` establishes it, and no route changes
-/// either slice afterwards.
+/// Invariant: `self.keys.len() == self.values.len()`; `new` establishes it, and every route leaves
+/// both slices unchanged afterwards.
 #[derive(Clone, Copy)]
 pub struct LogFields<'a> {
     keys: &'a [&'static str],

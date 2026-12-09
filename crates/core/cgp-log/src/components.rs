@@ -5,7 +5,7 @@ use crate::{LogSite, LogValue};
 /// The component that records a log call's detail at a level, dispatching on the level type and
 /// the detail type to the provider the context wires.
 ///
-/// `log` takes no receiver, so a function without one logs too.
+/// `log` lacks a receiver, so a function without one logs too.
 ///
 /// Property (assumed from the libraries' own entry points): for all calls made after
 /// `log_enabled` returned `true` at the same level and site, `log` records only what the

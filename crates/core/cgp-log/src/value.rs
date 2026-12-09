@@ -48,7 +48,7 @@ pub enum LogPrimitive<'a> {
     Error(&'a (dyn Error + 'static)),
     /// A value of a type `cgp-log` does not know.
     Any(&'a dyn LogAny),
-    /// No value, such as a `LogOption` holding `None`, for which a backend records nothing.
+    /// An absent value, such as a `LogOption` holding `None`, for which a backend records nothing.
     Absent,
 }
 

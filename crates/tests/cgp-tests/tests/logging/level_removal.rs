@@ -71,7 +71,7 @@ fn recorded() -> Vec<String> {
 }
 
 // Property: for all contexts whose filter for a level is wired to `IgnoreLog`, a call at that
-//   level evaluates no field expression and reaches no provider.
+//   level evaluates none of its field expressions and does not reach a provider.
 // Relies on: `IgnoreLog`'s filter returns false, by reading; `log_call` evaluates its field and
 //   calls `log` only inside the filter's `if`, as a log call does.
 // Reaches: `App` wires DEBUG's filter to `IgnoreLog` and INFO's to `EnableLog` with a recording
