@@ -1,6 +1,6 @@
-//! A call with a receiver passes a `LogEventWithContext` that gives the logger a reference to the
-//! calling context, through the bounds a log call in a method writes, so the logger reads that
-//! context's common fields beside the call's own and records into that context.
+//! A call with a receiver passes the logger a `LogEventWithContext` with a reference to the calling
+//! context, so the logger reads that context's common fields beside the call's own and records into
+//! that context. The test writes the call by hand, under the bounds a log call in a method takes.
 //!
 //! See cgp-knowledge-base/cgp/reference/types/log_event.md and
 //! cgp-knowledge-base/cgp/reference/components/has_common_log_fields.md.
@@ -73,8 +73,8 @@ where
 //   `HasCommonLogFields` requires; the logger writes the common fields before the call's own.
 // Reaches: `App` wires WARN's filter to `EnableLog` and its logger, for any detail, to `Record`,
 //   whose impl for `LogEventWithContext` needs the `HasCommonLogFields` that `App` wires to
-//   `RequestIdFields`; two contexts with different IDs each record into themselves, so each record
-//   shows that the value comes from the calling context.
+//   `RequestIdFields`; two contexts with different IDs each record into their own field, so each
+//   record shows that the value comes from the calling context.
 #[test]
 fn call_with_receiver_passes_the_calling_context_and_its_common_fields() {
     let first = App {

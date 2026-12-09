@@ -49,7 +49,7 @@ delegate_components! {
 // Property: a provider's method with a receiver passes `LogEventWithContext`, and one without
 //   passes `LogEvent`, as in a `#[cgp_fn]` function (G2, G6).
 // Reaches: `Record` records a `LogEventWithContext` into the calling context and a `LogEvent` into
-//   the thread-local, so where each record lands shows the detail its call passed.
+//   the thread-local, so where each record is stored shows the detail its call passed.
 #[test]
 fn provider_methods_log_with_and_without_a_receiver() {
     let app = App::default();

@@ -15,8 +15,8 @@ std::thread_local! {
     static CALLS_WITHOUT_CONTEXT: RefCell<Vec<Recorded>> = const { RefCell::new(Vec::new()) };
 }
 
-/// The calls a context recorded, in a `Mutex` so a context stays `Sync` and an `async` call that
-/// borrows it stays `Send`.
+/// Gives the calls recorded into a context, held in a `Mutex` so that the context stays `Sync` and an
+/// `async` call that borrows it stays `Send`.
 #[cgp_auto_getter]
 pub trait HasRecordedCalls {
     fn recorded_calls(&self) -> &Mutex<Vec<Recorded>>;
@@ -34,12 +34,12 @@ pub struct Recorded {
     pub fields: Vec<String>,
 }
 
-/// The calls recorded into `calls` so far, which the call removes.
+/// Removes and returns the calls recorded into `calls` so far.
 pub fn take_recorded(calls: &Mutex<Vec<Recorded>>) -> Vec<Recorded> {
     core::mem::take(&mut *calls.lock().unwrap())
 }
 
-/// The calls without a receiver recorded on this thread so far, which the call removes.
+/// Removes and returns the calls without a receiver recorded on this thread so far.
 pub fn take_recorded_without_context() -> Vec<Recorded> {
     CALLS_WITHOUT_CONTEXT.with(|calls| calls.take())
 }
