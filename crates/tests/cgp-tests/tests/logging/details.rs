@@ -89,12 +89,19 @@ fn call_with_receiver_passes_the_calling_context_and_its_common_fields() {
     log_slow(&first, 8080);
     log_slow(&second, 8081);
 
-    let fields = |app: &App| -> Vec<Vec<String>> {
+    let calls = |app: &App| -> Vec<(String, String, Vec<String>)> {
         take_recorded(&app.recorded_calls)
             .into_iter()
-            .map(|recorded| recorded.fields)
+            .map(|recorded| (recorded.level, recorded.message, recorded.fields))
             .collect()
     };
-    assert_eq!(fields(&first), [["request_id=u64:7", "port=u64:8080"]]);
-    assert_eq!(fields(&second), [["request_id=u64:9", "port=u64:8081"]]);
+    let call = |port: &str, id: &str| {
+        (
+            "LevelWarn".to_owned(),
+            "slow".to_owned(),
+            vec![format!("request_id=u64:{id}"), format!("port=u64:{port}")],
+        )
+    };
+    assert_eq!(calls(&first), [call("8080", "7")]);
+    assert_eq!(calls(&second), [call("8081", "9")]);
 }
