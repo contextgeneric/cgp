@@ -4,6 +4,9 @@ pub use cgp_async_macro::async_trait;
 pub use cgp_base::types::{ArgumentsWithContext, FormattedArguments};
 pub use cgp_component::{DefaultNamespace, UseDelegate};
 pub use cgp_error::{CanRaiseError, CanWrapError, HasErrorType};
+pub use cgp_log::{
+    AnyLogLevel, CanFilterLog, CanLog, HasCommonLogFields, LogEvent, LogEventWithContext,
+};
 pub use cgp_macro::{
     BuildField, CgpData, CgpRecord, CgpVariant, Enum, ExtractField, FromVariant, HasField,
     HasFields, Path, Product, Struct, Sum, Symbol, cgp_auto_getter, cgp_component, cgp_fn,

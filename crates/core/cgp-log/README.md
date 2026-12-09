@@ -1,0 +1,31 @@
+# cgp-log
+
+[Context-Generic Programming (CGP)](https://contextgeneric.dev/) lets each context choose how a
+trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log`
+provides the pieces behind it: the log levels as types, the detail a log call passes, and the
+components that filter and record it. Generic code logs without naming a logging library, and each
+context wires the backend that records its calls, or drops a level at compile time:
+
+```rust,ignore
+use cgp::core::log::{IgnoreLog, LevelDebug, LogFilterComponent, LoggerComponent};
+use cgp::prelude::*;
+
+pub struct App;
+
+delegate_components! {
+    App {
+        open { LoggerComponent, LogFilterComponent };
+
+        @LogFilterComponent.LevelDebug: IgnoreLog,
+        @LoggerComponent.<Detail> LevelDebug.Detail: IgnoreLog,
+    }
+}
+```
+
+Projects reach these components through the `cgp` crate, which re-exports them as
+`cgp::core::log`, so they depend on [`cgp`](https://crates.io/crates/cgp) alone, as the example
+does. The backends that record through `tracing`, `log`, and `slog` are separate crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
+
+To learn CGP itself, the [CGP website](https://contextgeneric.dev/) starts from a first program, and
+the [`cgp` crate's documentation](https://docs.rs/cgp) covers the whole API.

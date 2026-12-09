@@ -9,7 +9,12 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's core layer through cgp::core: the base layer, the macros, the async trait macro, and the error, field, and type components."
+description  = "CGP's core layer through cgp::core: the base layer, the macros, the async trait macro, and the error, logging, field, and type components."
+
+[features]
+default = []
+# Turns on `cgp-log`'s values that need an allocator.
+alloc = [ "cgp-log/alloc" ]
 
 [dependencies]
 cgp-base            = { workspace = true }
@@ -18,4 +23,5 @@ cgp-component       = { workspace = true }
 cgp-macro           = { workspace = true }
 cgp-type            = { workspace = true }
 cgp-error           = { workspace = true }
+cgp-log             = { workspace = true }
 cgp-field           = { workspace = true }
