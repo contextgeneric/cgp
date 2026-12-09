@@ -79,12 +79,14 @@ fn closures_and_async_blocks_are_rewritten() {
 // Property: the first postcondition of `desugar_log_handlers`: a macro body that holds a magic
 // macro and parses as expressions is rewritten; one that does not parse is rejected with a spanned
 // message, and one without a magic macro is left as written.
-// Reaches: `vec![log_info; 2]` names a magic macro without a `!`, in a body that does not parse,
-// where a false match would be rejected rather than re-emitted unchanged.
+// Reaches: `vec![log_info; 2]` names a magic macro without a `!`, and `vec![crate::log_info!(…); 2]`
+// names one by a path, each in a body that does not parse, where a false match would be rejected
+// rather than re-emitted unchanged.
 #[test]
 fn macro_bodies_are_rewritten_only_when_they_hold_a_magic_macro() {
     let untouched = quote!({
         let names = vec![log_info; 2];
+        let calls = vec![crate::log_info!("user macro"); 2];
     });
     let (actual, _) = desugar(&QualifiedSelf::SelfType, "&self", untouched.clone());
     assert_eq!(actual, block_text(untouched));

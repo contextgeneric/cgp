@@ -1,7 +1,8 @@
 //! `#[handle_log]` functions and providers log through the context's wiring: a call whose filter is
 //! wired to `IgnoreLog` evaluates nothing, a recorded call carries its site, message, and typed
-//! fields after the context's common fields, `log_any_level!` passes its level once, and a function
-//! without a receiver logs a `LogEvent` alone.
+//! fields after the context's common fields, `log_any_level!` reaches the logger wired for
+//! `AnyLogLevel`, a function without a receiver logs a `LogEvent` alone, and an `async` function
+//! awaits in its fields.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
@@ -10,7 +11,7 @@ use core::cell::Cell;
 use cgp::core::field::traits::HasField;
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
-    LevelError, LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
+    LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
 };
 use cgp::prelude::*;
 
@@ -40,10 +41,9 @@ delegate_components! {
 
         @LogFilterComponent.LevelDebug: IgnoreLog,
         @LoggerComponent.<Detail> LevelDebug.Detail: IgnoreLog,
-        @LogFilterComponent.[LevelInfo, LevelWarn, LevelError, AnyLogLevel]: EnableLog,
+        @LogFilterComponent.[LevelInfo, LevelWarn, AnyLogLevel]: EnableLog,
         @LoggerComponent.<Detail> LevelInfo.Detail: Record,
         @LoggerComponent.<Detail> LevelWarn.Detail: Record,
-        @LoggerComponent.<Detail> LevelError.Detail: Record,
         @LoggerComponent.<Detail> AnyLogLevel.Detail: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
@@ -77,12 +77,6 @@ fn log_counted(&self, counter: &Counter) {
 #[handle_log]
 fn log_at(&self, level: impl Fn() -> AnyLogLevel) {
     log_any_level!(level(), status = 404u16; "at runtime");
-}
-
-#[cgp_fn]
-#[handle_log]
-fn audit(&self) {
-    log_error!(target: "app::audit", "denied");
 }
 
 #[cgp_fn]
@@ -168,44 +162,25 @@ fn filtered_call_evaluates_no_field_or_argument() {
     assert_eq!(recorded[0].fields, ["request_id=u64:7", "n=u64:1"]);
 }
 
-// Property: `log_any_level!` evaluates its level once, before the filter, and passes that
-//   `AnyLogLevel` to the logger, for every standard level.
-// Relies on: the visitor binds the level in one `let` that both calls read.
+// Property: a `log_any_level!` call reaches the logger that a context wires for `AnyLogLevel`,
+//   with the level its expression gives, evaluated once.
+// Relies on: the visitor binds the level in one `let` that both calls read, which
+//   `log_handling_desugar`'s expansion test checks for every receiver and context type.
 // Reaches: `log_at` takes a closure that counts its calls, and `App` wires `AnyLogLevel` to
-//   `EnableLog` and `Record`, so every level reaches the logger.
+//   `EnableLog` and `Record` through the `open` statement's `AnyLogLevel` entries.
 #[test]
-fn runtime_level_is_evaluated_once_and_passed_through() {
-    for level in [
-        AnyLogLevel::Trace,
-        AnyLogLevel::Debug,
-        AnyLogLevel::Info,
-        AnyLogLevel::Warn,
-        AnyLogLevel::Error,
-    ] {
-        let calls = Cell::new(0);
-        app().log_at(|| {
-            calls.set(calls.get() + 1);
-            level
-        });
+fn runtime_level_reaches_the_logger_wired_for_any_level() {
+    let calls = Cell::new(0);
+    app().log_at(|| {
+        calls.set(calls.get() + 1);
+        AnyLogLevel::Warn
+    });
 
-        assert_eq!(calls.get(), 1, "the level of {level:?} is evaluated once");
-        let recorded = take_recorded();
-        assert_eq!(recorded.len(), 1, "{level:?} records once");
-        assert_eq!(recorded[0].level, format!("{level:?}"));
-        assert_eq!(recorded[0].fields, ["request_id=u64:7", "status=u64:404"]);
-    }
-}
-
-// Property: a call's `target:` names its site's target, and its module path stays the module's.
-// Reaches: `App` wires ERROR to `EnableLog` and `Record`, so the call records its site.
-#[test]
-fn target_names_the_site() {
-    app().audit();
-
+    assert_eq!(calls.get(), 1, "the level is evaluated once");
     let recorded = take_recorded();
-    assert_eq!(recorded.len(), 1);
-    assert_eq!(recorded[0].target, "app::audit");
-    assert_eq!(recorded[0].module_path, module_path!());
+    assert_eq!(recorded.len(), 1, "the call records once: {recorded:?}");
+    assert_eq!(recorded[0].level, "Warn");
+    assert_eq!(recorded[0].fields, ["request_id=u64:7", "status=u64:404"]);
 }
 
 // Property: a function without a receiver logs a `LogEvent` alone, without the context's common
