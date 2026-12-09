@@ -1,11 +1,13 @@
 //! Entrypoint for the `logging` concept.
 //!
-//! Covers `cgp-log`'s components without `#[handle_log]`: a context wires `CanFilterLog` and
-//! `CanLog` per level or for every level at once, a level whose filter is wired to `IgnoreLog`
-//! skips its calls before they evaluate their fields, and a call with a receiver lends the logger
-//! its context through the bounds a log call writes. The tests write each call by hand in the
-//! shape a log call takes, through providers each test defines.
+//! Covers `cgp-log`'s components and `#[handle_log]`: `#[cgp_fn]` functions and `#[cgp_impl]`
+//! providers log through a context's wiring, a level whose filter is wired to `IgnoreLog` skips its
+//! calls before they evaluate their fields, a recorded call carries its site, message, and typed
+//! fields after the context's common fields, and the attribute's expansion is pinned as a snapshot.
+//! A call with a receiver lends the logger its context, which `details` checks with a call written
+//! by hand, and a context wires `CanFilterLog` and `CanLog` per level or for every level at once.
 //!
-//! See cgp-knowledge-base/cgp/reference/components/can_log.md.
+//! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md and
+//! cgp-knowledge-base/cgp/reference/components/can_log.md.
 
 pub mod logging;

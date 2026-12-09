@@ -50,7 +50,7 @@ getters, field access, extensible records, extensible variants, the shape macros
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the standalone error backends (`error_backends`), and the logging components
-(`logging`). The crate's build script
+with `#[handle_log]` (`logging`). The crate's build script
 turns the example in each error backend's README into a test module, which the `readme_*.rs` files
 in `error_backends` include, so those examples are tested without being copied.
 

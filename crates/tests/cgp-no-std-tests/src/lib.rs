@@ -98,23 +98,17 @@ delegate_components! {
     }
 }
 
-/// A log call in the shape the magic macros give it, with a static site and borrowed fields.
+/// A `#[handle_log]` function without a receiver, so the build exercises the magic macros'
+/// expansion, with a static site and borrowed fields.
+#[cgp_fn]
+#[handle_log]
 pub fn log_count(count: u32) {
-    use cgp::core::log::{LevelInfo, LogFields, LogSite};
+    log_info!(count = count, name = "no_std"; "counted");
+}
 
-    static SITE: LogSite = LogSite::new("no_std", module_path!(), file!(), line!());
-    const KEYS: [&str; 2] = ["count", "name"];
-
-    if <LogApp as CanFilterLog<LevelInfo>>::log_enabled(&LevelInfo, &SITE, &KEYS) {
-        LogApp::log(
-            LevelInfo,
-            LogEvent {
-                site: &SITE,
-                message: format_args!("counted"),
-                fields: LogFields::new(&KEYS, &[&count, &"no_std"]),
-            },
-        );
-    }
+/// A call of `log_count` on a context, so the build instantiates its expansion.
+pub fn log_from_app(count: u32) {
+    LogApp::log_count(count);
 }
 
 /// A `String` as a log field value, which needs an allocator.
