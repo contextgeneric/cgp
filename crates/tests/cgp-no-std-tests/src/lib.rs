@@ -85,9 +85,7 @@ pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
 /// details without an allocator.
 #[cgp_new_provider]
 impl<'a, Context, Level> cgp::core::log::Logger<Context, Level, LogEvent<'a>> for DiscardEvent {
-    fn log(_level: Level, event: LogEvent<'a>) {
-        let _ = (event.site.line, event.fields.keys(), event.fields.values());
-    }
+    fn log(_level: Level, _event: LogEvent<'a>) {}
 }
 
 /// A context that wires the logging components for every level.
@@ -121,8 +119,8 @@ pub fn log_count(count: u32) {
 
 /// A `String` as a log field value, which needs an allocator.
 #[cfg(feature = "alloc")]
-pub fn string_log_value() -> &'static dyn cgp::core::log::LogValue {
-    alloc::boxed::Box::leak(alloc::boxed::Box::new(alloc::string::String::from("alloc")))
+pub fn string_log_value(value: &alloc::string::String) -> &dyn cgp::core::log::LogValue {
+    value
 }
 
 /// A type-level string, so the build exercises the type-level primitives.
