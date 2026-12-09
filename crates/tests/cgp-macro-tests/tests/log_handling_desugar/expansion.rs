@@ -134,7 +134,7 @@ fn static_level_macros_expand_as_the_table_gives() {
 
 // Property: `log_any_level!` binds its level once, as an `AnyLogLevel`, before the filter, passes
 // the binding to both calls, and names `AnyLogLevel` in its bounds; a target replaces the site's
-// first `module_path!()`, and a call without fields has no keys and no bindings.
+// first `module_path!()`, and a call without fields declares an empty key list and binds nothing.
 #[test]
 fn any_level_binds_its_level_once_and_target_names_the_site() {
     for (qualified_self, ctx) in contexts() {

@@ -98,7 +98,7 @@ pub struct LogMacroArgs {
 impl LogMacroArgs {
     /// Parses the tokens of a magic macro call at `level`.
     ///
-    /// `span` locates the errors that have no token of their own, such as a missing message; the
+    /// `span` locates the errors that lack a token of their own, such as a missing message; the
     /// caller passes the span of the macro's delimiters.
     ///
     /// Postcondition: `Ok` holds the target, the level expression exactly when `level` is

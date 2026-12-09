@@ -136,7 +136,7 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
 
 // Property: for all calls whose filter returns false, neither a field expression nor a format
 //   argument runs, and nothing is recorded (G1); a level whose filter is wired to `IgnoreLog`
-//   reaches no logger (G3).
+//   does not reach a logger (G3).
 // Relies on: the visitor places the fields, the message, and the `log` call inside the filter's
 //   `if`; `IgnoreLog`'s filter returns false, by reading.
 // Reaches: `App` wires DEBUG to `IgnoreLog` and INFO to `EnableLog` and `Record`, so the INFO call,
@@ -185,7 +185,7 @@ fn runtime_level_reaches_the_logger_wired_for_any_level() {
 
 // Property: a function without a receiver logs a `LogEvent` alone, without the context's common
 //   fields (G6).
-// Reaches: `start` has no receiver, so its call passes `LogEvent`, which `Record` serves without a
+// Reaches: `start` lacks a receiver, so its call passes `LogEvent`, which `Record` serves without a
 //   `HasCommonLogFields` bound.
 #[test]
 fn static_method_logs_its_event_alone() {

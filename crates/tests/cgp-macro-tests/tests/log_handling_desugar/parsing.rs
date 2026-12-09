@@ -82,7 +82,7 @@ fn every_field_form_parses_in_order() {
     );
 }
 
-// Property: a call without a `;` has no fields, and all its tokens form the message.
+// Property: a call without a `;` lacks fields, and all its tokens form the message.
 #[test]
 fn call_without_fields_is_all_message() {
     let parsed = parse(LogMacroLevel::Warn, r#""Hello, {}!", name"#).unwrap();

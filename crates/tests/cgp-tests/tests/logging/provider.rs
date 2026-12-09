@@ -52,6 +52,6 @@ fn provider_methods_log_with_and_without_a_receiver() {
     assert_eq!(recorded.len(), 2);
     assert!(recorded[0].with_context, "`serve` passes its context");
     assert_eq!(recorded[0].fields, ["port=u64:8080"]);
-    assert!(!recorded[1].with_context, "`start` passes no context");
+    assert!(!recorded[1].with_context, "`start` passes a `LogEvent`");
     assert_eq!(recorded[1].message, "starting");
 }

@@ -45,7 +45,7 @@ impl HandleLogAttribute {
     /// Desugars every method of a `#[cgp_impl]` block and returns the `Self` bounds they need.
     ///
     /// Postcondition: the result is the bounds `desugar_body` returns for each method, in the
-    /// methods' order; no bound appears twice.
+    /// methods' order, each bound once.
     /// Postcondition: `Err` combines the rejections of every method, in the methods' order.
     pub fn desugar_impl_items(
         &self,

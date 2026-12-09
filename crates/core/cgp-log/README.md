@@ -24,8 +24,8 @@ delegate_components! {
 ```
 
 Functions and providers log through these components with the `#[handle_log]` attribute. Inside a
-`#[cgp_fn]` function or a `#[cgp_impl]` provider, it turns each `log_info!` call, and the other level macros
-from `log_trace!` to `log_error!`, into a check of the context's filter followed by a call of its
+`#[cgp_fn]` function or a `#[cgp_impl]` provider, it turns each call of `log_trace!` to
+`log_error!`, such as `log_info!`, into a check of the context's filter followed by a call of its
 logger, so a dropped level never evaluates the call's fields.
 
 Projects reach these components through the `cgp` crate, which re-exports them as
