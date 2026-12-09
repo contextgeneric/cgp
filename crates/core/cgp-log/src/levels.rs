@@ -1,20 +1,22 @@
-macro_rules! level {
-    ($($ty:ident: $doc:literal),* $(,)?) => {
-        $(
-            #[doc = $doc]
-            #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-            pub struct $ty;
-        )*
-    };
-}
+/// The TRACE level, as a type that wiring can dispatch on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LevelTrace;
 
-level!(
-    LevelTrace: "The TRACE level, as a type that wiring can dispatch on.",
-    LevelDebug: "The DEBUG level, as a type that wiring can dispatch on.",
-    LevelInfo: "The INFO level, as a type that wiring can dispatch on.",
-    LevelWarn: "The WARN level, as a type that wiring can dispatch on.",
-    LevelError: "The ERROR level, as a type that wiring can dispatch on.",
-);
+/// The DEBUG level, as a type that wiring can dispatch on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LevelDebug;
+
+/// The INFO level, as a type that wiring can dispatch on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LevelInfo;
+
+/// The WARN level, as a type that wiring can dispatch on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LevelWarn;
+
+/// The ERROR level, as a type that wiring can dispatch on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LevelError;
 
 /// One of the standard levels, chosen at runtime, such as a level read from configuration.
 ///
@@ -34,20 +36,32 @@ pub enum AnyLogLevel {
     Error,
 }
 
-macro_rules! any_level_from {
-    ($($ty:ident => $variant:ident),*) => {
-        $(impl From<$ty> for AnyLogLevel {
-            fn from(_: $ty) -> Self {
-                Self::$variant
-            }
-        })*
-    };
+impl From<LevelTrace> for AnyLogLevel {
+    fn from(_: LevelTrace) -> Self {
+        Self::Trace
+    }
 }
 
-any_level_from!(
-    LevelTrace => Trace,
-    LevelDebug => Debug,
-    LevelInfo => Info,
-    LevelWarn => Warn,
-    LevelError => Error
-);
+impl From<LevelDebug> for AnyLogLevel {
+    fn from(_: LevelDebug) -> Self {
+        Self::Debug
+    }
+}
+
+impl From<LevelInfo> for AnyLogLevel {
+    fn from(_: LevelInfo) -> Self {
+        Self::Info
+    }
+}
+
+impl From<LevelWarn> for AnyLogLevel {
+    fn from(_: LevelWarn) -> Self {
+        Self::Warn
+    }
+}
+
+impl From<LevelError> for AnyLogLevel {
+    fn from(_: LevelError) -> Self {
+        Self::Error
+    }
+}
