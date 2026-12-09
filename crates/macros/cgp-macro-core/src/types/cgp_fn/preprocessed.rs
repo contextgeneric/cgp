@@ -22,6 +22,8 @@ pub struct PreprocessedItemCgpFn {
     pub attributes: FunctionAttributes,
     /// The `Self` bounds `#[handle_error]` needs, in order; empty without the attribute.
     pub error_bounds: Vec<TypeParamBound>,
+    /// The `Self` bounds `#[handle_log]` needs, in order; empty without the attribute.
+    pub log_bounds: Vec<TypeParamBound>,
     /// The function's visibility.
     pub visibility: Visibility,
     /// The function's generics.
@@ -112,8 +114,16 @@ impl PreprocessedItemCgpFn {
             attributes,
             generics,
             error_bounds,
+            log_bounds,
             ..
         } = self;
+
+        let log_predicate: Option<WherePredicate> = if log_bounds.is_empty() {
+            None
+        } else {
+            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(log_bounds.clone());
+            Some(parse_internal! { Self: #bounds })
+        };
 
         let error_predicate: Option<WherePredicate> = if error_bounds.is_empty() {
             None
@@ -172,6 +182,14 @@ impl PreprocessedItemCgpFn {
         }
 
         if let Some(predicate) = error_predicate {
+            item_impl
+                .generics
+                .make_where_clause()
+                .predicates
+                .push(predicate);
+        }
+
+        if let Some(predicate) = log_predicate {
             item_impl
                 .generics
                 .make_where_clause()

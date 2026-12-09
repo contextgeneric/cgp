@@ -33,6 +33,20 @@ impl ItemCgpFn {
 
         let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
 
+        // `#[handle_log]` is lowered first, so `#[handle_error]` then rewrites the magic methods in
+        // the log calls' fields and messages, whichever order the attributes are written in.
+        let log_bounds = match &attributes.handle_log {
+            Some(handle_log) => {
+                let receiver = item_fn.sig.receiver().cloned();
+                handle_log.desugar_body(
+                    &QualifiedSelf::SelfType,
+                    receiver.as_ref(),
+                    &mut item_fn.block,
+                )?
+            }
+            None => Vec::new(),
+        };
+
         // `#[handle_error]` is lowered once, here: the error import, when the function lacks
         // one, is added to the `#[use_type]` imports that the trait and the impl both apply, and
         // the body is desugared in place.
@@ -58,6 +72,7 @@ impl ItemCgpFn {
             implicit_args,
             attributes,
             error_bounds,
+            log_bounds,
             visibility,
             generics,
         })

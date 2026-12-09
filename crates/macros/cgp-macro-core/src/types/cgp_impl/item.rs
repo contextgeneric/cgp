@@ -37,6 +37,16 @@ impl ItemCgpImpl {
             .uses
             .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
 
+        // `#[handle_log]` is lowered first, so `#[handle_error]` then rewrites the magic methods in
+        // the log calls' fields and messages; its bounds follow `#[handle_error]`'s.
+        let log_bounds = match &attributes.handle_log {
+            Some(handle_log) => {
+                let qualified_self = self.qualified_self()?;
+                handle_log.desugar_impl_items(&qualified_self, &mut item_impl.items)?
+            }
+            None => Vec::new(),
+        };
+
         // `#[handle_error]` is lowered before `#[use_type]` rewrites the bare `Error` and before
         // the provider rewrite turns `self` and `Self` into the context.
         if let Some(handle_error) = &attributes.handle_error {
@@ -53,6 +63,15 @@ impl ItemCgpImpl {
                     .predicates
                     .push(parse_internal! { Self: #bounds });
             }
+        }
+
+        if !log_bounds.is_empty() {
+            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(log_bounds);
+            item_impl
+                .generics
+                .make_where_clause()
+                .predicates
+                .push(parse_internal! { Self: #bounds });
         }
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
@@ -97,7 +116,8 @@ impl ItemCgpImpl {
         })
     }
 
-    /// The context type `#[handle_error]`'s expansion names, read from the header alone.
+    /// The context type the expansions of `#[handle_error]` and `#[handle_log]` name, read from the
+    /// header alone.
     ///
     /// Postcondition: `QualifiedSelf::SelfType` for the `#[cgp_impl(Self)]` passthrough, whose
     /// `Self` stays as written; otherwise `QualifiedSelf::Type` of the type after `for`, or of

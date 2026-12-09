@@ -66,6 +66,7 @@ pub mod derive_from_variant;
 pub mod enum_macro;
 pub mod getters;
 pub mod handle_error;
+pub mod handle_log;
 pub mod struct_macro;
 pub mod use_provider;
 pub mod use_type;
