@@ -83,8 +83,8 @@ pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
 
 /// A logger that discards its calls, so the build exercises the logging components and their
 /// details without an allocator.
-#[cgp_new_provider]
-impl<'a, Context, Level> cgp::core::log::Logger<Context, Level, LogEvent<'a>> for DiscardEvent {
+#[cgp_impl(new DiscardEvent)]
+impl<'a, Level> cgp::core::log::Logger<Level, LogEvent<'a>> {
     fn log(_level: Level, _event: LogEvent<'a>) {}
 }
 

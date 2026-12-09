@@ -8,7 +8,6 @@
 
 use core::cell::Cell;
 
-use cgp::core::field::traits::HasField;
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
     LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
@@ -17,15 +16,16 @@ use cgp::prelude::*;
 
 use super::recording::{Record, Recorded, take_recorded};
 
-#[cgp_new_provider]
-impl<Context> CommonLogFieldsGetter<Context> for RequestIdFields
-where
-    Context: HasField<Symbol!("request_id"), Value = u64>,
-{
+#[cgp_impl(new RequestIdFields)]
+impl CommonLogFieldsGetter {
     const COMMON_LOG_KEYS: &'static [&'static str] = &["request_id"];
 
-    fn with_common_log_values<R>(context: &Context, f: impl FnOnce(&[&dyn LogValue]) -> R) -> R {
-        f(&[context.get_field(PhantomData::<Symbol!("request_id")>)])
+    fn with_common_log_values<R>(
+        &self,
+        #[implicit] request_id: &u64,
+        f: impl FnOnce(&[&dyn LogValue]) -> R,
+    ) -> R {
+        f(&[request_id])
     }
 }
 

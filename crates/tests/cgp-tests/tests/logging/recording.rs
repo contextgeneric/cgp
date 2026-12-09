@@ -72,8 +72,8 @@ fn record(level: String, with_context: bool, event: &LogEvent<'_>, fields: Vec<S
 }
 
 /// Records a call without a receiver.
-#[cgp_new_provider]
-impl<'a, Context, Level: Debug> Logger<Context, Level, LogEvent<'a>> for Record {
+#[cgp_impl(new Record)]
+impl<'a, Level: Debug> Logger<Level, LogEvent<'a>> {
     fn log(level: Level, event: LogEvent<'a>) {
         let fields = field_texts(&[], &event.fields);
         record(format!("{level:?}"), false, &event, fields);
@@ -81,14 +81,12 @@ impl<'a, Context, Level: Debug> Logger<Context, Level, LogEvent<'a>> for Record 
 }
 
 /// Records a call with a receiver, with the calling context's common fields first.
-#[cgp_provider]
-impl<'a, Context, Level: Debug> Logger<Context, Level, LogEventWithContext<'a, Context>> for Record
-where
-    Context: HasCommonLogFields,
-{
-    fn log(level: Level, detail: LogEventWithContext<'a, Context>) {
+#[cgp_impl(Record)]
+#[uses(HasCommonLogFields)]
+impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
+    fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
         let fields = detail.context.with_common_log_values(|values| {
-            let common: Vec<(&str, &dyn LogValue)> = Context::COMMON_LOG_KEYS
+            let common: Vec<(&str, &dyn LogValue)> = Self::COMMON_LOG_KEYS
                 .iter()
                 .copied()
                 .zip(values.iter().copied())

@@ -8,7 +8,6 @@
 use core::cell::RefCell;
 use core::fmt::Debug;
 
-use cgp::core::field::traits::HasField;
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LevelWarn, LogFields,
     LogFilterComponent, LogSite, LogValue, Logger, LoggerComponent,
@@ -20,16 +19,13 @@ std::thread_local! {
 }
 
 /// Records the context's common fields, then the call's own, as `key=value`.
-#[cgp_new_provider]
-impl<'a, Context, Level: Debug> Logger<Context, Level, LogEventWithContext<'a, Context>>
-    for RecordWithCommonFields
-where
-    Context: HasCommonLogFields,
-{
-    fn log(level: Level, detail: LogEventWithContext<'a, Context>) {
+#[cgp_impl(new RecordWithCommonFields)]
+#[uses(HasCommonLogFields)]
+impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
+    fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
         let fields = &detail.event.fields;
         let line = detail.context.with_common_log_values(|common| {
-            let pairs = Context::COMMON_LOG_KEYS
+            let pairs = Self::COMMON_LOG_KEYS
                 .iter()
                 .zip(common)
                 .chain(fields.keys().iter().zip(fields.values()));
@@ -40,15 +36,16 @@ where
     }
 }
 
-#[cgp_new_provider]
-impl<Context> CommonLogFieldsGetter<Context> for RequestIdFields
-where
-    Context: HasField<Symbol!("request_id"), Value = u64>,
-{
+#[cgp_impl(new RequestIdFields)]
+impl CommonLogFieldsGetter {
     const COMMON_LOG_KEYS: &'static [&'static str] = &["request_id"];
 
-    fn with_common_log_values<R>(context: &Context, f: impl FnOnce(&[&dyn LogValue]) -> R) -> R {
-        f(&[context.get_field(PhantomData::<Symbol!("request_id")>)])
+    fn with_common_log_values<R>(
+        &self,
+        #[implicit] request_id: &u64,
+        f: impl FnOnce(&[&dyn LogValue]) -> R,
+    ) -> R {
+        f(&[request_id])
     }
 }
 
