@@ -3,7 +3,8 @@
 [Context-Generic Programming (CGP)](https://contextgeneric.dev/) extends Rust with pluggable trait
 implementations chosen at compile time, and `cgp-core` gathers the core it rests on: the base layer
 and the procedural macros, the `#[async_trait]` macro, and the error, logging, field, and
-abstract-type components. A `#[cgp_fn]` function, for example, reads its arguments from the context's fields:
+abstract-type components. A `#[cgp_fn]` function, for example, reads its arguments from the
+context's fields:
 
 ```rust,ignore
 use cgp::prelude::*;

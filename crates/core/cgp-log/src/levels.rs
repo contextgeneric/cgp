@@ -2,7 +2,7 @@ macro_rules! level {
     ($($ty:ident: $doc:literal),* $(,)?) => {
         $(
             #[doc = $doc]
-            #[derive(Clone, Copy, Debug, Default)]
+            #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
             pub struct $ty;
         )*
     };

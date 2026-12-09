@@ -25,3 +25,6 @@ cgp-type            = { workspace = true }
 cgp-error           = { workspace = true }
 cgp-log             = { workspace = true }
 cgp-field           = { workspace = true }
+
+[package.metadata.docs.rs]
+all-features = true

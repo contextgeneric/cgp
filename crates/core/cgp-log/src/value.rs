@@ -176,6 +176,7 @@ impl<T: LogValue> LogValue for Wrapping<T> {
 }
 
 /// Records a value through `Display`, as `tracing`'s `%value`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogDisplay<T>(pub T);
 
 impl<T: Display> Display for LogDisplay<T> {
@@ -191,6 +192,7 @@ impl<T: Display> LogValue for LogDisplay<T> {
 }
 
 /// Records a value through `Debug`, as `tracing`'s `?value`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogDebug<T>(pub T);
 
 /// Writes the `Debug` output, so `LogDebug` meets `LogValue`'s `Display` supertrait.
@@ -208,6 +210,7 @@ impl<T: Debug> LogValue for LogDebug<T> {
 
 /// Records the value it holds, or nothing when it holds `None`, as `tracing` records an
 /// `Option`. `Option` itself cannot implement `LogValue`, which requires `Display`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogOption<T>(pub Option<T>);
 
 /// Writes the held value's `Display` output, or nothing for `None`.
