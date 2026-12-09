@@ -111,6 +111,11 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
     app().greet();
 
     let recorded = take_recorded();
+    assert_eq!(
+        recorded.len(),
+        1,
+        "the INFO call records once: {recorded:?}"
+    );
     let line = recorded[0].line;
     assert_eq!(
         recorded,
@@ -165,8 +170,9 @@ fn filtered_call_evaluates_no_field_or_argument() {
 
 // Property: `log_any_level!` evaluates its level once, before the filter, and passes that
 //   `AnyLogLevel` to the logger, for every standard level.
+// Relies on: the visitor binds the level in one `let` that both calls read.
 // Reaches: `log_at` takes a closure that counts its calls, and `App` wires `AnyLogLevel` to
-//   `EnableLog` and `Record`.
+//   `EnableLog` and `Record`, so every level reaches the logger.
 #[test]
 fn runtime_level_is_evaluated_once_and_passed_through() {
     for level in [
@@ -191,6 +197,7 @@ fn runtime_level_is_evaluated_once_and_passed_through() {
 }
 
 // Property: a call's `target:` names its site's target, and its module path stays the module's.
+// Reaches: `App` wires ERROR to `EnableLog` and `Record`, so the call records its site.
 #[test]
 fn target_names_the_site() {
     app().audit();
@@ -214,4 +221,42 @@ fn static_method_logs_its_event_alone() {
     assert!(!recorded[0].with_context, "the detail is a `LogEvent`");
     assert_eq!(recorded[0].message, "started v1");
     assert_eq!(recorded[0].fields, ["pid=u64:7"]);
+}
+
+async fn fetch(value: u64) -> u64 {
+    value
+}
+
+#[cgp_fn]
+#[async_trait]
+#[handle_log]
+async fn load(&self) -> u64 {
+    log_info!(first = fetch(1).await, second = fetch(2).await; "loaded {}", fetch(3).await);
+    fetch(4).await
+}
+
+fn assert_send<T: Send>(_: &T) {}
+
+// Property: the fields and the message run inside the function's own `async` body, so an `.await`
+//   among them runs there, and the function's future stays `Send` while the call borrows the
+//   context.
+// Concern: an expansion that held the type-erased fields or the `fmt::Arguments` across an
+//   `.await` would make the future not `Send`, or fail to compile.
+// Handled: the fields are awaited into their bindings before the `log` call, which builds the
+//   detail and the message in one statement without an `.await`.
+// Reaches: `App` wires INFO to `EnableLog` and `Record`, so the awaited values are recorded.
+#[test]
+fn async_fields_and_message_await_inside_the_body() {
+    let app = app();
+    let future = app.load();
+    assert_send(&future);
+
+    assert_eq!(futures::executor::block_on(future), 4);
+    let recorded = take_recorded();
+    assert_eq!(recorded.len(), 1);
+    assert_eq!(recorded[0].message, "loaded 3");
+    assert_eq!(
+        recorded[0].fields,
+        ["request_id=u64:7", "first=u64:1", "second=u64:2"]
+    );
 }

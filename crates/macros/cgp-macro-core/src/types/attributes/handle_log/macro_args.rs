@@ -163,10 +163,13 @@ struct Head {
 }
 
 /// The optional `target: "…",` and, for `log_any_level!`, the level and its `,`.
+///
+/// `end` locates the errors at the end of the head: the `;` when the call has one, which then
+/// begins its fields, or the macro's delimiters when it has none, which then begins its message.
 fn parse_head(
     input: ParseStream,
     level: LogMacroLevel,
-    end: Span,
+    end: HeadEnd,
     name: &str,
 ) -> syn::Result<Head> {
     let target = if input.peek(Ident::peek_any)
@@ -188,12 +191,7 @@ fn parse_head(
             ));
         };
         if input.is_empty() {
-            return Err(syn::Error::new(
-                end,
-                format!(
-                    "`{name}!` needs a message after its target: a format string and its arguments"
-                ),
-            ));
+            return Err(end.missing("its target", name));
         }
         input.parse::<Token![,]>()?;
         Some(target)
@@ -204,16 +202,13 @@ fn parse_head(
     let level_expr = if level == LogMacroLevel::Any {
         if input.is_empty() {
             return Err(syn::Error::new(
-                end,
+                end.span(),
                 "`log_any_level!` needs a level of type `AnyLogLevel` before its message",
             ));
         }
         let level_expr: Expr = input.parse()?;
         if input.is_empty() {
-            return Err(syn::Error::new(
-                end,
-                "`log_any_level!` needs a message after its level: a format string and its arguments",
-            ));
+            return Err(end.missing("its level", name));
         }
         input.parse::<Token![,]>()?;
         Some(level_expr)
@@ -227,6 +222,41 @@ fn parse_head(
     })
 }
 
+/// Where a call's head ends, which decides what a call that stops after its head lacks.
+#[derive(Clone, Copy)]
+enum HeadEnd {
+    /// The `;` that ends the fields, at this span.
+    Fields(Span),
+    /// The end of a call without fields, at the span of the macro's delimiters.
+    Message(Span),
+}
+
+impl HeadEnd {
+    fn span(self) -> Span {
+        match self {
+            Self::Fields(span) | Self::Message(span) => span,
+        }
+    }
+
+    /// The rejection of a call that stops after `part`.
+    fn missing(self, part: &str, name: &str) -> syn::Error {
+        match self {
+            Self::Fields(semi) => syn::Error::new(
+                semi,
+                format!(
+                    "`{name}!` has no fields before this `;`; omit the `;` for a call without fields"
+                ),
+            ),
+            Self::Message(span) => syn::Error::new(
+                span,
+                format!(
+                    "`{name}!` needs a message after {part}: a format string and its arguments"
+                ),
+            ),
+        }
+    }
+}
+
 /// The head and the fields, before the `;` at `semi`.
 fn parse_head_and_fields(
     input: ParseStream,
@@ -234,7 +264,7 @@ fn parse_head_and_fields(
     semi: Span,
     name: &str,
 ) -> syn::Result<(Head, Vec<LogField>)> {
-    let head = parse_head(input, level, semi, name)?;
+    let head = parse_head(input, level, HeadEnd::Fields(semi), name)?;
 
     let fields = Punctuated::<LogField, Comma>::parse_terminated(input)?;
     if fields.is_empty() {
@@ -256,7 +286,7 @@ fn parse_head_and_message(
     span: Span,
     name: &str,
 ) -> syn::Result<(Head, Punctuated<Expr, Comma>)> {
-    let head = parse_head(input, level, span, name)?;
+    let head = parse_head(input, level, HeadEnd::Message(span), name)?;
     let message = Punctuated::<Expr, Comma>::parse_terminated(input)?;
     check_message(&message, span, name)?;
     Ok((head, message))

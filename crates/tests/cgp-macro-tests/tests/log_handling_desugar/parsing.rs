@@ -186,6 +186,10 @@ fn raw_keys_lose_their_prefix() {
 
 // Property: each malformed call the grammar excludes is rejected with a message naming what is
 // missing or wrong.
+// Concern: a call with a `;` that stops after its target or its level, as `log_any_level!(level;
+// "m")`, was reported as lacking a message, though its message follows the `;`.
+// Handled: `parse_head` takes a `HeadEnd`, which names the empty field list when the head ends at a
+// `;`.
 #[test]
 fn malformed_calls_are_rejected() {
     let cases = [
@@ -243,6 +247,16 @@ fn malformed_calls_are_rejected() {
             LogMacroLevel::Any,
             "level",
             "`log_any_level!` needs a message after its level: a format string and its arguments",
+        ),
+        (
+            LogMacroLevel::Any,
+            r#"level; "m""#,
+            "`log_any_level!` has no fields before this `;`; omit the `;` for a call without fields",
+        ),
+        (
+            LogMacroLevel::Info,
+            r#"target: "app"; "m""#,
+            "`log_info!` has no fields before this `;`; omit the `;` for a call without fields",
         ),
     ];
 
