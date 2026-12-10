@@ -41,12 +41,9 @@ delegate_components! {
     App {
         open { LoggerComponent, LogFilterComponent };
 
-        @LogFilterComponent.LevelDebug: IgnoreLog,
-        @LoggerComponent.<Detail> LevelDebug.Detail: IgnoreLog,
+        @[LogFilterComponent, LoggerComponent].LevelDebug: IgnoreLog,
         @LogFilterComponent.[LevelInfo, LevelWarn, AnyLogLevel]: EnableLog,
-        @LoggerComponent.<Detail> LevelInfo.Detail: Record,
-        @LoggerComponent.<Detail> LevelWarn.Detail: Record,
-        @LoggerComponent.<Detail> AnyLogLevel.Detail: Record,
+        @LoggerComponent.[LevelInfo, LevelWarn, AnyLogLevel]: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
 }

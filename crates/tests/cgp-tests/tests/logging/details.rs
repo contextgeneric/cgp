@@ -39,7 +39,7 @@ delegate_components! {
         open { LoggerComponent, LogFilterComponent };
 
         @LogFilterComponent.LevelWarn: EnableLog,
-        @LoggerComponent.<Detail> LevelWarn.Detail: Record,
+        @LoggerComponent.LevelWarn: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
 }
