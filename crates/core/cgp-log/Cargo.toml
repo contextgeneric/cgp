@@ -9,7 +9,7 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's logging components: the log levels, the log call's site, fields, and detail types, and the components that filter and record a log call."
+description  = "CGP's logging components: the log levels, the log call's site, fields, and event, and the components that filter a log call and record it with or without the calling context."
 
 [features]
 default = []
