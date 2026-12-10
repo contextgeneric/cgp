@@ -52,8 +52,8 @@ pub enum LogPrimitive<'a> {
     Absent,
 }
 
-/// Writes the variant with its value, the `Display` and `Any` values, which lack `Debug`, through
-/// their `Display` output.
+/// Writes the variant and its value. The `Display` and `Any` values lack `Debug`, so they are
+/// written through their `Display` output.
 impl Debug for LogPrimitive<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         match self {

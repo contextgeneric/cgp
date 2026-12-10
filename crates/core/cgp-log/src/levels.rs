@@ -23,9 +23,9 @@ pub struct LevelError;
 /// A context wires one provider for `AnyLogLevel`, so wiring cannot remove it per level at compile
 /// time, and the backend filters it at runtime.
 ///
-/// The variants are declared from the least to the most severe, so the derived order puts `Trace`
-/// lowest and `Error` highest. `log::Level` and `tracing::Level` order their levels the other way,
-/// with the more verbose level greater.
+/// The derived order puts `Trace` lowest and `Error` highest, since the variants are declared from
+/// the least to the most severe. `log::Level` and `tracing::Level` order their levels the other
+/// way, with the more verbose level greater.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AnyLogLevel {
     /// The TRACE level.
