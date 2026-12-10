@@ -1,3 +1,5 @@
+use core::fmt::{Debug, Formatter, Result};
+
 use crate::LogValue;
 
 /// The keys and values of a log call's fields, in one order.
@@ -27,5 +29,18 @@ impl<'a> LogFields<'a> {
     /// The field values, as long as [`keys`](Self::keys).
     pub fn values(&self) -> &'a [&'a dyn LogValue] {
         self.values
+    }
+}
+
+/// Writes the fields as a map from each key to its value's `LogPrimitive`.
+impl Debug for LogFields<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.debug_map()
+            .entries(
+                self.keys
+                    .iter()
+                    .zip(self.values.iter().map(|value| value.log_value())),
+            )
+            .finish()
     }
 }

@@ -52,6 +52,33 @@ pub enum LogPrimitive<'a> {
     Absent,
 }
 
+/// Writes the variant with its value, the `Display` and `Any` values, which lack `Debug`, through
+/// their `Display` output.
+impl Debug for LogPrimitive<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        match self {
+            Self::Str(value) => f.debug_tuple("Str").field(value).finish(),
+            Self::I64(value) => f.debug_tuple("I64").field(value).finish(),
+            Self::U64(value) => f.debug_tuple("U64").field(value).finish(),
+            Self::I128(value) => f.debug_tuple("I128").field(value).finish(),
+            Self::U128(value) => f.debug_tuple("U128").field(value).finish(),
+            Self::F64(value) => f.debug_tuple("F64").field(value).finish(),
+            Self::Bool(value) => f.debug_tuple("Bool").field(value).finish(),
+            Self::Display(value) => f
+                .debug_tuple("Display")
+                .field(&format_args!("{value}"))
+                .finish(),
+            Self::Debug(value) => f.debug_tuple("Debug").field(value).finish(),
+            Self::Error(value) => f.debug_tuple("Error").field(value).finish(),
+            Self::Any(value) => f
+                .debug_tuple("Any")
+                .field(&format_args!("{value}"))
+                .finish(),
+            Self::Absent => f.write_str("Absent"),
+        }
+    }
+}
+
 /// A value a log call can record as a field, type-erased behind `&dyn LogValue`.
 ///
 /// Its `Display` supertrait lets a backend record any value as text, such as in the fallback arm
