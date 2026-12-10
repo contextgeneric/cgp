@@ -96,6 +96,7 @@ pub struct LogApp;
 delegate_components! {
     LogApp {
         cgp::core::log::LoggerComponent: DiscardEvent,
+        cgp::core::log::LoggerWithContextComponent: cgp::core::log::IgnoreLog,
         cgp::core::log::LogFilterComponent: cgp::core::log::EnableLog,
     }
 }
@@ -108,9 +109,18 @@ pub fn log_count(count: u32) {
     log_info!(count = count, name = "no_std"; "counted");
 }
 
-/// A call of `log_count` on a context, so the build instantiates its expansion.
+/// A `#[handle_log]` function with a receiver, so the build exercises the call through
+/// `CanLogWithContext`.
+#[cgp_fn]
+#[handle_log]
+pub fn log_state(&self, count: u32) {
+    log_warn!(count = count; "state");
+}
+
+/// Calls of `log_count` and `log_state` on a context, so the build instantiates both expansions.
 pub fn log_from_app(count: u32) {
     LogApp::log_count(count);
+    LogApp.log_state(count);
 }
 
 /// A `String` as a log field value, which needs an allocator.
