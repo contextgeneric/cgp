@@ -97,7 +97,7 @@ fn app() -> App {
 
 // Property: for all recorded calls, the record carries the call's level, its site's target, module
 //   path, file, and line, its formatted message, and each field under its key, with the primitive
-//   values kept typed, after the context's common fields (G2).
+//   values kept typed, after the context's common fields.
 // Relies on: `LogFields` keeps keys and values aligned by its type; each `LogValue` impl gives its
 //   type's variant, by reading; `RequestIdFields` gives one value per common key.
 // Reaches: `App` wires INFO's filter to `EnableLog` and its logger to `Record`, and `greet`'s call
@@ -138,8 +138,8 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
 }
 
 // Property: for all calls whose filter returns false, neither a field expression nor a format
-//   argument runs, and nothing is recorded (G1); a level whose filter is wired to `IgnoreLog`
-//   does not reach a logger (G3).
+//   argument runs, and nothing is recorded; a level whose filter is wired to `IgnoreLog`
+//   does not reach a logger.
 // Relies on: the visitor places the fields, the message, and the `log` call inside the filter's
 //   `if`; `IgnoreLog`'s filter returns false, by reading.
 // Reaches: `App` wires DEBUG to `IgnoreLog` and INFO to `EnableLog` and `Record`, so the INFO call,
@@ -189,7 +189,7 @@ fn runtime_level_reaches_the_logger_wired_for_any_level() {
 }
 
 // Property: a function without a receiver logs a `LogEvent` alone, without the context's common
-//   fields (G6).
+//   fields.
 // Reaches: `start` lacks a receiver, so its call passes `LogEvent`, which `Record` serves without a
 //   `HasCommonLogFields` bound and records into the thread-local, where the test reads it.
 #[test]

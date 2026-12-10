@@ -47,7 +47,7 @@ delegate_components! {
 }
 
 // Property: a provider's method with a receiver passes `LogEventWithContext`, and one without
-//   passes `LogEvent`, as in a `#[cgp_fn]` function (G2, G6).
+//   passes `LogEvent`, as in a `#[cgp_fn]` function.
 // Reaches: `Record` records a `LogEventWithContext` into the calling context and a `LogEvent` into
 //   the thread-local, so where each record is stored shows the detail its call passed.
 #[test]
