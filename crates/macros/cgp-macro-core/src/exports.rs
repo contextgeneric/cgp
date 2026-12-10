@@ -58,6 +58,7 @@ export_constructs! {
     ArgumentsWithContext,
     FormattedArguments,
     CanLog,
+    CanLogWithContext,
     CanFilterLog,
     LevelTrace,
     LevelDebug,

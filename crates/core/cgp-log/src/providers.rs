@@ -2,7 +2,7 @@ use cgp_macro::cgp_impl;
 
 use crate::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, LogFilter, LogFilterComponent, LogSite,
-    LogValue, Logger, LoggerComponent,
+    LogValue, Logger, LoggerComponent, LoggerWithContext, LoggerWithContextComponent,
 };
 
 /// Gives an empty set of common fields, for a context without them.
@@ -17,13 +17,18 @@ impl CommonLogFieldsGetter {
     }
 }
 
-/// Discards every log call: its filter answers `false` and its logger does nothing, so wiring a
+/// Discards every log call: its filter answers `false` and both its loggers do nothing, so wiring a
 /// level's filter to it removes that level's calls at compile time, field expressions included.
 pub struct IgnoreLog;
 
 #[cgp_impl(IgnoreLog)]
 impl<Level, Detail> Logger<Level, Detail> {
     fn log(_level: Level, _detail: Detail) {}
+}
+
+#[cgp_impl(IgnoreLog)]
+impl<Level, Detail> LoggerWithContext<Level, Detail> {
+    fn log_with_context(&self, _level: Level, _detail: Detail) {}
 }
 
 #[cgp_impl(IgnoreLog)]
