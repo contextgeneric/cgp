@@ -69,7 +69,6 @@ export_constructs! {
     LogSite,
     LogFields,
     LogEvent,
-    LogEventWithContext,
     LogValue,
     LogDisplay,
     LogDebug,

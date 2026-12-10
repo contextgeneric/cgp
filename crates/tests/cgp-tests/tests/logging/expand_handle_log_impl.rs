@@ -14,9 +14,9 @@ pub trait CanServe {
 }
 
 // Shows: each magic macro names the provider's context, `__Context__`, as the `Self` of its filter
-// and logger calls and as the context of its `LogEventWithContext`; the method without a receiver
-// passes a `LogEvent`; the provider impl and its `IsProviderFor` impl carry the same filter and
-// logger bounds, once per level and detail type.
+// and logger calls; the method with a receiver calls `CanLogWithContext::log_with_context` on the
+// borrowed context, and the one without calls `CanLog::log`; the provider impl and its
+// `IsProviderFor` impl carry the same filter and logger bounds, once per level and logger.
 snapshot_cgp_impl! {
     #[cgp_impl(new ServeAndLog)]
     #[handle_log]
@@ -35,7 +35,7 @@ snapshot_cgp_impl! {
         impl<__Context__> Server<__Context__> for ServeAndLog
         where
             __Context__: CanFilterLog<LevelInfo>
-                + for<'__log> CanLog<LevelInfo, LogEventWithContext<'__log, __Context__>>
+                + for<'__log> CanLogWithContext<LevelInfo, LogEvent<'__log>>
                 + for<'__log> CanLog<LevelInfo, LogEvent<'__log>>,
         {
             fn serve(__context__: &__Context__, port: u16) {
@@ -51,23 +51,19 @@ snapshot_cgp_impl! {
                         LevelInfo,
                     >>::log_enabled(&LevelInfo, &__CGP_LOG_SITE, __CGP_LOG_KEYS) {
                         let __cgp_log_value_0 = &(port);
-                        <__Context__ as CanLog<
+                        <__Context__ as CanLogWithContext<
                             LevelInfo,
-                            LogEventWithContext<'_, __Context__>,
-                        >>::log(
+                            LogEvent<'_>,
+                        >>::log_with_context(
+                            ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
                             LevelInfo,
-                            LogEventWithContext {
-                                context: ::core::borrow::Borrow::<
-                                    __Context__,
-                                >::borrow(&__context__),
-                                event: LogEvent {
-                                    site: &__CGP_LOG_SITE,
-                                    message: ::core::format_args!("serving"),
-                                    fields: LogFields::new(
-                                        __CGP_LOG_KEYS,
-                                        &[__cgp_log_value_0 as &dyn LogValue],
-                                    ),
-                                },
+                            LogEvent {
+                                site: &__CGP_LOG_SITE,
+                                message: ::core::format_args!("serving"),
+                                fields: LogFields::new(
+                                    __CGP_LOG_KEYS,
+                                    &[__cgp_log_value_0 as &dyn LogValue],
+                                ),
                             },
                         );
                     }
@@ -103,7 +99,7 @@ snapshot_cgp_impl! {
         impl<__Context__> IsProviderFor<ServerComponent, __Context__, ()> for ServeAndLog
         where
             __Context__: CanFilterLog<LevelInfo>
-                + for<'__log> CanLog<LevelInfo, LogEventWithContext<'__log, __Context__>>
+                + for<'__log> CanLogWithContext<LevelInfo, LogEvent<'__log>>
                 + for<'__log> CanLog<LevelInfo, LogEvent<'__log>>,
         {}
         ///Provider `ServeAndLog` for [`Server`].

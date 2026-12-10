@@ -8,9 +8,9 @@ use cgp_macro_test_util::snapshot_cgp_fn;
 
 // Shows: each magic macro becomes a block that declares its `static LogSite` and its keys, asks
 // `CanFilterLog` first, and only inside the `if` binds the fields, formats the message, and calls
-// `CanLog` with a `LogEventWithContext` of the context; `log_any_level!` binds its level once
-// before the filter; the `where` clause holds one filter and one logger bound per level used, in
-// the calls' order, in one predicate before the implicit argument's `HasField` bound.
+// `CanLogWithContext::log_with_context` on the borrowed context; `log_any_level!` binds its level
+// once before the filter; the `where` clause holds one filter and one logger bound per level used,
+// in the calls' order, in one predicate before the implicit argument's `HasField` bound.
 snapshot_cgp_fn! {
     #[cgp_fn]
     #[handle_log]
@@ -29,9 +29,9 @@ snapshot_cgp_fn! {
         impl<__Context__> Report for __Context__
         where
             Self: CanFilterLog<LevelInfo>
-                + for<'__log> CanLog<LevelInfo, LogEventWithContext<'__log, Self>>
+                + for<'__log> CanLogWithContext<LevelInfo, LogEvent<'__log>>
                 + CanFilterLog<AnyLogLevel>
-                + for<'__log> CanLog<AnyLogLevel, LogEventWithContext<'__log, Self>>,
+                + for<'__log> CanLogWithContext<AnyLogLevel, LogEvent<'__log>>,
             Self: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
                 Value: ::core::convert::AsRef<str> + 'static,
@@ -60,25 +60,23 @@ snapshot_cgp_fn! {
                         let __cgp_log_value_0 = &(42u64);
                         let __cgp_log_value_1 = &(name);
                         let __cgp_log_value_2 = &(peer);
-                        <Self as CanLog<
+                        <Self as CanLogWithContext<
                             LevelInfo,
-                            LogEventWithContext<'_, Self>,
-                        >>::log(
+                            LogEvent<'_>,
+                        >>::log_with_context(
+                            ::core::borrow::Borrow::<Self>::borrow(&self),
                             LevelInfo,
-                            LogEventWithContext {
-                                context: ::core::borrow::Borrow::<Self>::borrow(&self),
-                                event: LogEvent {
-                                    site: &__CGP_LOG_SITE,
-                                    message: ::core::format_args!("hello {name}"),
-                                    fields: LogFields::new(
-                                        __CGP_LOG_KEYS,
-                                        &[
-                                            __cgp_log_value_0 as &dyn LogValue,
-                                            &LogDisplay(__cgp_log_value_1) as &dyn LogValue,
-                                            &LogDebug(__cgp_log_value_2) as &dyn LogValue,
-                                        ],
-                                    ),
-                                },
+                            LogEvent {
+                                site: &__CGP_LOG_SITE,
+                                message: ::core::format_args!("hello {name}"),
+                                fields: LogFields::new(
+                                    __CGP_LOG_KEYS,
+                                    &[
+                                        __cgp_log_value_0 as &dyn LogValue,
+                                        &LogDisplay(__cgp_log_value_1) as &dyn LogValue,
+                                        &LogDebug(__cgp_log_value_2) as &dyn LogValue,
+                                    ],
+                                ),
                             },
                         );
                     }
@@ -95,18 +93,16 @@ snapshot_cgp_fn! {
                     if <Self as CanFilterLog<
                         AnyLogLevel,
                     >>::log_enabled(&__cgp_log_level, &__CGP_LOG_SITE, __CGP_LOG_KEYS) {
-                        <Self as CanLog<
+                        <Self as CanLogWithContext<
                             AnyLogLevel,
-                            LogEventWithContext<'_, Self>,
-                        >>::log(
+                            LogEvent<'_>,
+                        >>::log_with_context(
+                            ::core::borrow::Borrow::<Self>::borrow(&self),
                             __cgp_log_level,
-                            LogEventWithContext {
-                                context: ::core::borrow::Borrow::<Self>::borrow(&self),
-                                event: LogEvent {
-                                    site: &__CGP_LOG_SITE,
-                                    message: ::core::format_args!("at runtime"),
-                                    fields: LogFields::new(__CGP_LOG_KEYS, &[]),
-                                },
+                            LogEvent {
+                                site: &__CGP_LOG_SITE,
+                                message: ::core::format_args!("at runtime"),
+                                fields: LogFields::new(__CGP_LOG_KEYS, &[]),
                             },
                         );
                     }

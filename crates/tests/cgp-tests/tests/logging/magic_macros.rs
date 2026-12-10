@@ -12,6 +12,7 @@ use std::sync::Mutex;
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
     LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
+    LoggerWithContextComponent,
 };
 use cgp::prelude::*;
 
@@ -39,11 +40,11 @@ pub struct App {
 
 delegate_components! {
     App {
-        open { LoggerComponent, LogFilterComponent };
+        open { LoggerComponent, LoggerWithContextComponent, LogFilterComponent };
 
-        @[LogFilterComponent, LoggerComponent].LevelDebug: IgnoreLog,
+        @[LogFilterComponent, LoggerComponent, LoggerWithContextComponent].LevelDebug: IgnoreLog,
         @LogFilterComponent.[LevelInfo, LevelWarn, AnyLogLevel]: EnableLog,
-        @LoggerComponent.[LevelInfo, LevelWarn, AnyLogLevel]: Record,
+        @[LoggerComponent, LoggerWithContextComponent].[LevelInfo, LevelWarn, AnyLogLevel]: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
 }
@@ -137,7 +138,7 @@ fn recorded_call_carries_its_site_message_and_typed_fields() {
 // Property: for all calls whose filter returns false, neither a field expression nor a format
 //   argument runs, and nothing is recorded; a level whose filter is wired to `IgnoreLog`
 //   does not reach a logger.
-// Relies on: the visitor places the fields, the message, and the `log` call inside the filter's
+// Relies on: the visitor places the fields, the message, and the logger call inside the filter's
 //   `if`; `IgnoreLog`'s filter returns false, by reading.
 // Reaches: `App` wires DEBUG to `IgnoreLog` and INFO to `EnableLog` and `Record`, so the INFO call,
 //   written the same way, shows that the DEBUG call stops at its filter.
@@ -218,8 +219,8 @@ fn assert_send<T: Send>(_: &T) {}
 //   context.
 // Concern: an expansion that held the type-erased fields or the `fmt::Arguments` across an
 //   `.await` would make the future not `Send`, or fail to compile.
-// Handled: the fields are awaited into their bindings before the `log` call, which builds the
-//   detail and the message in one statement without an `.await`.
+// Handled: the fields are awaited into their bindings before the logger call, which builds the
+//   event and the message in one statement without an `.await`.
 // Reaches: `App` wires INFO to `EnableLog` and `Record`, so the awaited values are recorded.
 #[test]
 fn async_fields_and_message_await_inside_the_body() {

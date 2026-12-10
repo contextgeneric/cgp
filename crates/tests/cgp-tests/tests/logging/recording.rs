@@ -1,14 +1,18 @@
-//! The recording logger the logging tests wire: it writes each call's level, detail kind, site,
-//! message, and fields, each field as its key, its `LogPrimitive` variant, and its text, so a test
-//! sees whether a value stayed typed. A call with a receiver records into the calling context's
-//! `recorded_calls` field, which the logger reads through `HasRecordedCalls`; a call without a
-//! receiver passes a `LogEvent`, which lacks a context, so it records into a thread-local.
+//! The recording logger the logging tests wire: it writes each call's level, site, message, and
+//! fields, each field as its key, its `LogPrimitive` variant, and its text, so a test sees whether a
+//! value stayed typed. A call with a receiver records into the calling context's
+//! `recorded_calls` field, which the logger reads through `HasRecordedCalls` on the `self` that
+//! `log_with_context` receives; a call without a receiver logs through `log`, which lacks a
+//! context, so it records into a thread-local.
 
 use core::cell::RefCell;
 use core::fmt::Debug;
 use std::sync::Mutex;
 
-use cgp::core::log::{LogFields, LogPrimitive, LogValue, Logger, LoggerComponent};
+use cgp::core::log::{
+    LogFields, LogPrimitive, LogValue, Logger, LoggerComponent, LoggerWithContext,
+    LoggerWithContextComponent,
+};
 use cgp::prelude::*;
 
 std::thread_local! {
@@ -96,22 +100,17 @@ impl<'a, Level: Debug> Logger<Level, LogEvent<'a>> {
 /// Records a call with a receiver into the calling context, with its common fields first.
 #[cgp_impl(Record)]
 #[uses(HasCommonLogFields, HasRecordedCalls)]
-impl<'a, Level: Debug> Logger<Level, LogEventWithContext<'a, Self>> {
-    fn log(level: Level, detail: LogEventWithContext<'a, Self>) {
-        let fields = detail.context.with_common_log_values(|values| {
+impl<'a, Level: Debug> LoggerWithContext<Level, LogEvent<'a>> {
+    fn log_with_context(&self, level: Level, event: LogEvent<'a>) {
+        let fields = self.with_common_log_values(|values| {
             let common: Vec<(&str, &dyn LogValue)> = Self::COMMON_LOG_KEYS
                 .iter()
                 .copied()
                 .zip(values.iter().copied())
                 .collect();
-            field_texts(&common, &detail.event.fields)
+            field_texts(&common, &event.fields)
         });
-        let recorded = record(format!("{level:?}"), &detail.event, fields);
-        detail
-            .context
-            .recorded_calls()
-            .lock()
-            .unwrap()
-            .push(recorded);
+        let recorded = record(format!("{level:?}"), &event, fields);
+        self.recorded_calls().lock().unwrap().push(recorded);
     }
 }

@@ -1,15 +1,15 @@
-//! A call with a receiver passes the logger a `LogEventWithContext` with a reference to the calling
-//! context, so the logger reads that context's common fields beside the call's own and records into
-//! that context. The test writes the call by hand, under the bounds a log call in a method takes.
+//! A call with a receiver logs through `log_with_context` on the calling context, so the logger
+//! reads that context's common fields beside the call's own and records into that context. The test
+//! writes the call by hand, under the bounds a log call in a method takes.
 //!
-//! See cgp-knowledge-base/cgp/reference/types/log_event.md and
+//! See cgp-knowledge-base/cgp/reference/components/can_log.md and
 //! cgp-knowledge-base/cgp/reference/components/has_common_log_fields.md.
 
 use std::sync::Mutex;
 
 use cgp::core::log::{
     CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LevelWarn, LogFields,
-    LogFilterComponent, LogSite, LogValue, LoggerComponent,
+    LogFilterComponent, LogSite, LogValue, LoggerWithContextComponent,
 };
 use cgp::prelude::*;
 
@@ -36,10 +36,10 @@ pub struct App {
 
 delegate_components! {
     App {
-        open { LoggerComponent, LogFilterComponent };
+        open { LoggerWithContextComponent, LogFilterComponent };
 
         @LogFilterComponent.LevelWarn: EnableLog,
-        @LoggerComponent.LevelWarn: Record,
+        @LoggerWithContextComponent.LevelWarn: Record,
         CommonLogFieldsGetterComponent: RequestIdFields,
     }
 }
@@ -47,32 +47,29 @@ delegate_components! {
 /// A call with a receiver, under the bounds a log call in a method of `Context` writes.
 fn log_slow<Context>(context: &Context, port: u16)
 where
-    Context: CanFilterLog<LevelWarn> + for<'a> CanLog<LevelWarn, LogEventWithContext<'a, Context>>,
+    Context: CanFilterLog<LevelWarn> + for<'a> CanLogWithContext<LevelWarn, LogEvent<'a>>,
 {
     static SITE: LogSite = LogSite::new("logging::details", module_path!(), file!(), line!());
     const KEYS: [&str; 1] = ["port"];
 
     if Context::log_enabled(&LevelWarn, &SITE, &KEYS) {
-        Context::log(
+        context.log_with_context(
             LevelWarn,
-            LogEventWithContext {
-                context,
-                event: LogEvent {
-                    site: &SITE,
-                    message: format_args!("slow"),
-                    fields: LogFields::new(&KEYS, &[&port]),
-                },
+            LogEvent {
+                site: &SITE,
+                message: format_args!("slow"),
+                fields: LogFields::new(&KEYS, &[&port]),
             },
         );
     }
 }
 
 // Property: for all calls with a receiver whose level is wired, the logger receives the calling
-//   context, so a logger that serves `LogEventWithContext` reads that context's common fields.
+//   context as `self`, so it reads that context's common fields.
 // Relies on: `RequestIdFields` gives one value per key in `COMMON_LOG_KEYS`, as
 //   `HasCommonLogFields` requires; the logger writes the common fields before the call's own.
-// Reaches: `App` wires WARN's filter to `EnableLog` and its logger, for any detail, to `Record`,
-//   whose impl for `LogEventWithContext` needs the `HasCommonLogFields` that `App` wires to
+// Reaches: `App` wires WARN's filter to `EnableLog` and its logger with a context, for any detail,
+//   to `Record`, whose `LoggerWithContext` impl needs the `HasCommonLogFields` that `App` wires to
 //   `RequestIdFields`; two contexts with different IDs each record into their own field, so each
 //   record shows that the value comes from the calling context.
 #[test]

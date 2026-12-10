@@ -6,7 +6,6 @@ pub use cgp_component::{DefaultNamespace, UseDelegate};
 pub use cgp_error::{CanRaiseError, CanWrapError, HasErrorType};
 pub use cgp_log::{
     AnyLogLevel, CanFilterLog, CanLog, CanLogWithContext, HasCommonLogFields, LogEvent,
-    LogEventWithContext,
 };
 pub use cgp_macro::{
     BuildField, CgpData, CgpRecord, CgpVariant, Enum, ExtractField, FromVariant, HasField,

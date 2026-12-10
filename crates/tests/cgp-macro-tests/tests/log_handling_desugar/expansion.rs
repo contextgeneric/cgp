@@ -31,7 +31,8 @@ fn contexts() -> Vec<(QualifiedSelf, TokenStream)> {
     ]
 }
 
-/// The `log` call's level argument, detail type, and detail, by the module's table.
+/// The logger call, `log_with_context` on the borrowed context with a receiver or `log` without
+/// one, by the module's table.
 fn call(
     ctx: &TokenStream,
     level_type: &TokenStream,
@@ -49,12 +50,10 @@ fn call(
     };
     if has_receiver {
         quote! {
-            <#ctx as ::cgp::macro_prelude::CanLog<#level_type, ::cgp::macro_prelude::LogEventWithContext<'_, #ctx>>>::log(
+            <#ctx as ::cgp::macro_prelude::CanLogWithContext<#level_type, ::cgp::macro_prelude::LogEvent<'_>>>::log_with_context(
+                ::core::borrow::Borrow::<#ctx>::borrow(&self),
                 #level_value,
-                ::cgp::macro_prelude::LogEventWithContext {
-                    context: ::core::borrow::Borrow::<#ctx>::borrow(&self),
-                    event: #event,
-                }
+                #event,
             );
         }
     } else {
@@ -69,7 +68,7 @@ fn call(
 
 // Property: for all five static-level macros, both receivers, and both context types, a call with
 // one field of each kind becomes the table's block: the site and keys first, the filter check, and
-// inside it the field bindings and the `log` call with the detail the receiver picks; the call adds
+// inside it the field bindings and the logger call the receiver picks; the call adds
 // the filter bound and then the logger bound.
 #[test]
 fn static_level_macros_expand_as_the_table_gives() {

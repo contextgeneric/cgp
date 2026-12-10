@@ -1,20 +1,21 @@
 //! The `#[handle_log]` visitor, which rewrites the magic macros of a function body into calls of
-//! `CanFilterLog` and `CanLog`.
+//! `CanFilterLog` and of `CanLogWithContext` or `CanLog`.
 //!
 //! Each magic macro becomes a block that declares the call's `static LogSite` and the constant of
 //! its field keys, asks `log_enabled`, and only then evaluates the fields and the message and calls
-//! `log`, so a rejected call runs none of them. `L` is the level type the macro names, and `DETAIL`
-//! is `LogEventWithContext { context: CTX, event: EVENT }` in a function with a receiver, where `CTX`
-//! is `Borrow::<Self>::borrow(&self)`, and `EVENT` alone in one without, where `EVENT` is
-//! `LogEvent { site, message: format_args!(…), fields: LogFields::new(KEYS, VALUES) }`:
+//! the logger, so a rejected call runs none of them. `L` is the level type the macro names, and
+//! `EVENT` is `LogEvent { site, message: format_args!(…), fields: LogFields::new(KEYS, VALUES) }`.
+//! A function with a receiver calls `log_with_context(CTX, LEVEL, EVENT)` of `CanLogWithContext`,
+//! where `CTX` is `Borrow::<Self>::borrow(&self)`, and one without calls `log(LEVEL, EVENT)` of
+//! `CanLog`:
 //!
 //! | Written | Level type `L` | Level value |
 //! | --- | --- | --- |
 //! | `log_trace!(…)` to `log_error!(…)` | `LevelTrace` to `LevelError` | the unit struct |
 //! | `log_any_level!(level, …)` | `AnyLogLevel` | `level`, bound once as an `AnyLogLevel` |
 //!
-//! Each call adds the bounds `CanFilterLog<L>` and `for<'__log> CanLog<L, D>` on `Self`, where `D` is
-//! `LogEventWithContext<'__log, Self>` with a receiver and `LogEvent<'__log>` without one. A field
+//! Each call adds the bounds `CanFilterLog<L>` and `for<'__log> CanLogWithContext<L, LogEvent<'__log>>`
+//! on `Self` with a receiver, or `for<'__log> CanLog<L, LogEvent<'__log>>` without one. A field
 //! `key = expr` binds `&(expr)`, and `%` and `?` record it through `LogDisplay` and `LogDebug`.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
@@ -29,8 +30,8 @@ use syn::{
 };
 
 use crate::exports::{
-    AnyLogLevel, CanFilterLog, CanLog, LevelDebug, LevelError, LevelInfo, LevelTrace, LevelWarn,
-    LogDebug, LogDisplay, LogEvent, LogEventWithContext, LogFields, LogSite, LogValue,
+    AnyLogLevel, CanFilterLog, CanLog, CanLogWithContext, LevelDebug, LevelError, LevelInfo,
+    LevelTrace, LevelWarn, LogDebug, LogDisplay, LogEvent, LogFields, LogSite, LogValue,
 };
 use crate::functions::override_synthesized_span_deep;
 use crate::parse_internal;
@@ -44,7 +45,7 @@ const UNPARSABLE_MACRO_BODY: &str = "`#[handle_log]` cannot rewrite a magic macr
 /// Rewrites the magic macros in `body` and returns the `Self` bounds they need.
 ///
 /// `qualified_self` is the type the expansion names as the context, and `receiver` is the
-/// function's receiver, whose presence decides between `LogEventWithContext` and `LogEvent`. A
+/// function's receiver, whose presence decides between `CanLogWithContext` and `CanLog`. A
 /// nested item keeps its own magic macros, since it has its own `Self`.
 ///
 /// Postcondition: every magic macro outside a nested item, including one inside another magic
@@ -79,7 +80,7 @@ pub fn desugar_log_handlers(
 pub struct LogHandlingVisitor {
     /// The type the expansion names as the context.
     pub qualified_self: QualifiedSelf,
-    /// Whether the function has a receiver, so the detail carries the context.
+    /// Whether the function has a receiver, so the call logs through `CanLogWithContext`.
     pub has_receiver: bool,
     /// The bounds the rewritten calls need, in order, without duplicates.
     pub bounds: Vec<TypeParamBound>,
@@ -235,18 +236,18 @@ impl LogHandlingVisitor {
                 fields: #LogFields::new(__CGP_LOG_KEYS, &[#(#recorded_values),*]),
             }
         };
-        let (detail_type, detail): (Type, Expr) = if self.has_receiver {
-            (
-                parse_internal!(#LogEventWithContext<'_, #self_type>),
-                parse_internal! {
-                    #LogEventWithContext {
-                        context: ::core::borrow::Borrow::<#self_type>::borrow(&self),
-                        event: #event,
-                    }
-                },
-            )
+        let log_call: Stmt = if self.has_receiver {
+            parse_internal! {
+                <#self_type as #CanLogWithContext<#level_type, #LogEvent<'_>>>::log_with_context(
+                    ::core::borrow::Borrow::<#self_type>::borrow(&self),
+                    #level_value,
+                    #event,
+                );
+            }
         } else {
-            (parse_internal!(#LogEvent<'_>), event)
+            parse_internal! {
+                <#self_type as #CanLog<#level_type, #LogEvent<'_>>>::log(#level_value, #event);
+            }
         };
 
         let expr: Expr = parse_internal! {
@@ -265,7 +266,7 @@ impl LogHandlingVisitor {
                     __CGP_LOG_KEYS,
                 ) {
                     #(let #value_idents = &(#value_exprs);)*
-                    <#self_type as #CanLog<#level_type, #detail_type>>::log(#level_value, #detail);
+                    #log_call
                 }
             }
         };
@@ -273,12 +274,13 @@ impl LogHandlingVisitor {
         override_synthesized_span_deep(bang_span, &expr)
     }
 
-    /// `for<'__log> CanLog<L, D>`, with `D` picked by the receiver.
+    /// `for<'__log> CanLogWithContext<L, LogEvent<'__log>>` with a receiver, or
+    /// `for<'__log> CanLog<L, LogEvent<'__log>>` without one.
     fn logger_bound(&self, level_type: &Type) -> syn::Result<TypeParamBound> {
         if self.has_receiver {
-            Ok(
-                parse_internal!(for<'__log> #CanLog<#level_type, #LogEventWithContext<'__log, Self>>),
-            )
+            Ok(parse_internal!(
+                for<'__log> #CanLogWithContext<#level_type, #LogEvent<'__log>>
+            ))
         } else {
             Ok(parse_internal!(for<'__log> #CanLog<#level_type, #LogEvent<'__log>>))
         }

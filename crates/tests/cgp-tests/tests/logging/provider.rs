@@ -1,5 +1,5 @@
 //! A `#[handle_log]` provider logs from a method with a receiver and from one without, each through
-//! the detail its receiver picks.
+//! the logger its receiver picks.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use cgp::core::log::{
     CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LoggerComponent,
-    NoCommonLogFields,
+    LoggerWithContextComponent, NoCommonLogFields,
 };
 use cgp::prelude::*;
 
@@ -39,17 +39,18 @@ pub struct App {
 
 delegate_components! {
     App {
-        LoggerComponent: Record,
+        [LoggerComponent, LoggerWithContextComponent]: Record,
         LogFilterComponent: EnableLog,
         CommonLogFieldsGetterComponent: NoCommonLogFields,
         ServerComponent: ServeAndLog,
     }
 }
 
-// Property: a provider's method with a receiver passes `LogEventWithContext`, and one without
-//   passes `LogEvent`, as in a `#[cgp_fn]` function.
-// Reaches: `Record` records a `LogEventWithContext` into the calling context and a `LogEvent` into
-//   the thread-local, so where each record is stored shows the detail its call passed.
+// Property: a provider's method with a receiver logs through `CanLogWithContext`, and one without
+//   through `CanLog`, as in a `#[cgp_fn]` function.
+// Reaches: `Record` records a call through `log_with_context` into the calling context and one
+//   through `log` into the thread-local, so where each record is stored shows the logger its call
+//   reached.
 #[test]
 fn provider_methods_log_with_and_without_a_receiver() {
     let app = App::default();

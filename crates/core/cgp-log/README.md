@@ -2,22 +2,24 @@
 
 [Context-Generic Programming (CGP)](https://contextgeneric.dev/) lets each context choose how a
 trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log`
-provides the pieces behind it: the log levels as types, the detail a log call passes, and the
+provides the pieces behind it: the log levels as types, the event a log call passes, and the
 components that filter and record it. Generic code logs without naming a logging library, and each
-context wires the backend that records its calls. A context can also drop a level at compile time,
+context wires the backend that records its calls. Each component has a path under `@cgp.core.log`,
+so a context that joins `DefaultNamespace` wires its loggers, its filter, and its own fields by
+role. A context can also drop a level at compile time by wiring that level's filter to `IgnoreLog`,
 as this one does for DEBUG:
 
 ```rust,ignore
-use cgp::core::log::{IgnoreLog, LevelDebug, LogFilterComponent, LoggerComponent};
+use cgp::core::log::{IgnoreLog, LevelDebug, LogFilterComponent};
 use cgp::prelude::*;
 
 pub struct App;
 
 delegate_components! {
     App {
-        open { LoggerComponent, LogFilterComponent };
+        namespace DefaultNamespace;
 
-        @[LogFilterComponent, LoggerComponent].LevelDebug: IgnoreLog,
+        @cgp.core.log.filter.LogFilterComponent.LevelDebug: IgnoreLog,
     }
 }
 ```

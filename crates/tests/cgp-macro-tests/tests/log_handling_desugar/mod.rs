@@ -50,10 +50,11 @@ pub fn filter_bound(level: TokenStream) -> String {
     bound_text(quote!(::cgp::macro_prelude::CanFilterLog<#level>))
 }
 
-/// `for<'__log> CanLog<level, D>`, with `D` picked by the receiver.
+/// `for<'__log> CanLogWithContext<level, LogEvent<'__log>>` with a receiver, or
+/// `for<'__log> CanLog<level, LogEvent<'__log>>` without one.
 pub fn logger_bound(level: TokenStream, has_receiver: bool) -> String {
     bound_text(if has_receiver {
-        quote!(for<'__log> ::cgp::macro_prelude::CanLog<#level, ::cgp::macro_prelude::LogEventWithContext<'__log, Self>>)
+        quote!(for<'__log> ::cgp::macro_prelude::CanLogWithContext<#level, ::cgp::macro_prelude::LogEvent<'__log>>)
     } else {
         quote!(for<'__log> ::cgp::macro_prelude::CanLog<#level, ::cgp::macro_prelude::LogEvent<'__log>>)
     })
