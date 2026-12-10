@@ -6,8 +6,8 @@ use crate::{LogSite, LogValue};
 /// The component that records a log call's detail at a level, dispatching on the level type and
 /// the detail type to the provider the context wires.
 ///
-/// `log` lacks a receiver, so it serves a log call in a function without one; a call with a
-/// receiver logs through [`CanLogWithContext`]. Its path in `DefaultNamespace` is
+/// `log` lacks a receiver, so it serves a log call in a function without one. A call with a
+/// receiver logs through [`CanLogWithContext`] instead. Its path in `DefaultNamespace` is
 /// `@cgp.core.log.logger`.
 ///
 /// Property (assumed from the libraries' own entry points): for all calls made after
