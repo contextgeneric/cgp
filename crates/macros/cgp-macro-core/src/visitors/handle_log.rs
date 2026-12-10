@@ -14,7 +14,7 @@
 //! | `log_trace!(…)` to `log_error!(…)` | `LevelTrace` to `LevelError` | the unit struct |
 //! | `log_any_level!(level, …)` | `AnyLogLevel` | `level`, bound once as an `AnyLogLevel` |
 //!
-//! Each call adds the bounds `CanFilterLog<L>` and, on `Self`, either
+//! Each call adds two bounds on `Self`: `CanFilterLog<L>`, and either
 //! `for<'__log> CanLogWithContext<L, LogEvent<'__log>>` with a receiver or
 //! `for<'__log> CanLog<L, LogEvent<'__log>>` without one. A field `key = expr` binds `&(expr)`, and
 //! `%` and `?` record it through `LogDisplay` and `LogDebug`.
