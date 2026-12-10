@@ -1,7 +1,7 @@
 //! A context that joins `DefaultNamespace` wires its logging by path, in three forms: each role by
 //! its own path, the logger forwarded whole beside a filter wired per level, and one aggregate
-//! provider for all of `@cgp.core.log`. Each form records calls with and without a receiver, and the
-//! per-level form drops a level whose filter is wired to `IgnoreLog`.
+//! provider for all of `@cgp.core.log`. Each form records calls with and without a receiver, and
+//! the per-level form drops a level whose filter is wired to `IgnoreLog`.
 //!
 //! See cgp-knowledge-base/cgp/reference/components/can_log.md.
 

@@ -1,6 +1,6 @@
 //! The recording logger the logging tests wire: it writes each call's level, site, message, and
-//! fields, each field as its key, its `LogPrimitive` variant, and its text, so a test sees whether a
-//! value stayed typed. A call with a receiver records into the calling context's
+//! fields, each field as its key, its `LogPrimitive` variant, and its text, so a test sees whether
+//! a value stayed typed. A call with a receiver records into the calling context's
 //! `recorded_calls` field, which the logger reads through `HasRecordedCalls` on the `self` that
 //! `log_with_context` receives; a call without a receiver logs through `log`, which lacks a
 //! context, so it records into a thread-local.
