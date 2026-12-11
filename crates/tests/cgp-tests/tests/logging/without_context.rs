@@ -13,6 +13,7 @@ use super::recording::{Record, take_recorded_without_context};
 #[cgp_fn]
 #[handle_log]
 fn serve(&self, port: u16) -> u32 {
+    // The log call sits on the line after this one.
     let line = line!() + 1;
     log_info!(port = port; "serving");
     line
@@ -36,7 +37,7 @@ delegate_components! {
 //   here is `LogWithoutContext`; the filter admits every call, and a record in the thread-local can
 //   come only through `log`.
 #[test]
-fn a_call_with_a_receiver_reaches_the_contexts_logger_without_it() {
+fn log_without_context_passes_a_call_with_a_receiver_to_can_log_unchanged() {
     let line = App.serve(8080);
 
     let recorded = take_recorded_without_context();
