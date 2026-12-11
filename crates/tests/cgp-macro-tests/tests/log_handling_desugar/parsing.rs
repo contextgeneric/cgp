@@ -184,8 +184,8 @@ fn raw_keys_lose_their_prefix() {
     );
 }
 
-// Property: for all calls, the parser accepts the fields exactly when no two share a key, compared
-//   without a raw identifier's `r#`, and rejects the second use of a repeated key.
+// Property: for all calls with fields, the parser accepts them exactly when no two share a key,
+//   compared without a raw identifier's `r#`, and rejects the second use of a repeated key.
 // Concern: a key can repeat through two field forms, as `%name` and `name = …` do, or through a raw
 //   and a plain identifier, as `r#name` and `name` do, which compare equal once `r#` is stripped.
 // Handled: `check_distinct_keys` compares the parsed keys, which `LogField`'s parser has already

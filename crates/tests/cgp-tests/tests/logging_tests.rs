@@ -3,7 +3,9 @@
 //!
 //! - `magic_macros`: `#[cgp_fn]` functions log through a context's wiring; a level whose filter is
 //!   wired to `IgnoreLog` skips its calls before they evaluate their fields; a recorded call carries
-//!   its site, message, and typed fields after the context's common fields.
+//!   its site, message, and typed fields after the context's common fields. It also covers
+//!   `log_any_level!`, a function without a receiver, `.await` and `?` in a field, and a field that
+//!   mutates a `&mut self` context.
 //! - `provider_methods`: a `#[cgp_impl]` provider's methods log with and without a receiver.
 //! - `call_site_shared_by_contexts`: one call site run on two contexts passes each call its own
 //!   context through `CanLogWithContext`.
