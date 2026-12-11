@@ -25,8 +25,8 @@ refuses during expansion, and for pinning the invalid tokens a macro currently
 emits.
 
 **`cgp-no-std-tests`** builds the `cgp` crate for a target without `std`, so a `std` or `alloc` leak
-in the dependency tree fails the build. It is `#![no_std]`, uses the macros, and gates an alloc-using
-provider behind its `alloc` feature.
+in the dependency tree fails the build. It is `#![no_std]`, uses the macros and the logging
+components, and gates the items that need an allocator behind its `alloc` feature.
 
 A fourth category lives in another repository: the cases where a macro *accepts*
 input whose *expansion* then fails to compile are UI fixtures in
@@ -49,7 +49,8 @@ implicit arguments, higher-order providers, generic components, abstract types,
 getters, field access, extensible records, extensible variants, the shape macros,
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
-(`error_handling`), and the standalone error backends (`error_backends`). The crate's build script
+(`error_handling`), the standalone error backends (`error_backends`), and the logging components
+with `#[handle_log]` (`logging`). The crate's build script
 turns the example in each error backend's README into a test module, which the `readme_*.rs` files
 in `error_backends` include, so those examples are tested without being copied.
 
@@ -62,7 +63,8 @@ the same shape, with `ident_with_type_params` and `shape_macro_parsing` for pars
 `companion_attrs` for the attributes the data derives copy onto their companion types,
 `span_helpers` for the helpers that re-span generated tokens, `error_handling_desugar` for how
 `#[handle_error]` rewrites each magic method, collects the bounds, adds the error import, and picks
-a provider's context type, and the failure-case targets
+a provider's context type, `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
+bounds, and composes with `#[handle_error]`, and the failure-case targets
 `parser_rejections` and `invalid_expansion`.
 
 ## Running the tests
@@ -86,7 +88,7 @@ cargo check -p cgp-no-std-tests --features alloc --target x86_64-unknown-none
 ```
 
 The first proves that `cgp` with default features needs neither `std` nor `alloc`; the second turns on
-the `alloc` feature and compiles the provider that needs an allocator. A `std` use planted in the
+the `alloc` feature and compiles the items that need an allocator. A `std` use planted in the
 crate fails the first command with "cannot find module or crate `std`".
 
 Many tests assert the exact code a macro generates, through the `snapshot_*!`

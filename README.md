@@ -37,8 +37,8 @@ CGP requires **Rust 1.89+** and runs on the **stable** toolchain, and needs neit
 ### `no_std`
 
 The `cgp` crate builds for a target without `std`, and its default features need neither `std` nor
-`alloc`. Turn on the `alloc` feature for the providers that need an allocator, such as
-`DebugError` and `DisplayError`:
+`alloc`. Turn on the `alloc` feature for the parts that need an allocator, such as the
+`DebugError` and `DisplayError` providers and `String` values in log fields:
 
 ```toml
 [dependencies]

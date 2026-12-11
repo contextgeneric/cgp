@@ -3,8 +3,8 @@ use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
 use crate::types::attributes::{
-    HandleErrorAttribute, UseProviderAttribute, UseProviderAttributes, UseTypeAttribute,
-    UseTypeAttributes,
+    HandleErrorAttribute, HandleLogAttribute, UseProviderAttribute, UseProviderAttributes,
+    UseTypeAttribute, UseTypeAttributes,
 };
 
 /// The modifier attributes a `#[cgp_fn]` function carries.
@@ -24,6 +24,8 @@ pub struct FunctionAttributes {
     pub impl_generics: Vec<GenericParam>,
     /// The `#[handle_error]` attribute, when given.
     pub handle_error: Option<HandleErrorAttribute>,
+    /// The `#[handle_log]` attribute, when given.
+    pub handle_log: Option<HandleLogAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -74,6 +76,8 @@ impl FunctionAttributes {
                         &mut parsed_attributes.handle_error,
                         &attribute,
                     )?;
+                } else if ident == "handle_log" {
+                    HandleLogAttribute::parse_into(&mut parsed_attributes.handle_log, &attribute)?;
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }

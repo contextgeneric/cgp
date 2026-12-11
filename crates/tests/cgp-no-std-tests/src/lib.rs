@@ -1,8 +1,8 @@
 //! Builds the `cgp` crate for a target without `std`.
 //!
-//! The crate is `#![no_std]` and uses the macros, so a build for a target that has no `std` fails if
-//! any crate in the tree needs it. The `alloc` feature turns on the providers that need an
-//! allocator, so the same crate checks both paths:
+//! The crate is `#![no_std]` and uses the macros and the logging components, so a build for a
+//! target that has no `std` fails if any crate in the tree needs it. The `alloc` feature turns on
+//! the items that need an allocator, so the same crate checks both paths:
 //!
 //! ```sh
 //! cargo check -p cgp-no-std-tests --target x86_64-unknown-none
@@ -79,6 +79,54 @@ pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
     } else {
         Err(raise_error!("count {count} is above 3"))
     }
+}
+
+/// A logger that discards its calls, so the build exercises the logging components and their
+/// details without an allocator.
+pub struct DiscardEvent;
+
+#[cgp_impl(DiscardEvent)]
+impl<'a, Level> cgp::core::log::Logger<Level, LogEvent<'a>> {
+    fn log(_level: Level, _event: LogEvent<'a>) {}
+}
+
+/// A context that wires the logging components for every level.
+pub struct LogApp;
+
+delegate_components! {
+    LogApp {
+        cgp::core::log::LoggerComponent: DiscardEvent,
+        cgp::core::log::LoggerWithContextComponent: cgp::core::log::IgnoreLog,
+        cgp::core::log_extra::LogFilterComponent: cgp::core::log_extra::EnableLog,
+    }
+}
+
+/// A `#[handle_log]` function without a receiver, so the build exercises the magic macros'
+/// expansion, with a static site and borrowed fields.
+#[cgp_fn]
+#[handle_log]
+pub fn log_count(count: u32) {
+    log_info!(count = count, name = "no_std"; "counted");
+}
+
+/// A `#[handle_log]` function with a receiver, so the build exercises the call through
+/// `CanLogWithContext`.
+#[cgp_fn]
+#[handle_log]
+pub fn log_state(&self, count: u32) {
+    log_warn!(count = count; "state");
+}
+
+/// Calls of `log_count` and `log_state` on a context, so the build instantiates both expansions.
+pub fn log_from_app(count: u32) {
+    LogApp::log_count(count);
+    LogApp.log_state(count);
+}
+
+/// A `String` as a log field value, which needs an allocator.
+#[cfg(feature = "alloc")]
+pub fn string_log_value(value: &alloc::string::String) -> &dyn cgp::core::log_extra::LogValue {
+    value
 }
 
 /// A type-level string, so the build exercises the type-level primitives.

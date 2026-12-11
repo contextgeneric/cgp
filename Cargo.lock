@@ -76,6 +76,8 @@ dependencies = [
  "cgp-component",
  "cgp-error",
  "cgp-field",
+ "cgp-log",
+ "cgp-log-extra",
  "cgp-macro",
  "cgp-type",
 ]
@@ -164,6 +166,23 @@ name = "cgp-handler"
 version = "0.8.0"
 dependencies = [
  "cgp-core",
+]
+
+[[package]]
+name = "cgp-log"
+version = "0.8.0"
+dependencies = [
+ "cgp-base-extra",
+ "cgp-macro",
+]
+
+[[package]]
+name = "cgp-log-extra"
+version = "0.8.0"
+dependencies = [
+ "cgp-base-extra",
+ "cgp-log",
+ "cgp-macro",
 ]
 
 [[package]]
