@@ -9,10 +9,13 @@ use cgp::prelude::*;
 
 use super::recording::{Record, take_recorded_without_context};
 
+/// Logs one INFO call and returns the line it is written on.
 #[cgp_fn]
 #[handle_log]
-fn serve(&self, port: u16) {
+fn serve(&self, port: u16) -> u32 {
+    let line = line!() + 1;
     log_info!(port = port; "serving");
+    line
 }
 
 pub struct App;
@@ -27,19 +30,24 @@ delegate_components! {
 
 // Property: for all calls with a receiver from a context wired to `LogWithoutContext`, the
 //   context's `CanLog` receives the call's level and event unchanged.
-// Relies on: `Record`'s `log`, which records the level, the message, the site, and each typed
-//   field into the thread-local.
+// Relies on: `Record`'s `log`, which records the level, the message, each part of the site, and
+//   each typed field into the thread-local.
 // Reaches: `serve` has a receiver, so its call goes to `CanLogWithContext`, whose only provider
 //   here is `LogWithoutContext`; the filter admits every call, and a record in the thread-local can
 //   come only through `log`.
 #[test]
 fn a_call_with_a_receiver_reaches_the_contexts_logger_without_it() {
-    App.serve(8080);
+    let line = App.serve(8080);
 
     let recorded = take_recorded_without_context();
     assert_eq!(recorded.len(), 1, "the one call reaches `CanLog`");
-    assert_eq!(recorded[0].level, "LevelInfo");
-    assert_eq!(recorded[0].message, "serving");
-    assert_eq!(recorded[0].fields, ["port=u64:8080"]);
-    assert_eq!(recorded[0].file, file!(), "the call's site stays its own");
+    let call = &recorded[0];
+    assert_eq!(call.level, "LevelInfo");
+    assert_eq!(call.message, "serving");
+    assert_eq!(call.fields, ["port=u64:8080"]);
+    assert_eq!(
+        (call.target, call.module_path, call.file, call.line),
+        (module_path!(), module_path!(), file!(), line),
+        "the call's site stays its own, with the module path as its target"
+    );
 }
