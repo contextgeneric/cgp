@@ -9,7 +9,7 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's logging components: the log levels, and the components that record a log call with or without the calling context."
+description  = "CGP's logging components: the log levels and the components that record a log call with or without the calling context."
 
 [dependencies]
 cgp                 = { version = "0.8.0", path = "../../main/cgp-base-extra", package = "cgp-base-extra" }

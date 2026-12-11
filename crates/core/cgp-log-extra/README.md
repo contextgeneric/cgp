@@ -2,7 +2,7 @@
 
 [Context-Generic Programming (CGP)](https://contextgeneric.dev/) lets each context choose how a
 trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log-extra`
-holds the pieces behind CGP's logging magic macros: the event a log call passes, with its site,
+holds what CGP's logging magic macros build on: the event a log call passes, with its site,
 fields, and values, the `CanFilterLog` component that decides whether a call is wanted before it
 evaluates its fields, and `HasCommonLogFields`, for the fields a context adds to every call. The log
 levels and the logger components themselves are in [`cgp-log`](https://crates.io/crates/cgp-log).
