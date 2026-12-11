@@ -44,7 +44,7 @@ fn log_without_context_passes_a_call_with_a_receiver_to_can_log_unchanged() {
 }
 
 /// A context in `DefaultNamespace` that wires `LogWithoutContext` and `Record` by each logger key's
-/// path, since a whole-path logger beside them would overlap the path (`E0119`).
+/// path. A whole-path logger beside them would overlap those paths (`E0119`).
 pub struct NamespacedApp;
 
 delegate_components! {
@@ -62,8 +62,9 @@ delegate_components! {
 // Relies on: the property above for `LogWithoutContext` wired by bare keys; both loggers are
 //   registered under `@cgp.core.log.logger`.
 // Reaches: `serve` has a receiver, so its call goes to the path of `LoggerWithContextComponent`,
-//   which only `LogWithoutContext` serves, and `LogWithoutContext`'s `CanLog` bound resolves
-//   through the path of `LoggerComponent`; a record in the thread-local can come only through `log`.
+//   which only `LogWithoutContext` serves. `LogWithoutContext`'s `CanLog` bound then resolves
+//   through the path of `LoggerComponent`, and a record in the thread-local can come only through
+//   `log`.
 #[test]
 fn log_without_context_wired_by_key_paths_passes_a_call_to_can_log_unchanged() {
     let line = NamespacedApp.serve(8080);
