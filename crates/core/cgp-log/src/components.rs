@@ -8,10 +8,10 @@ use cgp_macro::cgp_component;
 /// receiver logs through [`CanLogWithContext`] instead. Its path in `DefaultNamespace` is
 /// `@cgp.core.log.logger`.
 ///
-/// Property (assumed from the libraries' own entry points): for all calls made after
-/// `log_enabled`, of the filter in `cgp-log-extra`, returned `true` at the same level and site,
-/// `log` records only what the backend's own filters admit; a backend configured to recheck keeps
-/// this without the `log_enabled` call.
+/// Property (assumed from the libraries' own entry points): for all calls made after the filter's
+/// `log_enabled` (in `cgp-log-extra`) returned `true` at the same level and site, `log` records
+/// only what the backend's own filters admit; a backend configured to recheck keeps this without
+/// the `log_enabled` call.
 #[cgp_component(Logger)]
 #[prefix(@cgp.core.log.logger in DefaultNamespace)]
 pub trait CanLog<Level, Detail> {

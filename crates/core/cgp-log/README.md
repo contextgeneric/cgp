@@ -4,8 +4,8 @@
 trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log` holds
 the core of that logging: the log levels as types, `CanLog` for a call made without a receiver,
 `CanLogWithContext` for a call that passes the context along, `IgnoreLog`, which discards every
-call, and `LogWithoutContext`, which serves a call that passes the context through the context's
-own `CanLog`. Both loggers accept any detail type, so generic code can log through them directly,
+call, and `LogWithoutContext`, which hands a call made with a receiver to the context's own
+`CanLog`. Both loggers accept any detail type, so generic code can log through them directly,
 without the `#[handle_log]` attribute:
 
 ```rust,ignore

@@ -3,13 +3,11 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/log_providers.md.
 
-use std::sync::Mutex;
-
 use cgp::core::log::{LogWithoutContext, LoggerComponent, LoggerWithContextComponent};
 use cgp::core::log_extra::{EnableLog, LogFilterComponent};
 use cgp::prelude::*;
 
-use super::recording::{Record, Recorded, take_recorded_without_context};
+use super::recording::{Record, take_recorded_without_context};
 
 #[cgp_fn]
 #[handle_log]
@@ -17,10 +15,7 @@ fn serve(&self, port: u16) {
     log_info!(port = port; "serving");
 }
 
-#[derive(Default, HasField)]
-pub struct App {
-    pub recorded_calls: Mutex<Vec<Recorded>>,
-}
+pub struct App;
 
 delegate_components! {
     App {
@@ -39,8 +34,7 @@ delegate_components! {
 //   come only through `log`.
 #[test]
 fn a_call_with_a_receiver_reaches_the_contexts_logger_without_it() {
-    let app = App::default();
-    app.serve(8080);
+    App.serve(8080);
 
     let recorded = take_recorded_without_context();
     assert_eq!(recorded.len(), 1, "the one call reaches `CanLog`");
