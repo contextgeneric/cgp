@@ -1,6 +1,7 @@
-//! A call with a receiver logs through `log_with_context` on the calling context, so the logger
-//! reads that context's common fields beside the call's own and records into that context. The test
-//! writes the call by hand, under the bounds a log call in a method takes.
+//! Calls from one `#[handle_log]` call site on two contexts each reach the logger with their own
+//! context, so each record carries that context's common fields and lands in that context. Every
+//! context the function runs on shares the call site's `static LogSite`, so nothing that belongs to
+//! one context may stay with the site.
 //!
 //! See cgp-knowledge-base/cgp/reference/components/can_log.md and
 //! cgp-knowledge-base/cgp/reference/components/has_common_log_fields.md.
@@ -9,8 +10,7 @@ use std::sync::Mutex;
 
 use cgp::core::log::{LevelWarn, LoggerWithContextComponent};
 use cgp::core::log_extra::{
-    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LogFields,
-    LogFilterComponent, LogSite, LogValue,
+    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LogValue,
 };
 use cgp::prelude::*;
 
@@ -45,36 +45,23 @@ delegate_components! {
     }
 }
 
-/// A call with a receiver, under the bounds a log call in a method of `Context` writes.
-fn log_slow<Context>(context: &Context, port: u16)
-where
-    Context: CanFilterLog<LevelWarn> + for<'a> CanLogWithContext<LevelWarn, LogEvent<'a>>,
-{
-    static SITE: LogSite = LogSite::new("logging::details", module_path!(), file!(), line!());
-    const KEYS: [&str; 1] = ["port"];
-
-    if Context::log_enabled(&LevelWarn, &SITE, &KEYS) {
-        context.log_with_context(
-            LevelWarn,
-            LogEvent {
-                site: &SITE,
-                message: format_args!("slow"),
-                fields: LogFields::new(&KEYS, &[&port]),
-            },
-        );
-    }
+/// Logs one WARN call with a receiver.
+#[cgp_fn]
+#[handle_log]
+fn log_slow(&self, port: u16) {
+    log_warn!(port = port; "slow");
 }
 
-// Property: for all calls with a receiver whose level is wired, the logger receives the calling
-//   context as `self`, so it reads that context's common fields.
+// Property: for all calls with a receiver from one call site, the logger receives the calling
+//   context as `self`, so it reads that context's common fields and records into that context.
 // Relies on: `RequestIdFields` gives one value per key in `COMMON_LOG_KEYS`, as
-//   `HasCommonLogFields` requires; the logger writes the common fields before the call's own.
-// Reaches: `App` wires WARN's filter to `EnableLog` and its logger with a context, for any detail,
-//   to `Record`, whose `LoggerWithContext` impl needs the `HasCommonLogFields` that `App` wires to
-//   `RequestIdFields`; two contexts with different IDs each record into their own field, so each
-//   record shows that the value comes from the calling context.
+//   `HasCommonLogFields` requires; `Record` writes the common fields before the call's own.
+// Reaches: `App` wires WARN's filter to `EnableLog` and its logger with a context to `Record`,
+//   whose `LoggerWithContext` impl needs the `HasCommonLogFields` that `App` wires to
+//   `RequestIdFields`. `log_slow` runs on two contexts with different IDs through its one call site,
+//   so each record shows its ID only if each call passed its own context.
 #[test]
-fn call_with_receiver_passes_the_calling_context_and_its_common_fields() {
+fn calls_from_one_site_carry_each_calling_contexts_common_fields() {
     let first = App {
         request_id: 7,
         recorded_calls: Mutex::default(),
@@ -84,8 +71,8 @@ fn call_with_receiver_passes_the_calling_context_and_its_common_fields() {
         recorded_calls: Mutex::default(),
     };
 
-    log_slow(&first, 8080);
-    log_slow(&second, 8081);
+    first.log_slow(8080);
+    second.log_slow(8081);
 
     let calls = |app: &App| -> Vec<(String, String, Vec<String>)> {
         take_recorded(&app.recorded_calls)
