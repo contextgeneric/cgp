@@ -3,9 +3,10 @@
 [Context-Generic Programming (CGP)](https://contextgeneric.dev/) lets each context choose how a
 trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log` holds
 the core of that logging: the log levels as types, `CanLog` for a call made without a receiver,
-`CanLogWithContext` for a call that passes the context along, and `IgnoreLog`, which discards every
-call. Both loggers accept any detail type, so generic code can log through them directly, without
-the `#[handle_log]` attribute:
+`CanLogWithContext` for a call that passes the context along, `IgnoreLog`, which discards every
+call, and `LogWithoutContext`, which serves a call that passes the context through the context's
+own `CanLog`. Both loggers accept any detail type, so generic code can log through them directly,
+without the `#[handle_log]` attribute:
 
 ```rust,ignore
 use cgp::core::log::{IgnoreLog, LevelInfo, LoggerComponent};
