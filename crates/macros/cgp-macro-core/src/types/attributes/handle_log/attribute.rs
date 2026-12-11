@@ -1,5 +1,5 @@
 use syn::spanned::Spanned;
-use syn::{Attribute, Block, ImplItem, Meta, Receiver, TypeParamBound};
+use syn::{Attribute, ImplItem, Meta, TypeParamBound};
 
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
@@ -31,17 +31,6 @@ impl HandleLogAttribute {
         }
     }
 
-    /// Desugars one body and returns the `Self` bounds it needs, as `desugar_log_handlers` gives
-    /// them.
-    pub fn desugar_body(
-        &self,
-        qualified_self: &QualifiedSelf,
-        receiver: Option<&Receiver>,
-        body: &mut Block,
-    ) -> syn::Result<Vec<TypeParamBound>> {
-        desugar_log_handlers(qualified_self, receiver, body)
-    }
-
     /// Desugars every method of a `#[cgp_impl]` block and returns the `Self` bounds they need.
     ///
     /// Postcondition: the result is the bounds `desugar_body` returns for each method, in the
@@ -58,7 +47,7 @@ impl HandleLogAttribute {
         for item in items.iter_mut() {
             if let ImplItem::Fn(method) = item {
                 let receiver = method.sig.receiver().cloned();
-                match self.desugar_body(qualified_self, receiver.as_ref(), &mut method.block) {
+                match desugar_log_handlers(qualified_self, receiver.as_ref(), &mut method.block) {
                     Ok(method_bounds) => {
                         for bound in method_bounds {
                             if !bounds.contains(&bound) {

@@ -3,7 +3,7 @@ use syn::{Ident, ItemFn, Visibility};
 use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
 use crate::types::attributes::{FunctionAttributes, add_error_import};
 use crate::types::cgp_fn::PreprocessedItemCgpFn;
-use crate::visitors::QualifiedSelf;
+use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
 /// The parsed `#[cgp_fn]` input.
 pub struct ItemCgpFn {
@@ -36,9 +36,9 @@ impl ItemCgpFn {
         // `#[handle_log]` is lowered first, so `#[handle_error]` then rewrites the magic methods in
         // the log calls' fields and messages, whichever order the attributes are written in.
         let log_bounds = match &attributes.handle_log {
-            Some(handle_log) => {
+            Some(_handle_log) => {
                 let receiver = item_fn.sig.receiver().cloned();
-                handle_log.desugar_body(
+                desugar_log_handlers(
                     &QualifiedSelf::SelfType,
                     receiver.as_ref(),
                     &mut item_fn.block,
