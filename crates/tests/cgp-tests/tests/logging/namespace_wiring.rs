@@ -7,9 +7,10 @@
 
 use std::sync::Mutex;
 
-use cgp::core::log::{
-    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelInfo,
-    LevelTrace, LevelWarn, LogFilterComponent, LogValue, NoCommonLogFields,
+use cgp::core::log::{IgnoreLog, LevelInfo, LevelTrace, LevelWarn};
+use cgp::core::log_extra::{
+    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LogValue,
+    NoCommonLogFields,
 };
 use cgp::prelude::*;
 

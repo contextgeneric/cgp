@@ -6,8 +6,8 @@ use core::num::{
     NonZeroU16, NonZeroU32, NonZeroU64, NonZeroU128, NonZeroUsize, Wrapping,
 };
 
-/// A value of a type `cgp-log` does not know, which a backend may recognise by downcasting it
-/// and otherwise records through `Display`.
+/// A value of a type `cgp-log-extra` does not know, which a backend may recognise by downcasting
+/// it and otherwise records through `Display`.
 pub trait LogAny: Any + Display {
     /// The value as `&dyn Any`, for a backend to downcast.
     fn as_any(&self) -> &dyn Any;
@@ -46,7 +46,7 @@ pub enum LogPrimitive<'a> {
     Debug(&'a dyn Debug),
     /// An error, whose `source` chain a backend can walk.
     Error(&'a (dyn Error + 'static)),
-    /// A value of a type `cgp-log` does not know.
+    /// A value of a type `cgp-log-extra` does not know.
     Any(&'a dyn LogAny),
     /// An absent value, such as a `LogOption` holding `None`, for which a backend records nothing.
     Absent,

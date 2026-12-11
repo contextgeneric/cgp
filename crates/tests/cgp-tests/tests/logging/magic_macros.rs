@@ -10,9 +10,10 @@ use core::cell::Cell;
 use std::sync::Mutex;
 
 use cgp::core::log::{
-    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
-    LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
-    LoggerWithContextComponent,
+    IgnoreLog, LevelDebug, LevelInfo, LevelWarn, LoggerComponent, LoggerWithContextComponent,
+};
+use cgp::core::log_extra::{
+    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LogValue,
 };
 use cgp::prelude::*;
 

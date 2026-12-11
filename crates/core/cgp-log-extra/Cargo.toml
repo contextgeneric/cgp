@@ -1,0 +1,26 @@
+[package]
+name         = "cgp-log-extra"
+version      = "0.8.0"
+edition      = { workspace = true }
+license      = { workspace = true }
+repository   = { workspace = true }
+authors      = { workspace = true }
+rust-version = { workspace = true }
+homepage     = { workspace = true }
+keywords     = { workspace = true }
+categories   = { workspace = true }
+description  = "The support items of CGP's logging magic macros: the log call's site, fields, values, and event, the component that filters a log call, and the fields a context adds to every call."
+
+[features]
+default = []
+# `LogValue` for `String` and `Box<T>` needs an allocator, so it is behind this feature.
+# A `no_std` build without one leaves it off.
+alloc = []
+
+[dependencies]
+cgp                 = { version = "0.8.0", path = "../../main/cgp-base-extra", package = "cgp-base-extra" }
+cgp-macro           = { workspace = true }
+cgp-log             = { workspace = true }
+
+[package.metadata.docs.rs]
+all-features = true

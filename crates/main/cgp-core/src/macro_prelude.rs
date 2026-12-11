@@ -16,8 +16,11 @@ pub use cgp_field::traits::{
 };
 pub use cgp_field::types::{Chars, Cons, Either, Field, Index, Life, MRef, Nil, Symbol, Void};
 pub use cgp_log::{
-    AnyLogLevel, CanFilterLog, CanLog, CanLogWithContext, LevelDebug, LevelError, LevelInfo,
-    LevelTrace, LevelWarn, LogDebug, LogDisplay, LogEvent, LogFields, LogSite, LogValue,
+    AnyLogLevel, CanLog, CanLogWithContext, LevelDebug, LevelError, LevelInfo, LevelTrace,
+    LevelWarn,
+};
+pub use cgp_log_extra::{
+    CanFilterLog, LogDebug, LogDisplay, LogEvent, LogFields, LogSite, LogValue,
 };
 pub use cgp_macro::{
     BuildField, CgpData, CgpRecord, CgpVariant, Enum, ExtractField, FromVariant, HasField,

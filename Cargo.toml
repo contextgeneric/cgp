@@ -15,6 +15,7 @@ members = [
     "crates/core/cgp-field",
     "crates/core/cgp-error",
     "crates/core/cgp-log",
+    "crates/core/cgp-log-extra",
 
     "crates/extra/cgp-field-extra",
     "crates/extra/cgp-error-extra",
@@ -66,6 +67,7 @@ cgp-type                    = { version = "0.8.0", path = "./crates/core/cgp-typ
 cgp-field                   = { version = "0.8.0", path = "./crates/core/cgp-field" }
 cgp-error                   = { version = "0.8.0", path = "./crates/core/cgp-error" }
 cgp-log                     = { version = "0.8.0", path = "./crates/core/cgp-log" }
+cgp-log-extra               = { version = "0.8.0", path = "./crates/core/cgp-log-extra" }
 
 cgp-field-extra             = { version = "0.8.0", path = "./crates/extra/cgp-field-extra" }
 cgp-error-extra             = { version = "0.8.0", path = "./crates/extra/cgp-error-extra" }

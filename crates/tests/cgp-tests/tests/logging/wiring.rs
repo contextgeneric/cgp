@@ -6,9 +6,10 @@
 //! See cgp-knowledge-base/cgp/reference/components/can_log.md.
 
 use cgp::core::log::{
-    CommonLogFieldsGetterComponent, IgnoreLog, LevelDebug, LevelError, LevelInfo, LevelTrace,
-    LevelWarn, LogFilterComponent, LoggerComponent, LoggerWithContextComponent, NoCommonLogFields,
+    IgnoreLog, LevelDebug, LevelError, LevelInfo, LevelTrace, LevelWarn, LoggerComponent,
+    LoggerWithContextComponent,
 };
+use cgp::core::log_extra::{CommonLogFieldsGetterComponent, LogFilterComponent, NoCommonLogFields};
 use cgp::prelude::*;
 
 pub struct EveryLevelApp;

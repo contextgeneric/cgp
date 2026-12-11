@@ -1,37 +1,41 @@
 # cgp-log
 
 [Context-Generic Programming (CGP)](https://contextgeneric.dev/) lets each context choose how a
-trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log`
-provides the pieces behind it: the log levels as types, the event a log call passes, and the
-components that filter and record it. Generic code logs without naming a logging library, and each
-context wires the backend that records its calls. Each component also has its own path under
-`@cgp.core.log`, so a context that joins CGP's `DefaultNamespace` can wire the loggers, the filter,
-and its own fields separately, each at its path. That also lets a context drop a level at compile
-time by wiring that level's filter to `IgnoreLog`, as this one does for DEBUG:
+trait is implemented, and its logging extends that choice to where a log call goes. `cgp-log` holds
+the core of that logging: the log levels as types, `CanLog` for a call made without a receiver,
+`CanLogWithContext` for a call that passes the context along, and `IgnoreLog`, which discards every
+call. Both loggers accept any detail type, so generic code can log through them directly, without
+the `#[handle_log]` attribute:
 
 ```rust,ignore
-use cgp::core::log::{IgnoreLog, LevelDebug, LogFilterComponent};
+use cgp::core::log::{IgnoreLog, LevelInfo, LoggerComponent};
 use cgp::prelude::*;
+
+pub fn report_start<Context>()
+where
+    Context: CanLog<LevelInfo, &'static str>,
+{
+    Context::log(LevelInfo, "started");
+}
 
 pub struct App;
 
 delegate_components! {
     App {
-        namespace DefaultNamespace;
-
-        @cgp.core.log.filter.LogFilterComponent.LevelDebug: IgnoreLog,
+        LoggerComponent: IgnoreLog,
     }
 }
 ```
 
-Functions and providers log through these components with the `#[handle_log]` attribute. Inside a
-`#[cgp_fn]` function or a `#[cgp_impl]` provider, it turns each call of `log_trace!` to
-`log_error!`, such as `log_info!`, into a check of the context's filter followed by a call of its
-logger, so a dropped level never evaluates the call's fields.
+Each context wires the logger that records its calls, and this `App` discards them. The magic
+macros of `#[handle_log]`, such as `log_info!`, build on the same traits: each call passes a
+`LogEvent` and asks the context's filter first. The event and the filter belong to
+[`cgp-log-extra`](https://crates.io/crates/cgp-log-extra), which holds the parts of CGP's logging
+that are more likely to change with production experience.
 
-Projects reach these components through the `cgp` crate, which re-exports them as
-`cgp::core::log`, so they depend on [`cgp`](https://crates.io/crates/cgp) alone, as the example
-does. The backends that record through `tracing`, `log`, and `slog` are separate crates in the
+Projects reach these items through the `cgp` crate, which re-exports them as `cgp::core::log`, so
+they depend on [`cgp`](https://crates.io/crates/cgp) alone, as the example does. The backends that
+record through `tracing`, `log`, and `slog` are separate crates in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 To learn CGP itself, the [CGP website](https://contextgeneric.dev/) starts from a first program, and

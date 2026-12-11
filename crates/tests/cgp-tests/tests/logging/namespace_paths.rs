@@ -6,9 +6,9 @@
 //! See cgp-knowledge-base/cgp/reference/components/can_log.md.
 
 use cgp::core::log::{
-    CommonLogFieldsGetterComponent, IgnoreLog, LevelInfo, LevelTrace, LogFilterComponent,
-    LoggerComponent, LoggerWithContextComponent, NoCommonLogFields,
+    IgnoreLog, LevelInfo, LevelTrace, LoggerComponent, LoggerWithContextComponent,
 };
+use cgp::core::log_extra::{CommonLogFieldsGetterComponent, LogFilterComponent, NoCommonLogFields};
 use cgp::prelude::*;
 
 pub struct PathsApp;

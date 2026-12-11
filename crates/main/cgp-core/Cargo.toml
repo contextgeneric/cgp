@@ -13,8 +13,8 @@ description  = "CGP's core layer through cgp::core: the base layer, the macros, 
 
 [features]
 default = []
-# Turns on `cgp-log`'s values that need an allocator.
-alloc = [ "cgp-log/alloc" ]
+# Turns on `cgp-log-extra`'s values that need an allocator.
+alloc = [ "cgp-log-extra/alloc" ]
 
 [dependencies]
 cgp-base            = { workspace = true }
@@ -24,6 +24,7 @@ cgp-macro           = { workspace = true }
 cgp-type            = { workspace = true }
 cgp-error           = { workspace = true }
 cgp-log             = { workspace = true }
+cgp-log-extra       = { workspace = true }
 cgp-field           = { workspace = true }
 
 [package.metadata.docs.rs]
