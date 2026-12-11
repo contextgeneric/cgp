@@ -1,12 +1,14 @@
 //! `#[handle_log]` functions and providers log through the context's wiring: a call whose filter is
 //! wired to `IgnoreLog` evaluates nothing, a recorded call carries its site, message, and typed
 //! fields after the context's common fields, `log_any_level!` reaches the logger wired for
-//! `AnyLogLevel`, a function without a receiver logs a `LogEvent` alone, and an `async` function
-//! awaits in its fields.
+//! `AnyLogLevel`, a function without a receiver logs a `LogEvent` alone, an `async` function
+//! awaits in its fields, a `?` in a field returns from the function, and a field of a `&mut self`
+//! method may mutate the context.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
 use core::cell::Cell;
+use core::num::ParseIntError;
 use std::sync::Mutex;
 
 use cgp::core::log::{
@@ -36,6 +38,7 @@ impl CommonLogFieldsGetter {
 pub struct App {
     pub request_id: u64,
     pub name: String,
+    pub next_id: u64,
     pub recorded_calls: Mutex<Vec<Recorded>>,
 }
 
@@ -90,6 +93,7 @@ fn app() -> App {
     App {
         request_id: 7,
         name: "Ada".to_owned(),
+        next_id: 0,
         recorded_calls: Mutex::default(),
     }
 }
@@ -237,4 +241,71 @@ fn async_fields_and_message_await_inside_the_body() {
         recorded[0].fields,
         ["request_id=u64:7", "first=u64:1", "second=u64:2"]
     );
+}
+
+#[cgp_fn]
+#[handle_log]
+fn parse_port(&self, text: &str) -> Result<(), ParseIntError> {
+    log_info!(port = text.parse::<u16>()?; "parsed");
+    Ok(())
+}
+
+// Property: in a call its filter admits, a `?` in a field returns the error from the enclosing
+//   function before the logger runs, and on success the call records the field's value.
+// Concern: an expansion that evaluated the fields inside a closure would make `?` return from the
+//   closure, or fail to compile.
+// Handled: the visitor binds the fields as statements of the function's own body, inside the
+//   filter's `if`.
+// Reaches: `App` wires INFO to `EnableLog` and `Record`, so the call reaches its field; `"80"`
+//   parses and `"port"` does not.
+#[test]
+fn question_mark_in_a_field_returns_its_error_from_the_function() {
+    let app = app();
+
+    assert!(app.parse_port("port").is_err(), "the parse error returns");
+    assert!(
+        take_recorded(&app.recorded_calls).is_empty(),
+        "a call whose field returned records nothing"
+    );
+
+    assert_eq!(app.parse_port("80"), Ok(()));
+    let recorded = take_recorded(&app.recorded_calls);
+    assert_eq!(recorded.len(), 1);
+    assert_eq!(recorded[0].fields, ["request_id=u64:7", "port=u64:80"]);
+}
+
+/// Advances the context's ID, which needs `&mut self`.
+pub trait CanAdvanceId {
+    fn advance_id(&mut self) -> u64;
+}
+
+impl CanAdvanceId for App {
+    fn advance_id(&mut self) -> u64 {
+        self.next_id += 1;
+        self.next_id
+    }
+}
+
+#[cgp_fn]
+#[handle_log]
+#[uses(CanAdvanceId)]
+fn log_next_id(&mut self) {
+    log_info!(id = self.advance_id(); "next id");
+}
+
+// Property: in a `&mut self` method, a field may borrow the context mutably, and the call then
+//   records with the context's common fields.
+// Concern: an expansion that borrowed the context for the logger before binding the fields would
+//   conflict with the field's mutable borrow, and fail to compile with `E0502`.
+// Handled: the visitor binds the fields before the logger call borrows the context.
+// Reaches: `App` wires INFO to `EnableLog` and `Record`, so the call reaches its field.
+#[test]
+fn field_of_a_mut_self_method_may_mutate_the_context() {
+    let mut app = app();
+    app.log_next_id();
+
+    assert_eq!(app.next_id, 1, "the field ran once");
+    let recorded = take_recorded(&app.recorded_calls);
+    assert_eq!(recorded.len(), 1);
+    assert_eq!(recorded[0].fields, ["request_id=u64:7", "id=u64:1"]);
 }

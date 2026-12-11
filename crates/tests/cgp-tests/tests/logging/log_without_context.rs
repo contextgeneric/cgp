@@ -1,5 +1,6 @@
 //! A context whose logger implements only `Logger` serves a call with a receiver through
-//! `LogWithoutContext`, which forwards the call to the context's own `CanLog`.
+//! `LogWithoutContext`, which forwards the call to the context's own `CanLog`, whether the context
+//! wires the loggers by their bare keys or, inside `DefaultNamespace`, by each key's path.
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/log_providers.md.
 
@@ -39,7 +40,38 @@ delegate_components! {
 #[test]
 fn log_without_context_passes_a_call_with_a_receiver_to_can_log_unchanged() {
     let line = App.serve(8080);
+    check_recorded_unchanged(line);
+}
 
+/// A context in `DefaultNamespace` that wires `LogWithoutContext` and `Record` by each logger key's
+/// path, since a whole-path logger beside them would overlap the path (`E0119`).
+pub struct NamespacedApp;
+
+delegate_components! {
+    NamespacedApp {
+        namespace DefaultNamespace;
+
+        @cgp.core.log.logger.LoggerComponent: Record,
+        @cgp.core.log.logger.LoggerWithContextComponent: LogWithoutContext,
+        @cgp.core.log.filter: EnableLog,
+    }
+}
+
+// Property: for a context in `DefaultNamespace` that wires `LogWithoutContext` and a `Logger` by
+//   each logger key's path, a call with a receiver reaches that `Logger` unchanged.
+// Relies on: the property above for `LogWithoutContext` wired by bare keys; both loggers are
+//   registered under `@cgp.core.log.logger`.
+// Reaches: `serve` has a receiver, so its call goes to the path of `LoggerWithContextComponent`,
+//   which only `LogWithoutContext` serves, and `LogWithoutContext`'s `CanLog` bound resolves
+//   through the path of `LoggerComponent`; a record in the thread-local can come only through `log`.
+#[test]
+fn log_without_context_wired_by_key_paths_passes_a_call_to_can_log_unchanged() {
+    let line = NamespacedApp.serve(8080);
+    check_recorded_unchanged(line);
+}
+
+/// Checks the one call that `serve` on `line` recorded through `CanLog`.
+fn check_recorded_unchanged(line: u32) {
     let recorded = take_recorded_without_context();
     assert_eq!(recorded.len(), 1, "the one call reaches `CanLog`");
     let call = &recorded[0];
