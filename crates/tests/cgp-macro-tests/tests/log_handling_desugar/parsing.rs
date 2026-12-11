@@ -61,7 +61,7 @@ fn rejection(level: LogMacroLevel, tokens: &str) -> String {
 fn every_field_form_parses_in_order() {
     let parsed = parse(
         LogMacroLevel::Info,
-        r#"user_id = id, peer = %addr, request = ?req, %peer, ?request; "Hello, {}!", name"#,
+        r#"user_id = id, peer = %addr, request = ?req, %host, ?route; "Hello, {}!", name"#,
     )
     .unwrap();
 
@@ -74,8 +74,8 @@ fn every_field_form_parses_in_order() {
                 field("user_id", LogFieldKind::Value, "id"),
                 field("peer", LogFieldKind::Display, "addr"),
                 field("request", LogFieldKind::Debug, "req"),
-                field("peer", LogFieldKind::Display, "peer"),
-                field("request", LogFieldKind::Debug, "request"),
+                field("host", LogFieldKind::Display, "host"),
+                field("route", LogFieldKind::Debug, "route"),
             ],
             message: text(r#""Hello, {}!", name"#),
         }
@@ -182,6 +182,36 @@ fn raw_keys_lose_their_prefix() {
             field("match", LogFieldKind::Display, "r#match"),
         ]
     );
+}
+
+// Property: for all calls, the parser accepts the fields exactly when no two share a key, compared
+//   without a raw identifier's `r#`, and rejects the second use of a repeated key.
+// Concern: a key can repeat through two field forms, as `%name` and `name = …` do, or through a raw
+//   and a plain identifier, as `r#name` and `name` do, which compare equal once `r#` is stripped.
+// Handled: `check_distinct_keys` compares the parsed keys, which `LogField`'s parser has already
+//   stripped of `r#`, across every form.
+#[test]
+fn a_repeated_field_key_is_rejected() {
+    let repeated = |key: &str| {
+        format!("`log_info!` repeats the field key `{key}`; give each field its own key")
+    };
+    let cases = [
+        (r#"a = 1, a = 2; "m""#, "a"),
+        (r#"a = 1, b = 2, a = 3; "m""#, "a"),
+        (r#"%name, name = 1; "m""#, "name"),
+        (r#"?peer, peer = %peer; "m""#, "peer"),
+        (r#"r#name = 1, name = 2; "m""#, "name"),
+    ];
+    for (tokens, key) in cases {
+        assert_eq!(
+            rejection(LogMacroLevel::Info, tokens),
+            repeated(key),
+            "for `{tokens}`"
+        );
+    }
+
+    let distinct = parse(LogMacroLevel::Info, r#"a = 1, b = 2, r#c = 3; "m""#).unwrap();
+    assert_eq!(distinct.fields.len(), 3, "distinct keys parse");
 }
 
 // Property: each malformed call the grammar excludes is rejected with a message naming what is

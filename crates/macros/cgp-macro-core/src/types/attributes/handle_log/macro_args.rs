@@ -5,7 +5,8 @@
 //! then the fields ended by a `;`, then the format string and its arguments:
 //! `log_info!(target: "app", user_id = id, %peer, ?request; "Hello, {}!", name)`. A call without
 //! fields omits the `;`. The parser splits the tokens once, at the first `;` outside any group, so a
-//! `;` inside a block, a closure, or a string literal stays part of its field or argument.
+//! `;` inside a block, a closure, or a string literal stays part of its field or argument. Each
+//! field of a call takes its own key, so a call that repeats a key is rejected at compile time.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
 
@@ -102,8 +103,9 @@ impl LogMacroArgs {
     /// caller passes the span of the macro's delimiters.
     ///
     /// Postcondition: `Ok` holds the target, the level expression exactly when `level` is
-    /// `LogMacroLevel::Any`, the fields in written order, and a message whose first argument is a
-    /// string literal; every other input is `Err`, spanned on the offending token where it has one.
+    /// `LogMacroLevel::Any`, the fields in written order with no key twice, compared without a raw
+    /// identifier's `r#`, and a message whose first argument is a string literal; every other input
+    /// is `Err`, spanned on the offending token where it has one.
     pub fn parse(level: LogMacroLevel, tokens: TokenStream, span: Span) -> syn::Result<Self> {
         let name = level.macro_name();
 
@@ -276,7 +278,29 @@ fn parse_head_and_fields(
         ));
     }
 
-    Ok((head, fields.into_iter().collect()))
+    let fields: Vec<LogField> = fields.into_iter().collect();
+    check_distinct_keys(&fields, name)?;
+
+    Ok((head, fields))
+}
+
+/// Rejects a call whose fields repeat a key, on the key's second use.
+///
+/// Postcondition: `Ok` exactly when no two fields share a key.
+fn check_distinct_keys(fields: &[LogField], name: &str) -> syn::Result<()> {
+    for (index, field) in fields.iter().enumerate() {
+        if fields[..index]
+            .iter()
+            .any(|earlier| earlier.key == field.key)
+        {
+            let key = &field.key;
+            return Err(syn::Error::new(
+                key.span(),
+                format!("`{name}!` repeats the field key `{key}`; give each field its own key"),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The head and the message of a call without fields.
