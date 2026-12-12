@@ -1,14 +1,12 @@
 //! A higher-order raiser keyed on `ArgumentsWithContext` reads the context that raised a message
-//! and adds a detail from it, here a session ID, before deferring to a backend's raiser. The
-//! context borrows its configuration, which the message's higher-ranked bound allows.
+//! and adds a detail from it, here a session ID, before deferring to `DisplayError`. The context
+//! borrows its configuration, which the message's higher-ranked bound allows.
 //!
 //! See cgp-knowledge-base/cgp/concepts/modular-error-handling.md.
 
-use cgp::core::error::{
-    ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapperComponent,
-};
+use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::extra::error::{DisplayError, ReturnError};
 use cgp::prelude::*;
-use cgp_error_anyhow::{RaiseAnyhowError, UseAnyhowError};
 
 #[cgp_auto_getter]
 pub trait HasSession {
@@ -42,10 +40,10 @@ delegate_components! {
     <'a> App<'a> {
         open ErrorRaiserComponent;
 
-        ErrorTypeProviderComponent: UseAnyhowError,
-        ErrorWrapperComponent: RaiseAnyhowError,
-        @ErrorRaiserComponent.<'m> ArgumentsWithContext<'m, App<'a>>: WithSession<RaiseAnyhowError>,
-        @ErrorRaiserComponent.<'m> FormattedArguments<'m>: RaiseAnyhowError,
+        ErrorTypeProviderComponent: UseType<String>,
+        @ErrorRaiserComponent.String: ReturnError,
+        @ErrorRaiserComponent.<'m> ArgumentsWithContext<'m, App<'a>>: WithSession<DisplayError>,
+        @ErrorRaiserComponent.<'m> FormattedArguments<'m>: DisplayError,
     }
 }
 
@@ -60,10 +58,11 @@ pub fn read_entry(&self, config: &str, key: &str) -> Result<String, Error> {
 }
 
 // Property: for every message m that a `#[handle_error]` function of a context c raises, with
-//   `ArgumentsWithContext` wired to `WithSession<RaiseAnyhowError>`, the error's text is
-//   "[session S] " followed by m's text, where S is c's session.
-// Relies on: `RaiseAnyhowError` raising a message as its text (`error_backends`'
-//   `formatted_messages.rs`), and the magic method passing the function's context in the message.
+//   `ArgumentsWithContext` wired to `WithSession<DisplayError>`, the error is "[session S] "
+//   followed by m's text, where S is c's session.
+// Relies on: `DisplayError` raising a message as its text through the `String` raiser
+//   (`display_error_messages.rs`), and the magic method passing the function's context in the
+//   message.
 // Reaches: the key is missing from the configuration, so `ok_or_else` raises the message. The
 //   function takes the configuration as an argument, since neither an `#[implicit]` argument nor a
 //   getter reads the borrowed `&'a str` field.
@@ -87,5 +86,5 @@ fn raiser_adds_the_session_from_a_borrowing_context() {
     );
 
     let error = app.read_entry(app.config, "host").unwrap_err();
-    assert_eq!(format!("{error}"), "[session s-42] no entry \"host\"");
+    assert_eq!(error, "[session s-42] no entry \"host\"");
 }

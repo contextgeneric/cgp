@@ -8,19 +8,40 @@
 use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapperComponent};
 use cgp::extra::error::{DisplayError, ReturnError};
 use cgp::prelude::*;
-use cgp_error_anyhow::{DisplayAnyhowError, RaiseAnyhowError, UseAnyhowError};
+
+use self::providers::PrefixDetail;
+
+/// The test's own provider, in a module of its own so that its provider trait, which the context
+/// also implements, leaves the context's `wrap_error` calls below unambiguous.
+mod providers {
+    use cgp::core::error::{ErrorWrapper, ErrorWrapperComponent};
+    use cgp::prelude::*;
+
+    /// Wraps a `String` error with a `String` detail as `"{detail}: {error}"`, so a test can see
+    /// each wrap in the error's text.
+    #[cgp_impl(new PrefixDetail)]
+    #[use_type(HasErrorType.{Error = String})]
+    impl ErrorWrapper<String> {
+        fn wrap_error(error: Error, detail: String) -> Error {
+            format!("{detail}: {error}")
+        }
+    }
+}
 
 /// A context whose error is the message itself.
 pub struct StringApp;
 
 delegate_components! {
     StringApp {
-        open ErrorRaiserComponent;
+        open { ErrorRaiserComponent, ErrorWrapperComponent };
 
         ErrorTypeProviderComponent: UseType<String>,
         @ErrorRaiserComponent.String: ReturnError,
         @ErrorRaiserComponent.<'a> FormattedArguments<'a>: DisplayError,
         @ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, StringApp>: DisplayError,
+        @ErrorWrapperComponent.String: PrefixDetail,
+        @ErrorWrapperComponent.<'a> FormattedArguments<'a>: DisplayError,
+        @ErrorWrapperComponent.<'a> ArgumentsWithContext<'a, StringApp>: DisplayError,
     }
 }
 
@@ -31,31 +52,10 @@ check_components! {
             FormattedArguments<'static>,
             ArgumentsWithContext<'static, StringApp>,
         ],
-    }
-}
-
-/// A context whose `String` wrapper adds anyhow context, so the test can observe the wrapping.
-pub struct AnyhowApp;
-
-delegate_components! {
-    AnyhowApp {
-        open { ErrorRaiserComponent, ErrorWrapperComponent };
-
-        ErrorTypeProviderComponent: UseAnyhowError,
-        @ErrorRaiserComponent.String: DisplayAnyhowError,
-        @ErrorWrapperComponent.String: RaiseAnyhowError,
-        @ErrorWrapperComponent.<'a> FormattedArguments<'a>: DisplayError,
-        @ErrorWrapperComponent.<'a> ArgumentsWithContext<'a, AnyhowApp>: DisplayError,
-    }
-}
-
-check_components! {
-    AnyhowApp {
-        ErrorRaiserComponent: String,
         ErrorWrapperComponent: [
             String,
             FormattedArguments<'static>,
-            ArgumentsWithContext<'static, AnyhowApp>,
+            ArgumentsWithContext<'static, StringApp>,
         ],
     }
 }
@@ -63,9 +63,8 @@ check_components! {
 // Property: for every formatted message m, of either message type, raising m through
 //   `DisplayError` gives what the context's `String` raiser gives for m's text, and wrapping with
 //   m gives what the `String` wrapper gives for m's text.
-// Relies on: `ReturnError` returning a `String` as the error, `DisplayAnyhowError` raising a
-//   `String` as a one-link message, and `RaiseAnyhowError` wrapping a `String` as context, which
-//   `display_error_forwarding.rs` relies on as well.
+// Relies on: `ReturnError` returning a `String` as the error, and `PrefixDetail` wrapping a
+//   `String` as `"{detail}: {error}"`, both plain on reading.
 // Reaches: each message type is wired to `DisplayError` alone, and neither implements `Display`,
 //   so each call takes `DisplayError`'s `IsUnimplemented` conversion.
 #[test]
@@ -80,11 +79,11 @@ fn test_display_error_formats_messages() {
     ));
     assert_eq!(error, "code 7", "ArgumentsWithContext");
 
-    let error = AnyhowApp::raise_error(String::from("disk full"));
-    let error = AnyhowApp::wrap_error(error, FormattedArguments::new(format_args!("step {code}")));
-    let error = AnyhowApp::wrap_error(
+    let error = StringApp::raise_error(String::from("disk full"));
+    let error = StringApp::wrap_error(error, FormattedArguments::new(format_args!("step {code}")));
+    let error = StringApp::wrap_error(
         error,
-        ArgumentsWithContext::new(&AnyhowApp, format_args!("run {code}")),
+        ArgumentsWithContext::new(&StringApp, format_args!("run {code}")),
     );
-    assert_eq!(format!("{error:#}"), "run 7: step 7: disk full");
+    assert_eq!(error, "run 7: step 7: disk full");
 }

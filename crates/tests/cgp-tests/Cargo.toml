@@ -19,9 +19,6 @@ insta                   = { version = "1.49.0" }
 futures                 = { version = "0.3.34" }
 
 [dev-dependencies]
-cgp-error-anyhow        = { workspace = true }
-cgp-error-eyre          = { workspace = true }
-cgp-error-std           = { workspace = true }
 cgp-macro-core          = { workspace = true }
 syn                     = { version = "2.0.119", features = [ "full", "extra-traits" ] }
 quote                   = { version = "1.0.47" }

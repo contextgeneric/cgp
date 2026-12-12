@@ -3,18 +3,6 @@
 version = 4
 
 [[package]]
-name = "anyhow"
-version = "1.0.104"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
-
-[[package]]
-name = "autocfg"
-version = "1.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
-
-[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -101,30 +89,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "cgp-error-anyhow"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "cgp-core",
-]
-
-[[package]]
 name = "cgp-error-extra"
-version = "0.8.0"
-dependencies = [
- "cgp-core",
-]
-
-[[package]]
-name = "cgp-error-eyre"
-version = "0.8.0"
-dependencies = [
- "cgp-core",
- "eyre",
-]
-
-[[package]]
-name = "cgp-error-std"
 version = "0.8.0"
 dependencies = [
  "cgp-core",
@@ -315,9 +280,6 @@ name = "cgp-tests"
 version = "0.8.0"
 dependencies = [
  "cgp",
- "cgp-error-anyhow",
- "cgp-error-eyre",
- "cgp-error-std",
  "cgp-macro-core",
  "cgp-macro-test-util",
  "futures",
@@ -367,17 +329,6 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys",
-]
-
-[[package]]
-name = "eyre"
-version = "0.6.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c08309dbcc659c5549a24ddb9b27027640641b282ef5768267c7e675558986a3"
-dependencies = [
- "autocfg",
- "indenter",
- "once_cell",
 ]
 
 [[package]]
@@ -484,12 +435,6 @@ dependencies = [
  "libc",
  "r-efi",
 ]
-
-[[package]]
-name = "indenter"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "964de6e86d545b246d84badc0fef527924ace5134f30641c203ef52ba83f58d5"
 
 [[package]]
 name = "insta"
