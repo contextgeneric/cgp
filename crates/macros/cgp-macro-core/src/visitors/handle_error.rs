@@ -1,18 +1,22 @@
 //! The `#[handle_error]` visitor, which rewrites the magic methods of a function body into calls of
-//! `CanRaiseError` and `CanWrapError`.
+//! `CanRaiseErrorWithContext` and `CanWrapErrorWithContext` in a function with a receiver, and of
+//! `CanRaiseError` and `CanWrapError` in one without.
 //!
 //! Each magic method becomes an inline `match`, or a direct call for `raise_error!`, so a message's
 //! arguments run only on the error path, inside the function's own body, where `.await` and `?`
-//! keep their meaning. `MSG` stands for `ArgumentsWithContext::new(CTX, format_args!(…))` in a
-//! function with a receiver, where `CTX` is `Borrow::<Self>::borrow(&self)`, and for
-//! `FormattedArguments::new(format_args!(…))` in one without:
+//! keep their meaning. `MSG` stands for `FormattedArguments::new(format_args!(…))`. Without a
+//! receiver, `RAISE(x)` is `<Self as CanRaiseError<_>>::raise_error(x)` and `WRAP(e, d)` is
+//! `<Self as CanWrapError<_>>::wrap_error(e, d)`; with one, they are
+//! `<Self as CanRaiseErrorWithContext<_>>::raise_error_with_context(CTX, x)` and
+//! `<Self as CanWrapErrorWithContext<_>>::wrap_error_with_context(CTX, e, d)`, where `CTX` is
+//! `Borrow::<Self>::borrow(&self)`:
 //!
 //! | Written | Expands to | Bound on `Self` |
 //! | --- | --- | --- |
-//! | `raise_error!("fmt", …)` | `<Self as CanRaiseError<_>>::raise_error(MSG)` | `CanRaiseError` of the message type |
-//! | `expr.raise_error()` | `match expr { Ok(v) => Ok(v), Err(e) => Err(<Self as CanRaiseError<_>>::raise_error(e)) }` | none |
-//! | `expr.raise_error::<E>()` | the same, with `CanRaiseError<E>` | `CanRaiseError<E>` |
-//! | `expr.wrap_error("fmt", …)` | the same `match`, calling `<Self as CanWrapError<_>>::wrap_error(e, MSG)` | `CanWrapError` of the message type |
+//! | `raise_error!("fmt", …)` | `RAISE(MSG)` | the raise trait of the message type |
+//! | `expr.raise_error()` | `match expr { Ok(v) => Ok(v), Err(e) => Err(RAISE(e)) }` | none |
+//! | `expr.raise_error::<E>()` | the same, with the raise trait of `E` | the raise trait of `E` |
+//! | `expr.wrap_error("fmt", …)` | the same `match`, calling `WRAP(e, MSG)` | the wrap trait of the message type |
 //! | `expr.raise_and_wrap_error::<E>("fmt", …)` | the `wrap_error` `match`, raising `e` as `E` first | both |
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
@@ -28,7 +32,10 @@ use syn::{
     Receiver, Stmt, StmtMacro, Type, TypeParamBound, parse2,
 };
 
-use crate::exports::{ArgumentsWithContext, CanRaiseError, CanWrapError, FormattedArguments};
+use crate::exports::{
+    CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext,
+    FormattedArguments,
+};
 use crate::functions::{override_synthesized_span_deep, respan_token_trees};
 use crate::parse_internal;
 
@@ -43,8 +50,8 @@ const UNPARSABLE_MACRO_BODY: &str = "`#[handle_error]` cannot rewrite a magic me
 /// Rewrites the magic methods in `body` and returns the `Self` bounds they need.
 ///
 /// `qualified_self` is the type the expansion names as the context, and `receiver` is the
-/// function's receiver, whose presence decides between `ArgumentsWithContext` and
-/// `FormattedArguments`. A nested item keeps its own magic methods, since it has its own `Self`.
+/// function's receiver, whose presence decides between the traits with a context and the plain
+/// ones. A nested item keeps its own magic methods, since it has its own `Self`.
 ///
 /// Postcondition: every magic-method call outside a nested item becomes the expansion the module's
 /// table gives for its form and for `receiver`; nothing else in `body` changes, except that a macro
@@ -105,7 +112,7 @@ impl QualifiedSelf {
 pub struct ErrorHandlingVisitor {
     /// The type the expansion names as the context.
     pub qualified_self: QualifiedSelf,
-    /// Whether the function has a receiver, so a message carries the context.
+    /// Whether the function has a receiver, so each call goes through the traits with a context.
     pub has_receiver: bool,
     /// The bounds the rewritten calls need, in order, without duplicates.
     pub bounds: Vec<TypeParamBound>,
@@ -216,13 +223,10 @@ impl ErrorHandlingVisitor {
 
         self.add_bound(self.raise_message_bound()?, bang_span)?;
 
-        let method = Ident::new("raise_error", name_span);
         let self_type = self.qualified_self.respanned(name_span)?;
-        let message = self.message(&args)?;
-
-        let expr = parse_internal! {
-            <#self_type as #CanRaiseError<_>>::#method(#message)
-        };
+        let message = message(&args)?;
+        let source = parse_internal!(_);
+        let expr = self.raise_call(&self_type, &source, name_span, &message)?;
 
         override_synthesized_span_deep(bang_span, &expr)
     }
@@ -241,15 +245,13 @@ impl ErrorHandlingVisitor {
 
         let source = self.source_type(call)?;
         if let Some(source) = &source {
-            self.add_bound(parse_internal!(#CanRaiseError<#source>), dot_span)?;
+            self.add_bound(raise_bound(self.has_receiver, source)?, dot_span)?;
         }
         let source = source_or_infer(source)?;
 
-        let method = Ident::new("raise_error", name_span);
         let self_type = self.qualified_self.respanned(name_span)?;
-        let raised: Expr = parse_internal! {
-            <#self_type as #CanRaiseError<#source>>::#method(__error__)
-        };
+        let error: Expr = parse_internal!(__error__);
+        let raised = self.raise_call(&self_type, &source, name_span, &error)?;
 
         let expr = error_arm_match(&call.receiver, &raised)?;
         override_synthesized_span_deep(dot_span, &expr)
@@ -271,12 +273,10 @@ impl ErrorHandlingVisitor {
 
         self.add_bound(self.wrap_message_bound()?, dot_span)?;
 
-        let method = Ident::new("wrap_error", name_span);
         let self_type = self.qualified_self.respanned(name_span)?;
-        let message = self.message(&call.args)?;
-        let wrapped: Expr = parse_internal! {
-            <#self_type as #CanWrapError<_>>::#method(__error__, #message)
-        };
+        let message = message(&call.args)?;
+        let error: Expr = parse_internal!(__error__);
+        let wrapped = self.wrap_call(&self_type, name_span, &error, &message)?;
 
         let expr = error_arm_match(&call.receiver, &wrapped)?;
         override_synthesized_span_deep(dot_span, &expr)
@@ -295,23 +295,19 @@ impl ErrorHandlingVisitor {
         let name_span = call.method.span();
 
         if let Some(source) = &source {
-            self.add_bound(parse_internal!(#CanRaiseError<#source>), dot_span)?;
+            self.add_bound(raise_bound(self.has_receiver, source)?, dot_span)?;
         }
         self.add_bound(self.wrap_message_bound()?, dot_span)?;
         let source = source_or_infer(source)?;
 
         // The outer call is the one the user named, so it takes the name's spans; the inner raise
         // stays synthesized and moves onto the `.`.
-        let method = Ident::new("wrap_error", name_span);
         let self_type = self.qualified_self.respanned(name_span)?;
         let inner_self_type = self.qualified_self.to_type()?;
-        let message = self.message(&call.args)?;
-        let wrapped: Expr = parse_internal! {
-            <#self_type as #CanWrapError<_>>::#method(
-                <#inner_self_type as #CanRaiseError<#source>>::raise_error(__error__),
-                #message
-            )
-        };
+        let message = message(&call.args)?;
+        let error: Expr = parse_internal!(__error__);
+        let raised = self.raise_call(&inner_self_type, &source, Span::call_site(), &error)?;
+        let wrapped = self.wrap_call(&self_type, name_span, &raised, &message)?;
 
         let expr = error_arm_match(&call.receiver, &wrapped)?;
         override_synthesized_span_deep(dot_span, &expr)
@@ -351,41 +347,93 @@ impl ErrorHandlingVisitor {
         }
     }
 
-    /// The message: `ArgumentsWithContext` with a receiver, `FormattedArguments` without one.
-    fn message(&self, args: &Punctuated<Expr, Comma>) -> syn::Result<Expr> {
+    /// `CTX`: the function's receiver, borrowed as the context.
+    fn context(&self) -> syn::Result<Expr> {
+        let context_type = self.qualified_self.to_type()?;
+        Ok(parse_internal! {
+            ::core::borrow::Borrow::<#context_type>::borrow(&self)
+        })
+    }
+
+    /// `RAISE(error)` with the source type `source`: the raise with a context when the function
+    /// has a receiver, and the plain raise otherwise, with the method's name on `name_span`.
+    fn raise_call(
+        &self,
+        self_type: &Type,
+        source: &Type,
+        name_span: Span,
+        error: &Expr,
+    ) -> syn::Result<Expr> {
         if self.has_receiver {
-            let context_type = self.qualified_self.to_type()?;
+            let method = Ident::new("raise_error_with_context", name_span);
+            let context = self.context()?;
             Ok(parse_internal! {
-                #ArgumentsWithContext::new(
-                    ::core::borrow::Borrow::<#context_type>::borrow(&self),
-                    ::core::format_args!(#args)
-                )
+                <#self_type as #CanRaiseErrorWithContext<#source>>::#method(#context, #error)
             })
         } else {
+            let method = Ident::new("raise_error", name_span);
             Ok(parse_internal! {
-                #FormattedArguments::new(::core::format_args!(#args))
+                <#self_type as #CanRaiseError<#source>>::#method(#error)
+            })
+        }
+    }
+
+    /// `WRAP(error, detail)`: the wrap with a context when the function has a receiver, and the
+    /// plain wrap otherwise, with the method's name on `name_span`.
+    fn wrap_call(
+        &self,
+        self_type: &Type,
+        name_span: Span,
+        error: &Expr,
+        detail: &Expr,
+    ) -> syn::Result<Expr> {
+        if self.has_receiver {
+            let method = Ident::new("wrap_error_with_context", name_span);
+            let context = self.context()?;
+            Ok(parse_internal! {
+                <#self_type as #CanWrapErrorWithContext<_>>::#method(#context, #error, #detail)
+            })
+        } else {
+            let method = Ident::new("wrap_error", name_span);
+            Ok(parse_internal! {
+                <#self_type as #CanWrapError<_>>::#method(#error, #detail)
             })
         }
     }
 
     fn raise_message_bound(&self) -> syn::Result<TypeParamBound> {
+        let message: Type = parse_internal!(#FormattedArguments<'__message>);
         if self.has_receiver {
-            Ok(
-                parse_internal!(for<'__message> #CanRaiseError<#ArgumentsWithContext<'__message, Self>>),
-            )
+            Ok(parse_internal!(for<'__message> #CanRaiseErrorWithContext<#message>))
         } else {
-            Ok(parse_internal!(for<'__message> #CanRaiseError<#FormattedArguments<'__message>>))
+            Ok(parse_internal!(for<'__message> #CanRaiseError<#message>))
         }
     }
 
     fn wrap_message_bound(&self) -> syn::Result<TypeParamBound> {
+        let message: Type = parse_internal!(#FormattedArguments<'__message>);
         if self.has_receiver {
-            Ok(
-                parse_internal!(for<'__message> #CanWrapError<#ArgumentsWithContext<'__message, Self>>),
-            )
+            Ok(parse_internal!(for<'__message> #CanWrapErrorWithContext<#message>))
         } else {
-            Ok(parse_internal!(for<'__message> #CanWrapError<#FormattedArguments<'__message>>))
+            Ok(parse_internal!(for<'__message> #CanWrapError<#message>))
         }
+    }
+}
+
+/// The message of a magic method: `FormattedArguments::new(format_args!(args))`.
+fn message(args: &Punctuated<Expr, Comma>) -> syn::Result<Expr> {
+    Ok(parse_internal! {
+        #FormattedArguments::new(::core::format_args!(#args))
+    })
+}
+
+/// The bound a raise of `source` needs: the raise trait with a context when the function has a
+/// receiver, and the plain one otherwise.
+pub fn raise_bound(has_receiver: bool, source: &Type) -> syn::Result<TypeParamBound> {
+    if has_receiver {
+        Ok(parse_internal!(#CanRaiseErrorWithContext<#source>))
+    } else {
+        Ok(parse_internal!(#CanRaiseError<#source>))
     }
 }
 

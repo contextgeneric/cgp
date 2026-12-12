@@ -7,4 +7,5 @@ pub mod magic_macros;
 pub mod namespace_paths;
 pub mod namespace_wiring;
 pub mod provider_methods;
+pub mod raised_errors;
 pub mod recording;

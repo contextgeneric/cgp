@@ -9,7 +9,6 @@ pub mod macro_prelude;
 /// [`traits::ErrorImplKind`] and [`traits::DisplayImplKind`].
 pub mod traits;
 /// The type-level types [`types::Symbol`], [`types::Chars`], [`types::Cons`], [`types::Nil`], and
-/// [`types::PathCons`]; the error messages [`types::ArgumentsWithContext`] and
-/// [`types::FormattedArguments`]; and the kinds [`types::IsImplemented`] and
-/// [`types::IsUnimplemented`].
+/// [`types::PathCons`]; the error message [`types::FormattedArguments`]; and the kinds
+/// [`types::IsImplemented`] and [`types::IsUnimplemented`].
 pub mod types;

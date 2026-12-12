@@ -5,7 +5,9 @@
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
-use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{
+    ErrorRaiserWithContext, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
+};
 use cgp::prelude::*;
 
 #[derive(HasField)]
@@ -14,16 +16,16 @@ pub struct App {
 }
 
 #[cgp_impl(new FormatMessage)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
-        format!("[{}] {}", message.context.name, message.arguments)
+impl<'a> ErrorRaiserWithContext<FormattedArguments<'a>> for App {
+    fn raise_error_with_context(&self, message: FormattedArguments<'a>) -> String {
+        format!("[{}] {}", self.name, message.arguments)
     }
 }
 
 delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
-        ErrorRaiserComponent: FormatMessage,
+        ErrorRaiserWithContextComponent: FormatMessage,
     }
 }
 

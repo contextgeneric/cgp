@@ -7,7 +7,10 @@
 
 use core::fmt::Display;
 
-use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
+    RaiseErrorWithoutContext,
+};
 use cgp::prelude::*;
 
 #[derive(HasField)]
@@ -16,8 +19,8 @@ pub struct App {
 }
 
 #[cgp_impl(new FormatMessage)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
+impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
+    fn raise_error(message: FormattedArguments<'a>) -> String {
         message.arguments.to_string()
     }
 }
@@ -26,6 +29,7 @@ delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserComponent: FormatMessage,
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
     }
 }
 

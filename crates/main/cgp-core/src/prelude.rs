@@ -1,9 +1,11 @@
 pub use core::marker::PhantomData;
 
 pub use cgp_async_macro::async_trait;
-pub use cgp_base::types::{ArgumentsWithContext, FormattedArguments};
+pub use cgp_base::types::FormattedArguments;
 pub use cgp_component::{DefaultNamespace, UseDelegate};
-pub use cgp_error::{CanRaiseError, CanWrapError, HasErrorType};
+pub use cgp_error::{
+    CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext, HasErrorType,
+};
 pub use cgp_log::{AnyLogLevel, CanLog, CanLogWithContext};
 pub use cgp_log_extra::{CanFilterLog, HasCommonLogFields, LogEvent};
 pub use cgp_macro::{

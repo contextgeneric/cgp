@@ -69,8 +69,8 @@ check_components! {
     }
 }
 
-/// A `#[handle_error]` function, so the build exercises the magic methods' expansion and the
-/// message types.
+/// A `#[handle_error]` function, so the build exercises the magic methods' expansion through the
+/// error traits with a context, and the message type.
 #[cgp_fn]
 #[handle_error]
 pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
@@ -97,7 +97,7 @@ delegate_components! {
     LogApp {
         cgp::core::log::LoggerComponent: DiscardEvent,
         cgp::core::log::LoggerWithContextComponent: cgp::core::log::IgnoreLog,
-        cgp::core::log_extra::LogFilterComponent: cgp::core::log_extra::EnableLog,
+        cgp::core::log::LogFilterComponent: cgp::core::log::EnableLog,
     }
 }
 
@@ -125,7 +125,7 @@ pub fn log_from_app(count: u32) {
 
 /// A `String` as a log field value, which needs an allocator.
 #[cfg(feature = "alloc")]
-pub fn string_log_value(value: &alloc::string::String) -> &dyn cgp::core::log_extra::LogValue {
+pub fn string_log_value(value: &alloc::string::String) -> &dyn cgp::core::log::LogValue {
     value
 }
 

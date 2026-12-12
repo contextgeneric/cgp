@@ -68,16 +68,44 @@ fn written(form: Form) -> TokenStream {
 }
 
 /// The table's `MSG`.
-fn message(context: &TokenStream, has_receiver: bool, args: TokenStream) -> TokenStream {
+fn message(args: TokenStream) -> TokenStream {
+    quote!(::cgp::macro_prelude::FormattedArguments::new(
+        ::core::format_args!(#args)
+    ))
+}
+
+/// The table's `RAISE(error)` of the source type `source`.
+fn raise(
+    context: &TokenStream,
+    has_receiver: bool,
+    source: TokenStream,
+    error: TokenStream,
+) -> TokenStream {
     if has_receiver {
-        quote!(::cgp::macro_prelude::ArgumentsWithContext::new(
+        quote!(<#context as ::cgp::macro_prelude::CanRaiseErrorWithContext<#source>>::raise_error_with_context(
             ::core::borrow::Borrow::<#context>::borrow(&self),
-            ::core::format_args!(#args)
+            #error
         ))
     } else {
-        quote!(::cgp::macro_prelude::FormattedArguments::new(
-            ::core::format_args!(#args)
+        quote!(<#context as ::cgp::macro_prelude::CanRaiseError<#source>>::raise_error(#error))
+    }
+}
+
+/// The table's `WRAP(error, detail)`.
+fn wrap(
+    context: &TokenStream,
+    has_receiver: bool,
+    error: TokenStream,
+    detail: TokenStream,
+) -> TokenStream {
+    if has_receiver {
+        quote!(<#context as ::cgp::macro_prelude::CanWrapErrorWithContext<_>>::wrap_error_with_context(
+            ::core::borrow::Borrow::<#context>::borrow(&self),
+            #error,
+            #detail
         ))
+    } else {
+        quote!(<#context as ::cgp::macro_prelude::CanWrapError<_>>::wrap_error(#error, #detail))
     }
 }
 
@@ -91,15 +119,21 @@ fn on_error(receiver: TokenStream, on_error: TokenStream) -> TokenStream {
 
 /// The expression the table gives for `form`.
 fn expected(form: Form, context: &TokenStream, has_receiver: bool) -> TokenStream {
-    let raise = quote!(::cgp::macro_prelude::CanRaiseError);
-    let wrap = quote!(::cgp::macro_prelude::CanWrapError);
     let raise_message = || {
-        let message = message(context, has_receiver, quote!("failed: {}", code));
-        quote!(<#context as #raise<_>>::raise_error(#message))
+        raise(
+            context,
+            has_receiver,
+            quote!(_),
+            message(quote!("failed: {}", code)),
+        )
     };
     let wrap_message = |error: TokenStream| {
-        let message = message(context, has_receiver, quote!("loading {}", path));
-        quote!(<#context as #wrap<_>>::wrap_error(#error, #message))
+        wrap(
+            context,
+            has_receiver,
+            error,
+            message(quote!("loading {}", path)),
+        )
     };
 
     match form {
@@ -110,26 +144,25 @@ fn expected(form: Form, context: &TokenStream, has_receiver: bool) -> TokenStrea
         }
         Form::Raise => on_error(
             quote!(load()),
-            quote!(<#context as #raise<_>>::raise_error(__error__)),
+            raise(context, has_receiver, quote!(_), quote!(__error__)),
         ),
         Form::RaiseTyped => on_error(
             quote!(load()),
-            quote!(<#context as #raise<io::Error>>::raise_error(__error__)),
+            raise(context, has_receiver, quote!(io::Error), quote!(__error__)),
         ),
-        Form::Wrap => {
-            let message = message(context, has_receiver, quote!("loading {}", path));
-            on_error(
-                quote!(load()),
-                quote!(<#context as #wrap<_>>::wrap_error(__error__, #message)),
-            )
-        }
+        Form::Wrap => on_error(quote!(load()), wrap_message(quote!(__error__))),
         Form::RaiseAndWrap => on_error(
             quote!(load()),
-            wrap_message(quote!(<#context as #raise<_>>::raise_error(__error__))),
+            wrap_message(raise(context, has_receiver, quote!(_), quote!(__error__))),
         ),
         Form::RaiseAndWrapTyped => on_error(
             quote!(load()),
-            wrap_message(quote!(<#context as #raise<io::Error>>::raise_error(__error__))),
+            wrap_message(raise(
+                context,
+                has_receiver,
+                quote!(io::Error),
+                quote!(__error__),
+            )),
         ),
     }
 }
@@ -142,9 +175,9 @@ fn expected_bounds(form: Form, has_receiver: bool) -> Vec<String> {
             vec![message_bound("CanRaiseError", has_receiver)]
         }
         Form::Raise => vec![],
-        Form::RaiseTyped => vec![raise_bound(quote!(io::Error))],
+        Form::RaiseTyped => vec![raise_bound(quote!(io::Error), has_receiver)],
         Form::Wrap | Form::RaiseAndWrap => vec![wrap()],
-        Form::RaiseAndWrapTyped => vec![raise_bound(quote!(io::Error)), wrap()],
+        Form::RaiseAndWrapTyped => vec![raise_bound(quote!(io::Error), has_receiver), wrap()],
     }
 }
 
@@ -152,8 +185,8 @@ fn expected_bounds(form: Form, has_receiver: bool) -> Vec<String> {
 // every receiver form, and both `QualifiedSelf` variants.
 // Concern: `#[cgp_impl]` passes its context type where `#[cgp_fn]` passes `Self`; without the
 // `QualifiedSelf::Type` cases every other case could pass while that form is wrong.
-// Handled: every generated call and message names the context through `QualifiedSelf`; only the
-// bounds name `Self`, which `#[cgp_impl]`'s provider rewrite replaces with the context.
+// Handled: every generated call and borrow of the context names it through `QualifiedSelf`; only
+// the bounds name `Self`, which `#[cgp_impl]`'s provider rewrite replaces with the context.
 // Concern: `raise_error!` at a body's tail parses as a statement macro, not an expression, so it is
 // checked both there and inside an expression.
 // Handled: `visit_stmt_mut` turns a `raise_error!` statement macro into an expression statement

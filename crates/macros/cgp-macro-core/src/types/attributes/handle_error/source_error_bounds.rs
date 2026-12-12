@@ -2,22 +2,15 @@ use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{Type, TypeParamBound};
 
-use crate::exports::CanRaiseError;
-use crate::parse_internal;
+use crate::visitors::raise_bound;
 
-/// The `CanRaiseError` bound of each source error type, in the given order.
+/// The raise bound of each source error type, in the given order: `CanRaiseErrorWithContext` for
+/// a function with a receiver, and `CanRaiseError` for one without.
 pub fn to_source_error_bounds<'a>(
+    has_receiver: bool,
     source_errors: impl Iterator<Item = &'a Type>,
 ) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
-    let mut bounds = Punctuated::default();
-
-    for source_error in source_errors {
-        let bound = parse_internal! {
-            #CanRaiseError<#source_error>
-        };
-
-        bounds.push(bound);
-    }
-
-    Ok(bounds)
+    source_errors
+        .map(|source_error| raise_bound(has_receiver, source_error))
+        .collect()
 }

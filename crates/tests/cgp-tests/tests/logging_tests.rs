@@ -11,6 +11,8 @@
 //!   context through `CanLogWithContext`.
 //! - `log_without_context`: `LogWithoutContext` serves a call with a receiver through the context's
 //!   `CanLog`.
+//! - `raised_errors`: a higher-order raiser logs each error its inner raiser raises, through `CanLog`
+//!   without a context and through `CanLogWithContext` into the context with one.
 //! - `every_level_array_key`: the array-key form wires `CanFilterLog`, `CanLog`, and
 //!   `CanLogWithContext` for every level at once.
 //! - `namespace_paths` and `namespace_wiring`: a context that joins `DefaultNamespace` wires the

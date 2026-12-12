@@ -35,10 +35,6 @@ members = [
     "crates/macros/cgp-macro-test-util",
     "crates/macros/cgp-macro-test-util-lib",
 
-    "crates/standalone/error/cgp-error-anyhow",
-    "crates/standalone/error/cgp-error-eyre",
-    "crates/standalone/error/cgp-error-std",
-
     "crates/tests/cgp-tests",
     "crates/tests/cgp-macro-tests",
     "crates/tests/cgp-no-std-tests",
@@ -76,10 +72,6 @@ cgp-monad                   = { version = "0.8.0", path = "./crates/extra/cgp-mo
 cgp-dispatch                = { version = "0.8.0", path = "./crates/extra/cgp-dispatch" }
 cgp-run                     = { version = "0.8.0", path = "./crates/extra/cgp-run" }
 cgp-runtime                 = { version = "0.8.0", path = "./crates/extra/cgp-runtime" }
-
-cgp-error-anyhow            = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-anyhow" }
-cgp-error-eyre              = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-eyre" }
-cgp-error-std               = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-std" }
 
 cgp-async-macro             = { version = "0.8.0", path = "./crates/macros/cgp-async-macro" }
 cgp-macro                   = { version = "0.8.0", path = "./crates/macros/cgp-macro" }

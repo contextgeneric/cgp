@@ -46,19 +46,26 @@ pub fn bound_text(tokens: TokenStream) -> String {
         .to_string()
 }
 
-/// The bound a message needs, raised or wrapped, by the table.
-pub fn message_bound(error_trait: &str, has_receiver: bool) -> String {
-    let error_trait: TokenStream = format!("::cgp::macro_prelude::{error_trait}")
+/// The path of `error_trait`, such as `CanRaiseError`, or of its counterpart with a context when
+/// the function has a receiver, by the table.
+fn error_trait_path(error_trait: &str, has_receiver: bool) -> TokenStream {
+    let suffix = if has_receiver { "WithContext" } else { "" };
+    format!("::cgp::macro_prelude::{error_trait}{suffix}")
         .parse()
-        .unwrap();
-    bound_text(if has_receiver {
-        quote!(for<'__message> #error_trait<::cgp::macro_prelude::ArgumentsWithContext<'__message, Self>>)
-    } else {
-        quote!(for<'__message> #error_trait<::cgp::macro_prelude::FormattedArguments<'__message>>)
-    })
+        .unwrap()
 }
 
-/// `CanRaiseError<source>`.
-pub fn raise_bound(source: TokenStream) -> String {
-    bound_text(quote!(::cgp::macro_prelude::CanRaiseError<#source>))
+/// The bound a message needs, raised or wrapped, by the table.
+pub fn message_bound(error_trait: &str, has_receiver: bool) -> String {
+    let error_trait = error_trait_path(error_trait, has_receiver);
+    bound_text(
+        quote!(for<'__message> #error_trait<::cgp::macro_prelude::FormattedArguments<'__message>>),
+    )
+}
+
+/// The bound a raise of `source` needs: `CanRaiseErrorWithContext<source>` with a receiver, and
+/// `CanRaiseError<source>` without one.
+pub fn raise_bound(source: TokenStream, has_receiver: bool) -> String {
+    let error_trait = error_trait_path("CanRaiseError", has_receiver);
+    bound_text(quote!(#error_trait<#source>))
 }

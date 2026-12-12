@@ -28,11 +28,13 @@ fn write_level(text: &str) -> Result<(), fmt::Error> {
 }
 
 // Shows: each magic method becomes its inline `match`, or for `raise_error!` its direct call, on
-// the error traits through `::cgp::macro_prelude`, with `__Context__` as the context where the
-// `#[cgp_fn]` expansion has `Self`; the `where` clause lists `#[handle_error(...)]`'s bound first,
-// then each body bound in the order of first use across the methods, once each, so the second
-// method adds only `CanRaiseError<fmt::Error>`, on the provider impl and its `IsProviderFor` impl
-// alike; and the import of `HasErrorType` appears once.
+// the error traits with a context through `::cgp::macro_prelude`, each call passing
+// `Borrow::<__Context__>::borrow(&__context__)` first and each message as a `FormattedArguments`,
+// with `__Context__` as the context where the `#[cgp_fn]` expansion has `Self`; the `where` clause
+// lists `#[handle_error(...)]`'s bound first, then each body bound in the order of first use across
+// the methods, once each, so the second method adds only `CanRaiseErrorWithContext<fmt::Error>`,
+// on the provider impl and its `IsProviderFor` impl alike; and the import of `HasErrorType` appears
+// once.
 snapshot_cgp_impl! {
     #[cgp_impl(new LoadLevel)]
     #[handle_error(io::Error)]
@@ -57,10 +59,11 @@ snapshot_cgp_impl! {
         insta::assert_snapshot!(output, @r#"
         impl<__Context__> LevelLoader<__Context__> for LoadLevel
         where
-            __Context__: CanRaiseError<io::Error> + CanRaiseError<ParseIntError>
-                + for<'__message> CanWrapError<ArgumentsWithContext<'__message, __Context__>>
-                + for<'__message> CanRaiseError<ArgumentsWithContext<'__message, __Context__>>
-                + CanRaiseError<fmt::Error>,
+            __Context__: CanRaiseErrorWithContext<io::Error>
+                + CanRaiseErrorWithContext<ParseIntError>
+                + for<'__message> CanWrapErrorWithContext<FormattedArguments<'__message>>
+                + for<'__message> CanRaiseErrorWithContext<FormattedArguments<'__message>>
+                + CanRaiseErrorWithContext<fmt::Error>,
             __Context__: HasErrorType,
         {
             fn load_level(
@@ -73,7 +76,12 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanRaiseError<_>>::raise_error(__error__),
+                            <__Context__ as CanRaiseErrorWithContext<
+                                _,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                __error__,
+                            ),
                         )
                     }
                 }?;
@@ -83,27 +91,28 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanWrapError<
+                            <__Context__ as CanWrapErrorWithContext<
                                 _,
-                            >>::wrap_error(
-                                <__Context__ as CanRaiseError<
+                            >>::wrap_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                <__Context__ as CanRaiseErrorWithContext<
                                     ParseIntError,
-                                >>::raise_error(__error__),
-                                ArgumentsWithContext::new(
+                                >>::raise_error_with_context(
                                     ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
-                                    ::core::format_args!("parsing {path}"),
+                                    __error__,
                                 ),
+                                FormattedArguments::new(::core::format_args!("parsing {path}")),
                             ),
                         )
                     }
                 }?;
                 if level > 3 {
                     return Err(
-                        <__Context__ as CanRaiseError<
+                        <__Context__ as CanRaiseErrorWithContext<
                             _,
-                        >>::raise_error(
-                            ArgumentsWithContext::new(
-                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                        >>::raise_error_with_context(
+                            ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                            FormattedArguments::new(
                                 ::core::format_args!("{path} sets level {level}"),
                             ),
                         ),
@@ -115,7 +124,12 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanRaiseError<ParseIntError>>::raise_error(__error__),
+                            <__Context__ as CanRaiseErrorWithContext<
+                                ParseIntError,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                __error__,
+                            ),
                         )
                     }
                 }
@@ -130,7 +144,12 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanRaiseError<_>>::raise_error(__error__),
+                            <__Context__ as CanRaiseErrorWithContext<
+                                _,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                __error__,
+                            ),
                         )
                     }
                 }?;
@@ -140,7 +159,12 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanRaiseError<fmt::Error>>::raise_error(__error__),
+                            <__Context__ as CanRaiseErrorWithContext<
+                                fmt::Error,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                __error__,
+                            ),
                         )
                     }
                 }?;
@@ -150,16 +174,17 @@ snapshot_cgp_impl! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <__Context__ as CanWrapError<
+                            <__Context__ as CanWrapErrorWithContext<
                                 _,
-                            >>::wrap_error(
-                                <__Context__ as CanRaiseError<
+                            >>::wrap_error_with_context(
+                                ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
+                                <__Context__ as CanRaiseErrorWithContext<
                                     ParseIntError,
-                                >>::raise_error(__error__),
-                                ArgumentsWithContext::new(
+                                >>::raise_error_with_context(
                                     ::core::borrow::Borrow::<__Context__>::borrow(&__context__),
-                                    ::core::format_args!("reloading {path}"),
+                                    __error__,
                                 ),
+                                FormattedArguments::new(::core::format_args!("reloading {path}")),
                             ),
                         )
                     }
@@ -168,10 +193,11 @@ snapshot_cgp_impl! {
         }
         impl<__Context__> IsProviderFor<LevelLoaderComponent, __Context__, ()> for LoadLevel
         where
-            __Context__: CanRaiseError<io::Error> + CanRaiseError<ParseIntError>
-                + for<'__message> CanWrapError<ArgumentsWithContext<'__message, __Context__>>
-                + for<'__message> CanRaiseError<ArgumentsWithContext<'__message, __Context__>>
-                + CanRaiseError<fmt::Error>,
+            __Context__: CanRaiseErrorWithContext<io::Error>
+                + CanRaiseErrorWithContext<ParseIntError>
+                + for<'__message> CanWrapErrorWithContext<FormattedArguments<'__message>>
+                + for<'__message> CanRaiseErrorWithContext<FormattedArguments<'__message>>
+                + CanRaiseErrorWithContext<fmt::Error>,
             __Context__: HasErrorType,
         {}
         ///Provider `LoadLevel` for [`LevelLoader`].

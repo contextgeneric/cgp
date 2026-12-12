@@ -17,7 +17,9 @@ fn read(path: &str) -> Result<String, io::Error> {
 }
 
 // Shows: each magic method becomes its inline `match`, or for `raise_error!` its direct call, on
-// the error traits through `::cgp::macro_prelude`, with `Self` as the context; the `where` clause
+// the error traits with a context through `::cgp::macro_prelude`, each call passing
+// `Borrow::<Self>::borrow(&self)` first and each message as a `FormattedArguments`, with `Self` as
+// the context; the `where` clause
 // lists `#[handle_error(...)]`'s bound first, then each body bound in the order of first use, once
 // each; and the trait and the impl gain the `HasErrorType` import once.
 snapshot_cgp_fn! {
@@ -44,9 +46,9 @@ snapshot_cgp_fn! {
         impl<__Context__> LoadLevel for __Context__
         where
             Self: Validate,
-            Self: CanRaiseError<io::Error> + CanRaiseError<ParseIntError>
-                + for<'__message> CanWrapError<ArgumentsWithContext<'__message, Self>>
-                + for<'__message> CanRaiseError<ArgumentsWithContext<'__message, Self>>,
+            Self: CanRaiseErrorWithContext<io::Error> + CanRaiseErrorWithContext<ParseIntError>
+                + for<'__message> CanWrapErrorWithContext<FormattedArguments<'__message>>
+                + for<'__message> CanRaiseErrorWithContext<FormattedArguments<'__message>>,
             Self: HasErrorType,
         {
             fn load_level(&self, path: &str) -> Result<u32, <Self as HasErrorType>::Error> {
@@ -56,7 +58,12 @@ snapshot_cgp_fn! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <Self as CanRaiseError<_>>::raise_error(__error__),
+                            <Self as CanRaiseErrorWithContext<
+                                _,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<Self>::borrow(&self),
+                                __error__,
+                            ),
                         )
                     }
                 }?;
@@ -66,14 +73,17 @@ snapshot_cgp_fn! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <Self as CanWrapError<
+                            <Self as CanWrapErrorWithContext<
                                 _,
-                            >>::wrap_error(
-                                <Self as CanRaiseError<ParseIntError>>::raise_error(__error__),
-                                ArgumentsWithContext::new(
+                            >>::wrap_error_with_context(
+                                ::core::borrow::Borrow::<Self>::borrow(&self),
+                                <Self as CanRaiseErrorWithContext<
+                                    ParseIntError,
+                                >>::raise_error_with_context(
                                     ::core::borrow::Borrow::<Self>::borrow(&self),
-                                    ::core::format_args!("parsing {path}"),
+                                    __error__,
                                 ),
+                                FormattedArguments::new(::core::format_args!("parsing {path}")),
                             ),
                         )
                     }
@@ -84,12 +94,12 @@ snapshot_cgp_fn! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <Self as CanWrapError<
+                            <Self as CanWrapErrorWithContext<
                                 _,
-                            >>::wrap_error(
+                            >>::wrap_error_with_context(
+                                ::core::borrow::Borrow::<Self>::borrow(&self),
                                 __error__,
-                                ArgumentsWithContext::new(
-                                    ::core::borrow::Borrow::<Self>::borrow(&self),
+                                FormattedArguments::new(
                                     ::core::format_args!("validating {path}"),
                                 ),
                             ),
@@ -98,11 +108,11 @@ snapshot_cgp_fn! {
                 }?;
                 if level > 3 {
                     return Err(
-                        <Self as CanRaiseError<
+                        <Self as CanRaiseErrorWithContext<
                             _,
-                        >>::raise_error(
-                            ArgumentsWithContext::new(
-                                ::core::borrow::Borrow::<Self>::borrow(&self),
+                        >>::raise_error_with_context(
+                            ::core::borrow::Borrow::<Self>::borrow(&self),
+                            FormattedArguments::new(
                                 ::core::format_args!("{path} sets level {level}"),
                             ),
                         ),
@@ -114,7 +124,12 @@ snapshot_cgp_fn! {
                     }
                     ::core::result::Result::Err(__error__) => {
                         ::core::result::Result::Err(
-                            <Self as CanRaiseError<ParseIntError>>::raise_error(__error__),
+                            <Self as CanRaiseErrorWithContext<
+                                ParseIntError,
+                            >>::raise_error_with_context(
+                                ::core::borrow::Borrow::<Self>::borrow(&self),
+                                __error__,
+                            ),
                         )
                     }
                 }
