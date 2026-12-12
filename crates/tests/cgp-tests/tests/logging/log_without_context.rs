@@ -4,8 +4,9 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/log_providers.md.
 
-use cgp::core::log::{LogWithoutContext, LoggerComponent, LoggerWithContextComponent};
-use cgp::core::log_extra::{EnableLog, LogFilterComponent};
+use cgp::core::log::{
+    EnableLog, LogFilterComponent, LogWithoutContext, LoggerComponent, LoggerWithContextComponent,
+};
 use cgp::prelude::*;
 
 use super::recording::{Record, take_recorded_without_context};

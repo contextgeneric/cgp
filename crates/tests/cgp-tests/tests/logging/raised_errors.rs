@@ -12,9 +12,9 @@ use cgp::core::error::{
     ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
     RaiseErrorWithoutContext,
 };
-use cgp::core::log::{LoggerComponent, LoggerWithContextComponent};
-use cgp::core::log_extra::{
-    CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, NoCommonLogFields,
+use cgp::core::log::{
+    CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LoggerComponent,
+    LoggerWithContextComponent, NoCommonLogFields,
 };
 use cgp::extra::error::{DisplayError, ReturnError};
 use cgp::prelude::*;

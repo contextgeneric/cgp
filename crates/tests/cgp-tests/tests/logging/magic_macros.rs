@@ -12,10 +12,9 @@ use core::num::ParseIntError;
 use std::sync::Mutex;
 
 use cgp::core::log::{
-    IgnoreLog, LevelDebug, LevelInfo, LevelWarn, LoggerComponent, LoggerWithContextComponent,
-};
-use cgp::core::log_extra::{
-    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, LogFilterComponent, LogValue,
+    CommonLogFieldsGetter, CommonLogFieldsGetterComponent, EnableLog, IgnoreLog, LevelDebug,
+    LevelInfo, LevelWarn, LogFilterComponent, LogValue, LoggerComponent,
+    LoggerWithContextComponent,
 };
 use cgp::prelude::*;
 

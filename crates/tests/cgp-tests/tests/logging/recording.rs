@@ -9,8 +9,10 @@ use core::cell::RefCell;
 use core::fmt::Debug;
 use std::sync::Mutex;
 
-use cgp::core::log::{Logger, LoggerComponent, LoggerWithContext, LoggerWithContextComponent};
-use cgp::core::log_extra::{LogFields, LogPrimitive, LogValue};
+use cgp::core::log::{
+    LogFields, LogPrimitive, LogValue, Logger, LoggerComponent, LoggerWithContext,
+    LoggerWithContextComponent,
+};
 use cgp::prelude::*;
 
 std::thread_local! {
