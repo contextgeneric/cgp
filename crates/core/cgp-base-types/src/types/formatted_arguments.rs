@@ -1,9 +1,12 @@
 use core::fmt::{self, Arguments, Debug};
 
-/// A formatted error message raised without a context, as in a function without a receiver.
+/// A formatted error message, which a `#[handle_error]` magic method raises or wraps with.
 ///
-/// Never implements `Display` or `core::error::Error`, for the reason
-/// [`ArgumentsWithContext`](crate::types::ArgumentsWithContext) gives.
+/// Never implements `Display` or `core::error::Error`: it is declared
+/// [`IsUnimplemented`](crate::types::IsUnimplemented) for
+/// [`ErrorImplKind`](crate::traits::ErrorImplKind) and
+/// [`DisplayImplKind`](crate::traits::DisplayImplKind), so an impl of `Display` or `Error` for it
+/// would make those declarations overlap the kind traits' blanket impls.
 pub struct FormattedArguments<'a> {
     /// The message.
     pub arguments: Arguments<'a>,

@@ -9,8 +9,9 @@ use core::marker::PhantomData;
 use core::num::ParseIntError;
 
 use cgp::core::error::{
-    ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapper,
-    ErrorWrapperComponent,
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContext, ErrorRaiserWithContextComponent,
+    ErrorTypeProviderComponent, ErrorWrapper, ErrorWrapperComponent, ErrorWrapperWithContext,
+    ErrorWrapperWithContextComponent,
 };
 use cgp::core::field::traits::HasField;
 use cgp::prelude::*;
@@ -42,20 +43,6 @@ pub struct PinnedApp {
 }
 
 #[cgp_impl(new FormatMessage)]
-impl<'a, Context> ErrorRaiser<ArgumentsWithContext<'a, Context>> for Context
-where
-    Context: HasErrorType<Error = String> + HasField<Symbol!("name"), Value = String>,
-{
-    fn raise_error(message: ArgumentsWithContext<'a, Context>) -> String {
-        format!(
-            "[{}] {}",
-            message.context.get_field(PhantomData),
-            message.arguments
-        )
-    }
-}
-
-#[cgp_impl(FormatMessage)]
 impl<'a, Context> ErrorRaiser<FormattedArguments<'a>> for Context
 where
     Context: HasErrorType<Error = String>,
@@ -76,26 +63,47 @@ where
 }
 
 #[cgp_impl(new FormatWrap)]
-impl<'a, Context> ErrorWrapper<ArgumentsWithContext<'a, Context>> for Context
-where
-    Context: HasErrorType<Error = String> + HasField<Symbol!("name"), Value = String>,
-{
-    fn wrap_error(error: String, detail: ArgumentsWithContext<'a, Context>) -> String {
-        format!(
-            "[{}] {}: {error}",
-            detail.context.get_field(PhantomData),
-            detail.arguments
-        )
-    }
-}
-
-#[cgp_impl(FormatWrap)]
 impl<'a, Context> ErrorWrapper<FormattedArguments<'a>> for Context
 where
     Context: HasErrorType<Error = String>,
 {
     fn wrap_error(error: String, detail: FormattedArguments<'a>) -> String {
         format!("{}: {error}", detail.arguments)
+    }
+}
+
+/// Raises through the context's plain raiser, then prefixes the context's name, so a test sees
+/// that a call with a receiver reached the context.
+#[cgp_impl(new RaiseWithName)]
+impl<Context, Source> ErrorRaiserWithContext<Source> for Context
+where
+    Context: CanRaiseError<Source>
+        + HasErrorType<Error = String>
+        + HasField<Symbol!("name"), Value = String>,
+{
+    fn raise_error_with_context(&self, source: Source) -> String {
+        format!(
+            "[{}] {}",
+            self.get_field(PhantomData),
+            <Context as CanRaiseError<Source>>::raise_error(source)
+        )
+    }
+}
+
+/// Wraps through the context's plain wrapper, then prefixes the context's name.
+#[cgp_impl(new WrapWithName)]
+impl<Context, Detail> ErrorWrapperWithContext<Detail> for Context
+where
+    Context: CanWrapError<Detail>
+        + HasErrorType<Error = String>
+        + HasField<Symbol!("name"), Value = String>,
+{
+    fn wrap_error_with_context(&self, error: String, detail: Detail) -> String {
+        format!(
+            "[{}] {}",
+            self.get_field(PhantomData),
+            <Context as CanWrapError<Detail>>::wrap_error(error, detail)
+        )
     }
 }
 
@@ -166,6 +174,8 @@ delegate_components! {
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserComponent: FormatMessage,
         ErrorWrapperComponent: FormatWrap,
+        ErrorRaiserWithContextComponent: RaiseWithName,
+        ErrorWrapperWithContextComponent: WrapWithName,
         LevelLoaderComponent: LoadCheckedLevel,
     }
 }
@@ -175,6 +185,8 @@ delegate_components! {
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserComponent: FormatMessage,
         ErrorWrapperComponent: FormatWrap,
+        ErrorRaiserWithContextComponent: RaiseWithName,
+        ErrorWrapperWithContextComponent: WrapWithName,
         LevelLoaderComponent: LoadPinnedLevel,
     }
 }
@@ -190,7 +202,7 @@ check_components! {
 
 // Property: in `#[cgp_impl]`, for all methods of a provider with the bare header, each magic
 // method gives the result of its expansion written by hand with `__Context__` in place of `Self`:
-// with a receiver, a message carries the context, and without one it does not.
+// with a receiver, every raise and wrap goes through the context, and without one none does.
 // Relies on: the desugaring's unit tests under `QualifiedSelf::Type`, and the providers above.
 // Reaches: `"x"` fails to parse, so each magic method's `Err` arm runs; `"7"` parses but is above
 // the limit of 5, so `raise_error!` runs.
@@ -204,7 +216,7 @@ fn bare_header_provider_raises_and_wraps_in_every_method() {
     assert_eq!(app.load_level("3"), Ok(3));
     assert_eq!(
         app.load_level("x"),
-        Err("[app] loading x: not a number: invalid digit found in string".to_owned()),
+        Err("[app] loading x: [app] not a number: invalid digit found in string".to_owned()),
     );
     assert_eq!(
         app.load_level("7"),
@@ -213,8 +225,8 @@ fn bare_header_provider_raises_and_wraps_in_every_method() {
     assert_eq!(app.bump_level("3"), Ok(4));
     assert_eq!(
         app.bump_level("x"),
-        Err("[app] bumping by x: not a number: invalid digit found in string".to_owned()),
-        "a message under `&mut self` borrows the context",
+        Err("[app] bumping by x: [app] not a number: invalid digit found in string".to_owned()),
+        "a call under `&mut self` borrows the context",
     );
     assert_eq!(
         <App as CanLoadLevel>::parse_level("x"),
@@ -224,7 +236,9 @@ fn bare_header_provider_raises_and_wraps_in_every_method() {
 
 // Property: in `#[cgp_impl]`, for all methods of a provider whose header names its context with
 // `for Context`, the magic methods raise through that context, an untyped `.raise_error()` through
-// the attribute's listed source type, beside the provider's own pinned error import.
+// the attribute's listed source type, beside the provider's own pinned error import. The listed
+// type gives `CanRaiseErrorWithContext<ParseIntError>` to the methods with a receiver and
+// `CanRaiseError<ParseIntError>` to `parse_level`, which has none.
 // Relies on: `add_error_import`'s postcondition, which keeps the pinned import.
 // Reaches: `"x"` fails to parse, so `.raise_error()` runs its `Err` arm; `u32::MAX` parses, so
 // `raise_error!` runs.
@@ -236,7 +250,7 @@ fn for_context_provider_raises_with_a_pinned_import() {
 
     assert_eq!(
         app.load_level("x"),
-        Err("not a number: invalid digit found in string".to_owned()),
+        Err("[pinned] not a number: invalid digit found in string".to_owned()),
     );
     let max = u32::MAX.to_string();
     assert_eq!(

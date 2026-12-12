@@ -11,8 +11,8 @@ use cgp::prelude::*;
 
 /// Raises an error by formatting its source with `Display`.
 ///
-/// It also formats a message of `#[handle_error]`, an [`ArgumentsWithContext`] or a
-/// [`FormattedArguments`], into its text, picking the conversion through [`DisplayImplKind`].
+/// It also formats a message of `#[handle_error]`, a [`FormattedArguments`], into its text, picking
+/// the conversion through [`DisplayImplKind`].
 ///
 /// See [`DisplayError`](https://contextgeneric.dev/docs/reference/providers/error/display_error).
 pub struct DisplayError;
@@ -31,12 +31,6 @@ where
 {
     fn into_display_string(self) -> String {
         self.to_string()
-    }
-}
-
-impl<Context: ?Sized> IntoDisplayString<IsUnimplemented> for ArgumentsWithContext<'_, Context> {
-    fn into_display_string(self) -> String {
-        self.arguments.to_string()
     }
 }
 

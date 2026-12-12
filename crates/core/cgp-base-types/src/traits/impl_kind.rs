@@ -1,7 +1,7 @@
 use core::error::Error;
 use core::fmt::Display;
 
-use crate::types::{ArgumentsWithContext, FormattedArguments, IsImplemented, IsUnimplemented};
+use crate::types::{FormattedArguments, IsImplemented, IsUnimplemented};
 
 /// Whether a type implements `core::error::Error`, so that one error raiser can serve standard
 /// errors and other source types through separate impls of a trait keyed on the kind.
@@ -18,10 +18,6 @@ pub trait ErrorImplKind {
 
 impl<T: Error> ErrorImplKind for T {
     type Kind = IsImplemented;
-}
-
-impl<Context: ?Sized> ErrorImplKind for ArgumentsWithContext<'_, Context> {
-    type Kind = IsUnimplemented;
 }
 
 impl ErrorImplKind for FormattedArguments<'_> {
@@ -43,10 +39,6 @@ pub trait DisplayImplKind {
 
 impl<T: Display> DisplayImplKind for T {
     type Kind = IsImplemented;
-}
-
-impl<Context: ?Sized> DisplayImplKind for ArgumentsWithContext<'_, Context> {
-    type Kind = IsUnimplemented;
 }
 
 impl DisplayImplKind for FormattedArguments<'_> {

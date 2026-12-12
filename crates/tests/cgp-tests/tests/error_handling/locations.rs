@@ -6,8 +6,9 @@
 use core::panic::Location;
 
 use cgp::core::error::{
-    ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapper,
-    ErrorWrapperComponent,
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
+    ErrorWrapper, ErrorWrapperComponent, ErrorWrapperWithContextComponent,
+    RaiseErrorWithoutContext, WrapErrorWithoutContext,
 };
 use cgp::prelude::*;
 
@@ -24,8 +25,8 @@ pub struct Located {
 pub struct Failure;
 
 #[cgp_impl(new RecordRaise)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(_message: ArgumentsWithContext<'a, App>) -> Located {
+impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
+    fn raise_error(_message: FormattedArguments<'a>) -> Located {
         Located {
             raised: Location::caller().line(),
             wrapped: None,
@@ -44,8 +45,8 @@ impl ErrorRaiser<Failure> for App {
 }
 
 #[cgp_impl(new RecordWrap)]
-impl<'a> ErrorWrapper<ArgumentsWithContext<'a, App>> for App {
-    fn wrap_error(error: Located, _detail: ArgumentsWithContext<'a, App>) -> Located {
+impl<'a> ErrorWrapper<FormattedArguments<'a>> for App {
+    fn wrap_error(error: Located, _detail: FormattedArguments<'a>) -> Located {
         Located {
             raised: error.raised,
             wrapped: Some(Location::caller().line()),
@@ -57,9 +58,11 @@ delegate_components! {
     App {
         open ErrorRaiserComponent;
 
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
         ErrorTypeProviderComponent: UseType<Located>,
         ErrorWrapperComponent: RecordWrap,
-        @ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, App>: RecordRaise,
+        @ErrorRaiserComponent.<'a> FormattedArguments<'a>: RecordRaise,
         @ErrorRaiserComponent.Failure: RecordRaise,
     }
 }
@@ -105,8 +108,9 @@ pub fn raise_and_wrap(&self) -> (Result<(), Error>, u32) {
 }
 
 // Property: the location of every raise and wrap is the line of the magic method's call.
-// Relies on: `#[track_caller]` on `CanRaiseError` and `CanWrapError`, which every provider impl and
-// forwarding impl inherits (`cgp-error-eyre`'s `eyre_location.rs`, in `cgp-crates`).
+// Relies on: `#[track_caller]` on `CanRaiseError`, `CanWrapError`, and the traits with a context,
+// which every provider impl and forwarding impl inherits (`cgp-error-eyre`'s `eyre_location.rs`, in
+// `cgp-crates`), `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` included.
 // Concern: an earlier draft of the visitor reported the `#[cgp_fn]` attribute's line for
 // `raise_error!` and `.wrap_error`, and a line of `core`'s `result.rs` for `.raise_error()`,
 // through `map_err`.

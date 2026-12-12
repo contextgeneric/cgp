@@ -7,8 +7,9 @@ use core::num::ParseIntError;
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use cgp::core::error::{
-    ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapper,
-    ErrorWrapperComponent,
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
+    ErrorWrapper, ErrorWrapperComponent, ErrorWrapperWithContextComponent,
+    RaiseErrorWithoutContext, WrapErrorWithoutContext,
 };
 use cgp::prelude::*;
 
@@ -18,8 +19,8 @@ pub struct App {
 }
 
 #[cgp_impl(new FormatMessage)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
+impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
+    fn raise_error(message: FormattedArguments<'a>) -> String {
         message.arguments.to_string()
     }
 }
@@ -32,8 +33,8 @@ impl ErrorRaiser<ParseIntError> for App {
 }
 
 #[cgp_impl(new WrapMessage)]
-impl<'a> ErrorWrapper<ArgumentsWithContext<'a, App>> for App {
-    fn wrap_error(error: String, detail: ArgumentsWithContext<'a, App>) -> String {
+impl<'a> ErrorWrapper<FormattedArguments<'a>> for App {
+    fn wrap_error(error: String, detail: FormattedArguments<'a>) -> String {
         format!("{}: {error}", detail.arguments)
     }
 }
@@ -42,9 +43,11 @@ delegate_components! {
     App {
         open ErrorRaiserComponent;
 
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
         ErrorTypeProviderComponent: UseType<String>,
         ErrorWrapperComponent: WrapMessage,
-        @ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, App>: FormatMessage,
+        @ErrorRaiserComponent.<'a> FormattedArguments<'a>: FormatMessage,
         @ErrorRaiserComponent.ParseIntError: FormatMessage,
     }
 }

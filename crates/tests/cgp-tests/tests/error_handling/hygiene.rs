@@ -3,7 +3,10 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
-use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContext, ErrorRaiserWithContextComponent,
+    ErrorTypeProviderComponent,
+};
 use cgp::prelude::*;
 
 #[cgp_component(ScoreChecker)]
@@ -22,8 +25,8 @@ impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
 }
 
 #[cgp_impl(FormatMessage)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
+impl<'a> ErrorRaiserWithContext<FormattedArguments<'a>> for App {
+    fn raise_error_with_context(&self, message: FormattedArguments<'a>) -> String {
         format!("app: {}", message.arguments)
     }
 }
@@ -31,7 +34,7 @@ impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
 delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
-        ErrorRaiserComponent: FormatMessage,
+        [ErrorRaiserComponent, ErrorRaiserWithContextComponent]: FormatMessage,
         ScoreCheckerComponent: without_prelude::CheckScoreBelowTen,
     }
 }
@@ -72,8 +75,8 @@ use without_prelude::{CheckLevel, CheckName};
 // Property: the expansion does not depend on the caller's imports.
 // Concern: an earlier draft of the visitor named the bounds of a function without a receiver as a
 // bare `CanRaiseError`, which failed with `E0405` in a module without the prelude; a receiver adds
-// the paths of `ArgumentsWithContext` and `Borrow`, and a provider adds its context type in place
-// of `Self`.
+// the paths of `CanRaiseErrorWithContext` and `Borrow`, and a provider adds its context type in
+// place of `Self`.
 // Handled: the expansion names every CGP item through `::cgp::macro_prelude` and every standard one
 // through `::core`.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.

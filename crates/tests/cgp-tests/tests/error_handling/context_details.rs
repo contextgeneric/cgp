@@ -1,10 +1,13 @@
-//! A higher-order raiser keyed on `ArgumentsWithContext` reads the context that raised a message
-//! and adds a detail from it, here a session ID, before deferring to `DisplayError`. The context
-//! borrows its configuration, which the message's higher-ranked bound allows.
+//! A higher-order raiser with a context reads the context that raised a message and adds a detail
+//! from it, here a session ID, before deferring to `DisplayError`. The context borrows its
+//! configuration, which the message's higher-ranked bound allows.
 //!
 //! See cgp-knowledge-base/cgp/concepts/modular-error-handling.md.
 
-use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContext, ErrorRaiserWithContextComponent,
+    ErrorTypeProviderComponent,
+};
 use cgp::extra::error::{DisplayError, ReturnError};
 use cgp::prelude::*;
 
@@ -17,16 +20,16 @@ pub trait HasSession {
 #[cgp_impl(new WithSession<Inner>)]
 #[uses(HasSession)]
 #[use_type(HasErrorType.Error)]
-impl<'a, Inner> ErrorRaiser<ArgumentsWithContext<'a, Self>>
+impl<'a, Inner> ErrorRaiserWithContext<FormattedArguments<'a>>
 where
-    Inner: for<'b> ErrorRaiser<Self, ArgumentsWithContext<'b, Self>>,
+    Inner: for<'b> ErrorRaiser<Self, FormattedArguments<'b>>,
 {
-    fn raise_error(message: ArgumentsWithContext<'a, Self>) -> Error {
-        let context = message.context;
-        Inner::raise_error(ArgumentsWithContext::new(
-            context,
-            format_args!("[session {}] {}", context.session(), message.arguments),
-        ))
+    fn raise_error_with_context(&self, message: FormattedArguments<'a>) -> Error {
+        Inner::raise_error(FormattedArguments::new(format_args!(
+            "[session {}] {}",
+            self.session(),
+            message.arguments
+        )))
     }
 }
 
@@ -42,7 +45,7 @@ delegate_components! {
 
         ErrorTypeProviderComponent: UseType<String>,
         @ErrorRaiserComponent.String: ReturnError,
-        @ErrorRaiserComponent.<'m> ArgumentsWithContext<'m, App<'a>>: WithSession<DisplayError>,
+        ErrorRaiserWithContextComponent: WithSession<DisplayError>,
         @ErrorRaiserComponent.<'m> FormattedArguments<'m>: DisplayError,
     }
 }
@@ -57,17 +60,17 @@ pub fn read_entry(&self, config: &str, key: &str) -> Result<String, Error> {
         .ok_or_else(|| raise_error!("no entry {key:?}"))
 }
 
-// Property: for every message m that a `#[handle_error]` function of a context c raises, with
-//   `ArgumentsWithContext` wired to `WithSession<DisplayError>`, the error is "[session S] "
-//   followed by m's text, where S is c's session.
+// Property: for every message m that a `#[handle_error]` function with a receiver raises on a
+//   context c, with `ErrorRaiserWithContextComponent` wired to `WithSession<DisplayError>`, the
+//   error is "[session S] " followed by m's text, where S is c's session.
 // Relies on: `DisplayError` raising a message as its text through the `String` raiser
-//   (`display_error_messages.rs`), and the magic method passing the function's context in the
-//   message.
+//   (`display_error_messages.rs`), and the magic method passing the function's receiver as the
+//   context.
 // Reaches: the key is missing from the configuration, so `ok_or_else` raises the message. The
 //   function takes the configuration as an argument, since neither an `#[implicit]` argument nor a
 //   getter reads the borrowed `&'a str` field.
 // Concern: the context borrows its configuration, and the bound the magic method adds,
-//   `for<'m> CanRaiseError<ArgumentsWithContext<'m, Self>>`, could require a `'static` context.
+//   `for<'m> CanRaiseErrorWithContext<FormattedArguments<'m>>`, could require a `'static` context.
 // Handled: the bound quantifies over the message's lifetime alone, so it holds for `App<'a>`.
 // Concern: the provider builds a new message whose `format_args!` lives shorter than the impl's
 //   `'a`; an inner bound on `'a` rather than a higher-ranked one fails to borrow-check (`E0716`).

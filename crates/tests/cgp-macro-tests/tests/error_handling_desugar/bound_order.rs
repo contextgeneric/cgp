@@ -29,11 +29,11 @@ fn bounds_follow_the_calls_in_order_without_duplicates() {
     assert_eq!(
         bounds,
         vec![
-            raise_bound(quote!(A)),
+            raise_bound(quote!(A), true),
             message_bound("CanWrapError", true),
-            raise_bound(quote!(B)),
-            raise_bound(quote!(C)),
-            raise_bound(quote!(D)),
+            raise_bound(quote!(B), true),
+            raise_bound(quote!(C), true),
+            raise_bound(quote!(D), true),
             message_bound("CanRaiseError", true),
         ],
     );

@@ -43,9 +43,9 @@ fn listed_bounds_come_first_and_body_bounds_join_once() {
     assert_eq!(
         bounds,
         vec![
-            raise_bound(quote::quote!(A)),
-            raise_bound(quote::quote!(B)),
-            raise_bound(quote::quote!(C)),
+            raise_bound(quote::quote!(A), true),
+            raise_bound(quote::quote!(B), true),
+            raise_bound(quote::quote!(C), true),
             message_bound("CanWrapError", true),
         ],
     );
@@ -54,9 +54,9 @@ fn listed_bounds_come_first_and_body_bounds_join_once() {
 // Property: the postcondition of `desugar_impl_items`: the bounds of every method, in the methods'
 // order, each once, with each method desugared under its own receiver.
 // Relies on: the postcondition of `desugar_body` for each method's own bounds.
-// Reaches: the second method shares `CanRaiseError<A>` with the first and adds a bound of its own;
-// it lacks a receiver, so its message bound names `FormattedArguments`; the `const` item is not a
-// method and is left alone.
+// Reaches: both methods raise `A`, but the first has a receiver and the second has none, so the
+// first needs `CanRaiseErrorWithContext<A>` and the second `CanRaiseError<A>` and the plain
+// message bound; the `const` item is not a method and is left alone.
 #[test]
 fn impl_items_join_their_methods_bounds_once() {
     let attribute: HandleErrorAttribute = parse_str("").unwrap();
@@ -86,8 +86,45 @@ fn impl_items_join_their_methods_bounds_once() {
     assert_eq!(
         bounds,
         vec![
-            raise_bound(quote::quote!(A)),
+            raise_bound(quote::quote!(A), true),
+            raise_bound(quote::quote!(A), false),
             message_bound("CanWrapError", false),
+        ],
+    );
+}
+
+// Property: the postconditions of `desugar_body` and `desugar_impl_items` together: a listed source
+// error gives each method the raise bound of its own receiver, so a block that mixes methods with
+// and without a receiver needs both bounds, each once.
+// Relies on: the postcondition of `desugar_body` for each method's listed bounds.
+// Reaches: `run` has a receiver and `rerun` has none, and neither body raises, so every bound comes
+// from the attribute's list.
+#[test]
+fn listed_bounds_follow_each_methods_receiver() {
+    let attribute: HandleErrorAttribute = parse_str("E").unwrap();
+    let mut item_impl: ItemImpl = parse_quote! {
+        impl Runner {
+            fn run(&self) {}
+
+            fn again(&self) {}
+
+            fn rerun() {}
+        }
+    };
+
+    let bounds = attribute
+        .desugar_impl_items(&QualifiedSelf::SelfType, &mut item_impl.items)
+        .unwrap();
+    let bounds: Vec<String> = bounds
+        .iter()
+        .map(|bound| bound.to_token_stream().to_string())
+        .collect();
+
+    assert_eq!(
+        bounds,
+        vec![
+            raise_bound(quote::quote!(E), true),
+            raise_bound(quote::quote!(E), false),
         ],
     );
 }

@@ -1,7 +1,6 @@
-//! `cgp-error-extra`'s `DisplayError` formats a message of `#[handle_error]`, an
-//! `ArgumentsWithContext` or a `FormattedArguments`, into its text and forwards the text to the
-//! context's own `String` raiser or wrapper, so a context whose error is a `String` raises
-//! formatted messages through it.
+//! `cgp-error-extra`'s `DisplayError` formats a message of `#[handle_error]`, a
+//! `FormattedArguments`, into its text and forwards the text to the context's own `String` raiser or
+//! wrapper, so a context whose error is a `String` raises formatted messages through it.
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/error_providers.md.
 
@@ -39,52 +38,34 @@ delegate_components! {
         ErrorTypeProviderComponent: UseType<String>,
         @ErrorRaiserComponent.String: ReturnError,
         @ErrorRaiserComponent.<'a> FormattedArguments<'a>: DisplayError,
-        @ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, StringApp>: DisplayError,
         @ErrorWrapperComponent.String: PrefixDetail,
         @ErrorWrapperComponent.<'a> FormattedArguments<'a>: DisplayError,
-        @ErrorWrapperComponent.<'a> ArgumentsWithContext<'a, StringApp>: DisplayError,
     }
 }
 
 check_components! {
     StringApp {
-        ErrorRaiserComponent: [
-            String,
-            FormattedArguments<'static>,
-            ArgumentsWithContext<'static, StringApp>,
-        ],
-        ErrorWrapperComponent: [
-            String,
-            FormattedArguments<'static>,
-            ArgumentsWithContext<'static, StringApp>,
-        ],
+        ErrorRaiserComponent: [String, FormattedArguments<'static>],
+        ErrorWrapperComponent: [String, FormattedArguments<'static>],
     }
 }
 
-// Property: for every formatted message m, of either message type, raising m through
+// Property: for every formatted message m, raising m through
 //   `DisplayError` gives what the context's `String` raiser gives for m's text, and wrapping with
 //   m gives what the `String` wrapper gives for m's text.
 // Relies on: `ReturnError` returning a `String` as the error, and `PrefixDetail` wrapping a
 //   `String` as `"{detail}: {error}"`, both plain on reading.
-// Reaches: each message type is wired to `DisplayError` alone, and neither implements `Display`,
-//   so each call takes `DisplayError`'s `IsUnimplemented` conversion.
+// Reaches: the message type is wired to `DisplayError` alone and does not implement `Display`, so
+//   each call takes `DisplayError`'s `IsUnimplemented` conversion.
 #[test]
 fn test_display_error_formats_messages() {
     let code = 7;
 
     let error = StringApp::raise_error(FormattedArguments::new(format_args!("code {code}")));
-    assert_eq!(error, "code 7", "FormattedArguments");
-    let error = StringApp::raise_error(ArgumentsWithContext::new(
-        &StringApp,
-        format_args!("code {code}"),
-    ));
-    assert_eq!(error, "code 7", "ArgumentsWithContext");
+    assert_eq!(error, "code 7");
 
     let error = StringApp::raise_error(String::from("disk full"));
     let error = StringApp::wrap_error(error, FormattedArguments::new(format_args!("step {code}")));
-    let error = StringApp::wrap_error(
-        error,
-        ArgumentsWithContext::new(&StringApp, format_args!("run {code}")),
-    );
+    let error = StringApp::wrap_error(error, FormattedArguments::new(format_args!("run {code}")));
     assert_eq!(error, "run 7: step 7: disk full");
 }

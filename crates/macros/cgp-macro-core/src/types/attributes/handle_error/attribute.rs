@@ -10,7 +10,8 @@ use crate::visitors::{QualifiedSelf, desugar_error_handlers};
 /// A parsed `#[handle_error]` attribute, which `#[cgp_fn]` and `#[cgp_impl]` share.
 #[derive(Default, Clone)]
 pub struct HandleErrorAttribute {
-    /// The source error types the attribute lists, each needing a `CanRaiseError` bound.
+    /// The source error types the attribute lists, each needing a raise bound that follows the
+    /// receiver of the function it applies to.
     pub source_errors: Punctuated<Type, Comma>,
 }
 
@@ -35,8 +36,8 @@ impl HandleErrorAttribute {
 
     /// Desugars one body and returns the `Self` bounds it needs.
     ///
-    /// Postcondition: the result is the `CanRaiseError` bound of each listed source error, in the
-    /// attribute's order, followed by the bounds `desugar_error_handlers` returns for `body` that
+    /// Postcondition: the result is the raise bound of each listed source error for `receiver`, in
+    /// the attribute's order, followed by the bounds `desugar_error_handlers` returns for `body` that
     /// are not already among them; no bound appears twice.
     pub fn desugar_body(
         &self,
@@ -44,9 +45,10 @@ impl HandleErrorAttribute {
         receiver: Option<&Receiver>,
         body: &mut Block,
     ) -> syn::Result<Vec<TypeParamBound>> {
-        let mut bounds: Vec<TypeParamBound> = to_source_error_bounds(self.source_errors.iter())?
-            .into_iter()
-            .collect();
+        let mut bounds: Vec<TypeParamBound> =
+            to_source_error_bounds(receiver.is_some(), self.source_errors.iter())?
+                .into_iter()
+                .collect();
 
         for bound in desugar_error_handlers(qualified_self, receiver, body)? {
             if !bounds.contains(&bound) {

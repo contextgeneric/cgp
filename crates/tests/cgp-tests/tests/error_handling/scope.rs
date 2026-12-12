@@ -3,7 +3,10 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
-use cgp::core::error::{ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
+    RaiseErrorWithoutContext,
+};
 use cgp::prelude::*;
 
 pub struct App;
@@ -22,6 +25,7 @@ delegate_components! {
     App {
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserComponent: FormatMessage,
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
     }
 }
 

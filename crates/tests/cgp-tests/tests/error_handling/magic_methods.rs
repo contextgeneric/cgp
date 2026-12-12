@@ -1,12 +1,14 @@
 //! Each magic method in a `#[cgp_fn]` function raises or wraps the error that its expansion,
-//! written by hand, would: with a receiver, a message carries the context, and without one it does
-//! not.
+//! written by hand, would: with a receiver, every call goes through `CanRaiseErrorWithContext` or
+//! `CanWrapErrorWithContext`, whose providers read the context, and without one through
+//! `CanRaiseError` or `CanWrapError`.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
 use cgp::core::error::{
-    ErrorRaiser, ErrorRaiserComponent, ErrorTypeProviderComponent, ErrorWrapper,
-    ErrorWrapperComponent,
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContext, ErrorRaiserWithContextComponent,
+    ErrorTypeProviderComponent, ErrorWrapper, ErrorWrapperComponent, ErrorWrapperWithContext,
+    ErrorWrapperWithContextComponent,
 };
 use cgp::prelude::*;
 
@@ -20,13 +22,6 @@ pub struct App {
 pub struct Failure(pub &'static str);
 
 #[cgp_impl(new FormatMessage)]
-impl<'a> ErrorRaiser<ArgumentsWithContext<'a, App>> for App {
-    fn raise_error(message: ArgumentsWithContext<'a, App>) -> String {
-        format!("[{}] {}", message.context.name, message.arguments)
-    }
-}
-
-#[cgp_impl(FormatMessage)]
 impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
     fn raise_error(message: FormattedArguments<'a>) -> String {
         message.arguments.to_string()
@@ -41,16 +36,36 @@ impl ErrorRaiser<Failure> for App {
 }
 
 #[cgp_impl(new WrapMessage)]
-impl<'a> ErrorWrapper<ArgumentsWithContext<'a, App>> for App {
-    fn wrap_error(error: String, detail: ArgumentsWithContext<'a, App>) -> String {
-        format!("[{}] {}: {error}", detail.context.name, detail.arguments)
-    }
-}
-
-#[cgp_impl(WrapMessage)]
 impl<'a> ErrorWrapper<FormattedArguments<'a>> for App {
     fn wrap_error(error: String, detail: FormattedArguments<'a>) -> String {
         format!("{}: {error}", detail.arguments)
+    }
+}
+
+/// Raises through the context's plain raiser, then prefixes the context's name, so a test sees
+/// that a call with a receiver reached the context.
+#[cgp_impl(new RaiseWithName)]
+#[uses(CanRaiseError<Source>)]
+impl<Source> ErrorRaiserWithContext<Source> for App {
+    fn raise_error_with_context(&self, source: Source) -> String {
+        format!(
+            "[{}] {}",
+            self.name,
+            <App as CanRaiseError<Source>>::raise_error(source)
+        )
+    }
+}
+
+/// Wraps through the context's plain wrapper, then prefixes the context's name.
+#[cgp_impl(new WrapWithName)]
+#[uses(CanWrapError<Detail>)]
+impl<Detail> ErrorWrapperWithContext<Detail> for App {
+    fn wrap_error_with_context(&self, error: String, detail: Detail) -> String {
+        format!(
+            "[{}] {}",
+            self.name,
+            <App as CanWrapError<Detail>>::wrap_error(error, detail)
+        )
     }
 }
 
@@ -60,7 +75,8 @@ delegate_components! {
 
         ErrorTypeProviderComponent: UseType<String>,
         ErrorWrapperComponent: WrapMessage,
-        @ErrorRaiserComponent.<'a> ArgumentsWithContext<'a, App>: FormatMessage,
+        ErrorRaiserWithContextComponent: RaiseWithName,
+        ErrorWrapperWithContextComponent: WrapWithName,
         @ErrorRaiserComponent.<'a> FormattedArguments<'a>: FormatMessage,
         @ErrorRaiserComponent.Failure: FormatMessage,
     }
@@ -134,11 +150,17 @@ pub fn parse_first_level(level: u32) -> Result<u32, Error> {
 
 #[cgp_fn]
 #[handle_error]
+pub fn find_without_context(key: &str) -> Result<u32, Error> {
+    find(key).raise_error::<Failure>()
+}
+
+#[cgp_fn]
+#[handle_error]
 pub fn lookup_without_context(key: &str) -> Result<u32, Error> {
     find(key).raise_and_wrap_error::<Failure>("looking up {key}")
 }
 
-// One function per receiver form beside `&self`, each building a message from the context.
+// One function per receiver form beside `&self`, each raising through the context.
 
 #[cgp_fn]
 #[handle_error]
@@ -182,9 +204,11 @@ fn app() -> App {
     }
 }
 
-// Property: for `raise_error!` with a receiver, the message raised is
-// `ArgumentsWithContext::new(self, format_args!(…))`, and the `Ok` path is untouched.
-// Relies on: the desugaring's unit tests; `FormatMessage` prints the context's name.
+// Property: for `raise_error!` with a receiver, the error is
+// `self.raise_error_with_context(FormattedArguments::new(format_args!(…)))`, and the `Ok` path is
+// untouched.
+// Relies on: the desugaring's unit tests; `RaiseWithName` prints the context's name before the
+// plain raiser's text.
 #[test]
 fn raise_error_macro_raises_the_message_with_its_context() {
     assert_eq!(app().check_code(0), Ok(0));
@@ -194,16 +218,20 @@ fn raise_error_macro_raises_the_message_with_its_context() {
 }
 
 // Property: for `.raise_error::<E>()` and for `.raise_error()` with `E` listed in
-// `#[handle_error(E)]`, the error is raised as `E`, and the value passes through.
+// `#[handle_error(E)]`, the error is raised as `E` through the context, and the value passes
+// through.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 // Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
 fn raise_error_raises_the_source_error() {
     assert_eq!(app().lookup("present"), Ok(1));
-    assert_eq!(app().lookup("absent"), Err("failure: missing".to_owned()));
+    assert_eq!(
+        app().lookup("absent"),
+        Err("[app] failure: missing".to_owned())
+    );
     assert_eq!(
         app().lookup_untyped("absent"),
-        Err("failure: missing".to_owned())
+        Err("[app] failure: missing".to_owned())
     );
 }
 
@@ -219,7 +247,8 @@ fn wrap_error_wraps_the_abstract_error() {
     );
 }
 
-// Property: for `.raise_and_wrap_error::<E>`, the error is raised as `E`, then wrapped.
+// Property: for `.raise_and_wrap_error::<E>`, the error is raised as `E`, then wrapped, both
+// through the context.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 // Reaches: `"absent"` makes `find` fail, so the `Err` arm runs.
 #[test]
@@ -227,11 +256,11 @@ fn raise_and_wrap_error_raises_then_wraps() {
     assert_eq!(app().lookup_in_detail("present"), Ok(1));
     assert_eq!(
         app().lookup_in_detail("absent"),
-        Err("[app] looking up absent: failure: missing".to_owned()),
+        Err("[app] looking up absent: [app] failure: missing".to_owned()),
     );
 }
 
-// Property: for every receiver form, the message borrows the context through `Borrow<Self>`.
+// Property: for every receiver form, the call borrows the context through `Borrow<Self>`.
 // Concern: a `&'a self` receiver declares `'a` on the impl, which a `for<'a>` binder on the message
 // bound would shadow (`E0496`).
 // Handled: the message bounds use the binder `for<'__message>`.
@@ -279,8 +308,8 @@ fn named_arguments_reach_format_args() {
     );
 }
 
-// Property: without a receiver, each message is a `FormattedArguments`, which carries no
-// context.
+// Property: without a receiver, each call goes through `CanRaiseError` or `CanWrapError`, whose
+// providers here carry no context.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn messages_without_a_receiver_carry_no_context() {
@@ -289,6 +318,10 @@ fn messages_without_a_receiver_carry_no_context() {
     assert_eq!(
         App::parse_first_level(5),
         Err("first level: level 5 is above 3".to_owned()),
+    );
+    assert_eq!(
+        App::find_without_context("absent"),
+        Err("failure: missing".to_owned())
     );
     assert_eq!(
         App::lookup_without_context("absent"),
