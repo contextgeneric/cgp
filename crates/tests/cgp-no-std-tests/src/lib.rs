@@ -69,8 +69,8 @@ check_components! {
     }
 }
 
-/// A `#[handle_error]` function, so the build exercises the magic methods' expansion and the
-/// message types.
+/// A `#[handle_error]` function, so the build exercises the magic methods' expansion through the
+/// error traits with a context, and the message type.
 #[cgp_fn]
 #[handle_error]
 pub fn check_count(&self, #[implicit] count: u32) -> Result<u32, Error> {
