@@ -1,7 +1,6 @@
 //! `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` serve a raise and a wrap made with a
-//! receiver through the context's own `CanRaiseError` and `CanWrapError`, discarding the context,
-//! whether the context wires them by their bare keys or, inside `DefaultNamespace`, by each key's
-//! path.
+//! receiver through the context's own `CanRaiseError` and `CanWrapError`, discarding the context.
+//! The tests wire them by their bare keys and, inside `DefaultNamespace`, by each key's path.
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/error_providers.md.
 

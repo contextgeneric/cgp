@@ -34,8 +34,9 @@ logger, so a dropped level never evaluates the call's fields.
 
 Projects reach these components through the `cgp` crate, which re-exports them as
 `cgp::core::log` beside the items of `cgp-log`, so they depend on
-[`cgp`](https://crates.io/crates/cgp) alone, as the example does. The backends that record through `tracing`, `log`, and `slog` are separate crates in
-the [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
+[`cgp`](https://crates.io/crates/cgp) alone, as the example does. The backends that record
+through `tracing`, `log`, and `slog` are separate crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 To learn CGP itself, the [CGP website](https://contextgeneric.dev/) starts from a first program, and
 the [`cgp` crate's documentation](https://docs.rs/cgp) covers the whole API.

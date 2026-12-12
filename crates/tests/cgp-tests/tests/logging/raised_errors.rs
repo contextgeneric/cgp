@@ -1,7 +1,7 @@
-//! A higher-order raiser logs each error after its inner raiser raises it: one without a context,
-//! an `ErrorRaiser` that logs through `CanLog` since `raise_error` has no receiver, and one with a
-//! context, an `ErrorRaiserWithContext` that logs through `CanLogWithContext` into the calling
-//! context.
+//! A higher-order raiser logs each error after its inner raiser raises it. `LogRaisedError` is an
+//! `ErrorRaiser`, so it logs through `CanLog`, since `raise_error` has no receiver.
+//! `LogRaisedErrorWithContext` is an `ErrorRaiserWithContext`, so it logs through
+//! `CanLogWithContext` into the calling context.
 //!
 //! See cgp-knowledge-base/cgp/reference/components/can_raise_error.md and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_log.md.

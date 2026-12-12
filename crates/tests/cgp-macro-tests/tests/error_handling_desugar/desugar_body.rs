@@ -54,9 +54,9 @@ fn listed_bounds_come_first_and_body_bounds_join_once() {
 // Property: the postcondition of `desugar_impl_items`: the bounds of every method, in the methods'
 // order, each once, with each method desugared under its own receiver.
 // Relies on: the postcondition of `desugar_body` for each method's own bounds.
-// Reaches: both methods raise `A`, but the first has a receiver and the second has none, so the
-// first needs `CanRaiseErrorWithContext<A>` and the second `CanRaiseError<A>` and the plain
-// message bound; the `const` item is not a method and is left alone.
+// Reaches: both methods raise `A`. The first has a receiver, so it needs
+// `CanRaiseErrorWithContext<A>`; the second has none, so it needs `CanRaiseError<A>` and the plain
+// message bound. The `const` item is not a method and is left alone.
 #[test]
 fn impl_items_join_their_methods_bounds_once() {
     let attribute: HandleErrorAttribute = parse_str("").unwrap();
