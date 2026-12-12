@@ -11,8 +11,9 @@ use cgp::prelude::*;
 
 use self::providers::PrefixDetail;
 
-/// The test's own provider, in a module of its own so that its provider trait, which the context
-/// also implements, leaves the context's `wrap_error` calls below unambiguous.
+/// The test's own provider, kept in a module of its own. The context also implements its provider
+/// trait, so importing that trait here would make the context's `wrap_error` calls below
+/// ambiguous.
 mod providers {
     use cgp::core::error::{ErrorWrapper, ErrorWrapperComponent};
     use cgp::prelude::*;

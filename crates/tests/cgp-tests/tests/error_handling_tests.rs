@@ -5,7 +5,7 @@
 //! `.raise_and_wrap_error()`. The tests run each magic method end to end against test-local error
 //! providers, check where each error records its location, when a message's arguments run, and what
 //! the rewrite keeps as written. One test wires a raiser that adds a detail from the context to
-//! each message before `DisplayError` raises it, and two test how `DisplayError` formats messages
+//! each message before `DisplayError` raises it. Two more test how `DisplayError` formats messages
 //! and other displayable values for a context whose error is a `String`. This concept owns the
 //! `#[handle_error]` expansion snapshots, one per host.
 //!

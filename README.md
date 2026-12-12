@@ -46,7 +46,7 @@ cgp = { version = "0.8.0", default-features = false, features = ["alloc"] }
 ```
 
 The error backends are separate crates in the
-[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository: `cgp-error-anyhow` and
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository. `cgp-error-anyhow` and
 `cgp-error-std` need `alloc`, and `cgp-error-eyre` needs `std`.
 
 ## A quick look

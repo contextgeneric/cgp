@@ -11,9 +11,9 @@ use cgp::prelude::*;
 
 use self::providers::{MarkRaised, PrefixDetail};
 
-/// The test's own providers, in a module of their own so that their provider traits, which the
-/// context also implements, leave the context's `raise_error` and `wrap_error` calls below
-/// unambiguous.
+/// The test's own providers, kept in a module of their own. The context also implements their
+/// provider traits, so importing those traits here would make the context's `raise_error` and
+/// `wrap_error` calls below ambiguous.
 mod providers {
     use cgp::core::error::{
         ErrorRaiser, ErrorRaiserComponent, ErrorWrapper, ErrorWrapperComponent,
@@ -67,8 +67,8 @@ check_components! {
 // Relies on: `MarkRaised` raising a `String` as `"raised: {source}"` and `PrefixDetail` wrapping as
 //   `"{detail}: {error}"`, both plain on reading.
 // Reaches: `ParseIntError` and `u32` are wired to `DisplayError` alone, so each call takes the
-//   formatting path, and the `"raised: "` prefix shows that the text reached the context's own
-//   `String` raiser rather than becoming the error directly.
+//   formatting path. The `"raised: "` prefix shows that the text reached the context's own `String`
+//   raiser rather than becoming the error directly.
 #[test]
 fn test_display_error_forwarding() {
     let source = "http".parse::<u16>().unwrap_err();
