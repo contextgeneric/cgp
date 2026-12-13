@@ -8,6 +8,8 @@ use crate::types::cgp_module::ModuleTypeItem;
 pub struct ModuleTypeNames {
     /// Each module type by name.
     pub types: BTreeMap<Ident, ModuleTypeName>,
+    /// The module's `#[generics]` parameters, which a type that mentions one keeps on its alias.
+    pub module_generics: Vec<Ident>,
 }
 
 /// One module type, as the rewrites see it.
@@ -35,8 +37,13 @@ pub enum ModuleTypeKind {
 
 impl ModuleTypeNames {
     /// The names of `types`, with each type's parameters from `params`, which holds an entry for
-    /// every type, as `infer_module_type_params` gives it.
-    pub fn new(types: &[ModuleTypeItem], params: &BTreeMap<Ident, Vec<Ident>>) -> Self {
+    /// every type, as `infer_module_type_params` gives it, and the module's `#[generics]`
+    /// parameters.
+    pub fn new(
+        types: &[ModuleTypeItem],
+        params: &BTreeMap<Ident, Vec<Ident>>,
+        module_generics: &[Ident],
+    ) -> Self {
         let types = types
             .iter()
             .map(|item| {
@@ -56,7 +63,21 @@ impl ModuleTypeNames {
             })
             .collect();
 
-        Self { types }
+        Self {
+            types,
+            module_generics: module_generics.to_vec(),
+        }
+    }
+
+    /// The module generics among `ident`'s parameters, in order, which its alias takes after
+    /// `Context`, so a reference over `Self` names them after `Self`, as `Amount<Self, T>`.
+    pub fn module_generics_of(&self, ident: &Ident) -> Vec<Ident> {
+        self.types[ident]
+            .params
+            .iter()
+            .filter(|param| self.module_generics.contains(param))
+            .cloned()
+            .collect()
     }
 
     /// The module type named `ident`, if there is one.

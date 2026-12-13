@@ -6,6 +6,7 @@ pub mod inference_matches_reachability;
 pub mod inference_orders_generics_after_aliases;
 pub mod mentions_by_position;
 pub mod mentions_of_generic_module_types;
+pub mod module_generics_follow_self;
 pub mod nested_items_keep_their_names;
 pub mod recursive_aliases_end;
 pub mod self_projections_in_impl_predicates;
@@ -42,6 +43,15 @@ pub fn module_names(
     items: &[Item],
     params: &[(&str, &[&str])],
 ) -> (Vec<ModuleTypeItem>, ModuleTypeNames) {
+    module_names_with_generics(items, params, &[])
+}
+
+/// [`module_names`], for a module whose `#[generics]` parameters are `module_generics`.
+pub fn module_names_with_generics(
+    items: &[Item],
+    params: &[(&str, &[&str])],
+    module_generics: &[&str],
+) -> (Vec<ModuleTypeItem>, ModuleTypeNames) {
     let types: Vec<ModuleTypeItem> = items
         .iter()
         .map(|item| ModuleTypeItem::from_item(item).expect("a module type"))
@@ -55,7 +65,8 @@ pub fn module_names(
             )
         })
         .collect();
-    let names = ModuleTypeNames::new(&types, &params);
+    let module_generics: Vec<Ident> = module_generics.iter().map(|name| ident(name)).collect();
+    let names = ModuleTypeNames::new(&types, &params, &module_generics);
     (types, names)
 }
 

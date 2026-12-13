@@ -102,7 +102,7 @@ impl VisitMut for RewriteInFunctions<'_> {
             let args = angle_bracketed(args);
             parse_quote!(Self::#ident #args)
         } else if name.has_params() {
-            type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+            alias_over_self(self.names, &ident, args)
         } else {
             type_with_args(&ident, args)
         };
@@ -145,8 +145,9 @@ impl VisitMut for RewriteInFunctions<'_> {
 
 /// Rewrites a `where` predicate of the impls as the user wrote it, such as an `#[extend_where]`
 /// predicate or a `#[bounds]` predicate: every module type with parameters becomes its alias over
-/// `Self`, as `Amount<Self>`, never `Self::Amount`, which makes the impl depend on itself and
-/// overflows (`E0275`). A type without parameters stays as written.
+/// `Self`, as `Amount<Self>` or, with a module generic, `Amount<Self, T>`, never `Self::Amount`,
+/// which makes the impl depend on itself and overflows (`E0275`). A type without parameters stays
+/// as written.
 pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
     struct ToAlias<'a>(&'a ModuleTypeNames);
 
@@ -162,7 +163,7 @@ pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleType
             }
 
             *ty = if self.0.types[&ident].has_params() {
-                type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+                alias_over_self(self.0, &ident, args)
             } else {
                 type_with_args(&ident, args)
             };
@@ -194,7 +195,7 @@ pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTy
             }
 
             *ty = if self.0.types[&ident].has_params() {
-                type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+                alias_over_self(self.0, &ident, args)
             } else {
                 type_with_args(&ident, args)
             };
@@ -249,6 +250,18 @@ fn path_args(arguments: &PathArguments) -> Option<Vec<GenericArgument>> {
         PathArguments::AngleBracketed(args) => Some(args.args.iter().cloned().collect()),
         PathArguments::Parenthesized(_) => None,
     }
+}
+
+/// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with the module generics
+/// the type mentions after `Self`, as `Amount<Self, T>`, and then the reference's own arguments.
+fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgument>) -> Type {
+    let inserted = core::iter::once(parse_quote!(Self)).chain(
+        names
+            .module_generics_of(ident)
+            .into_iter()
+            .map(|param| parse_quote!(#param)),
+    );
+    type_with_args(ident, insert_after_lifetimes(args, inserted))
 }
 
 /// `args` with `inserted` placed after its lifetimes, which Rust requires first.
