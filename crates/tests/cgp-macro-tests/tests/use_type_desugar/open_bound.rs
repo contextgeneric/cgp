@@ -67,9 +67,10 @@ fn open_import_pins_the_type_to_the_alias() {
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   an own argument that names another import, which grounding qualifies in the binding and in
 //   the alias's arguments alike; and a lifetime and a binding, which the parser keeps, as the
-//   author's answer gives, and which reach the binding and the alias unchanged for rustc to judge.
-//   rustc's verdicts on them, `E0107` or a compiled lifetime and `E0229` for a binding, lie past
-//   expansion, where `cargo-cgp`'s UI fixtures pin them.
+//   author's answer gives, and which reach the binding and the alias unchanged. Whether they
+//   compile is rustc's verdict after expansion, which `cargo-cgp`'s UI fixtures pin: a lifetime
+//   compiles only when the associated type and its alias take one, and a binding fails with
+//   `E0229`.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [

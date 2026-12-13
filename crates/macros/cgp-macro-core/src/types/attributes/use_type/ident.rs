@@ -75,9 +75,9 @@ impl Parse for UseTypeIdent {
                 ));
             }
 
-            // Every argument kind passes, lifetimes and bindings included: an open import can name
-            // a hand-written trait's associated type, which may take a lifetime, so rustc judges
-            // each argument at the pin.
+            // The parser keeps every argument kind, lifetimes and bindings included, since an open
+            // import can name a hand-written trait's associated type; rustc judges each argument
+            // at the pin.
             Some(input.parse::<AngleBracketedGenericArguments>()?)
         } else {
             None
