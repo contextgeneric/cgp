@@ -180,14 +180,17 @@ impl ReservedNames<'_> {
 
 /// Rejects each name that would mean two things in the expansion.
 ///
-/// Postcondition: `Ok` exactly when no two module types and no two functions share a name; no
-/// module type is named `Context`, the trait's name, an imported alias, a `#[generics]`
-/// parameter, or the own name of an imported associated type; no module type's own type
-/// parameter takes an alias's, a `#[generics]` parameter's, or a module type's name, which the
-/// rewrite of the type's body would read as that module type; no module type's own type parameter
-/// and no `#[generics]` parameter is named `Context`, which the aliases declare beside them
-/// (`E0403`); no item takes the hidden name
-/// `__T` of a module type `T`; and no function's generic parameter takes a module type's name.
+/// Postcondition: `Ok` exactly when each of these holds:
+/// - no two module types and no two functions share a name;
+/// - no module type is named `Context`, the trait's name, an imported alias, a `#[generics]`
+///   parameter, or the own name of an imported associated type;
+/// - no `#[generics]` parameter is named `Context`, which every alias declares beside it
+///   (`E0403`);
+/// - no module type's own type parameter is named `Context`, or takes an alias's, a
+///   `#[generics]` parameter's, or a module type's name, which the rewrite of the type's body
+///   would read as that module type;
+/// - no item takes the hidden name `__T` of a module type `T`;
+/// - no function's generic parameter takes a module type's name.
 pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> syn::Result<()> {
     reject_duplicates(items.types.iter().map(ModuleTypeItem::ident))?;
     reject_duplicates(items.functions.iter().map(|item| &item.sig.ident))?;
