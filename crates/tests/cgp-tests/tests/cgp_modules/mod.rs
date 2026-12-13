@@ -1,0 +1,52 @@
+//! One unit test per file. Each file is self-contained: it declares its own abstract types,
+//! modules, and contexts, so the wiring of one test never leaks into another.
+//!
+//! The `expand_*` files own the canonical `#[cgp_module]` expansion snapshots, one per scenario.
+
+// The hidden item and alias of a struct over two abstract types, a plain struct, and a type alias.
+pub mod expand_types;
+
+// An implicit argument of a module type and `#[bounds]`: the impl predicates name the alias.
+pub mod expand_predicates;
+
+// A public and a private function that call each other: the private trait and its impl.
+pub mod expand_private_functions;
+
+// A private and a `pub` module: the re-export's visibility and its `allow`.
+pub mod expand_emission;
+
+// The design's `transfers` module run end to end, with a raise through `#[handle_error]`.
+pub mod transfers;
+
+// Derives on module types bound the abstract types, not the context.
+pub mod derives;
+
+// Consumers of an opaque module type: through builders, `#[bounds]`, their own bound, and a field.
+pub mod plain_consumers;
+
+// A module type with its own type parameter, as a generic associated type.
+pub mod generic_types;
+
+// A module of types alone, and a second module that imports its types.
+pub mod types_only;
+
+// `use` and `pub use` declarations in a module's body.
+pub mod imports;
+
+// `#[generics]` on a module and the module types that mention its parameters.
+pub mod module_generics;
+
+// `#[handle_log]` on a module.
+pub mod logging;
+
+// `async fn` under `#[async_trait]`.
+pub mod async_functions;
+
+// `#[cfg]` on a module type and on a function, on and off.
+pub mod cfg_items;
+
+// An attribute that names its trait through `super::`.
+pub mod name_resolution;
+
+// The near misses of the macro's rejections, which it accepts.
+pub mod near_misses;

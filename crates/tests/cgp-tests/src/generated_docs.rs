@@ -53,6 +53,31 @@ pub fn fail_fn(&self) -> Result<(), Error> {
     Err(raise_error!("failed"))
 }
 
+/// A module, whose trait, associated types, and methods the macro documents, and whose type's
+/// alias takes the type's own doc.
+#[cgp_module]
+#[use_type(HasErrorType.Error)]
+pub mod probe_module {
+    use cgp::prelude::HasErrorType;
+
+    /// A failure that holds the context's error.
+    pub struct ProbeFailure {
+        /// The error.
+        pub error: Error,
+    }
+
+    /// A type without abstract types.
+    pub struct ProbeMarker;
+
+    pub fn probe_marker() -> ProbeMarker {
+        ProbeMarker
+    }
+
+    pub fn probe_failure(error: Error) -> ProbeFailure {
+        ProbeFailure { error }
+    }
+}
+
 /// A component for the `#[handle_error]` provider, whose marker struct the macro documents.
 #[cgp_component(Failer)]
 #[use_type(HasErrorType.Error)]

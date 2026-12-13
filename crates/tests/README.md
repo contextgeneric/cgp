@@ -49,7 +49,8 @@ implicit arguments, higher-order providers, generic components, abstract types,
 getters, field access, extensible records, extensible variants, the shape macros,
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
-(`error_handling`), and the logging components with `#[handle_log]` (`logging`). The error
+(`error_handling`), the logging components with `#[handle_log]` (`logging`), and CGP modules with
+`#[cgp_module]` (`cgp_modules`). The error
 backends and their tests live in the [`cgp-crates`](https://github.com/contextgeneric/cgp-crates)
 repository.
 
