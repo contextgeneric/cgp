@@ -7,7 +7,8 @@ use syn::Ident;
 pub struct TypeMentions {
     /// The module type's name.
     pub ident: Ident,
-    /// The abstract-type aliases and `#[generics]` parameters the body names.
+    /// The names among `Self`, the abstract-type aliases, and the type and const `#[generics]`
+    /// parameters that the body names.
     pub params: BTreeSet<Ident>,
     /// The module types the body names, itself included when it names itself.
     pub module_types: BTreeSet<Ident>,
@@ -16,7 +17,8 @@ pub struct TypeMentions {
 /// Each module type's inferred parameters: the members of `order` that its body names, directly or
 /// through other module types, in `order`'s order.
 ///
-/// `order` lists the `#[use_type]` aliases and then the `#[generics]` parameters.
+/// `order` lists `Self`, which stands for the context, then the `#[use_type]` aliases, then the
+/// type and const `#[generics]` parameters.
 ///
 /// Precondition: the `ident`s of `mentions` are distinct, and `order` has no duplicates; the
 /// module's collision checks establish both.

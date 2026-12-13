@@ -49,7 +49,6 @@ impl UseTypeAttribute {
     }
 
     /// [`Self::groundable_types`] by mutable reference, for the grounding pass.
-    /// The type positions grounding resolves, mutably.
     pub fn groundable_types_mut(&mut self) -> impl Iterator<Item = &mut Type> {
         core::iter::once(&mut self.context_type)
             .chain(
