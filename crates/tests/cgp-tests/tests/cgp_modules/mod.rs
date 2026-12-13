@@ -71,3 +71,6 @@ pub mod open_paths;
 
 // An open import on `#[cgp_module]`, whose functions and types reach another module's struct.
 pub mod open_in_modules;
+
+// Open imports beside plain ones, of two contexts, on generic hosts, and in body forms.
+pub mod open_forms;

@@ -60,10 +60,9 @@ impl UseTypeAttributes {
 
         let grounded = self.resolved_specs()?;
 
-        if let Some(mut open) = OpenModuleTypes::new(&grounded) {
-            open.visit_item_trait_mut(item_trait);
-        }
-
+        // The open rewrite runs only on impls: a trait that `#[use_type]` transforms carries no
+        // bodies, since `#[cgp_component]` rejects an open import and the other hosts' traits
+        // hold signatures alone.
         SubstituteAbstractTypes::new(&grounded).visit_item_trait_mut(item_trait);
 
         let self_type: Type = parse_internal! { Self };

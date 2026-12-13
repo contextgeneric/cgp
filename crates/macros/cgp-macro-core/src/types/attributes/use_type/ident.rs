@@ -2,7 +2,7 @@ use syn::parse::{Parse, ParseStream};
 use syn::token::{As, Eq, Lt};
 use syn::{Ident, Type};
 
-/// One imported abstract type, with its optional alias and equality.
+/// One imported abstract type, with its optional alias, its equality, and whether it is open.
 #[derive(Clone)]
 pub struct UseTypeIdent {
     /// The type's name.
