@@ -6,8 +6,8 @@ use syn::{Item, ItemFn, parse_quote};
 
 use super::{module_names, text};
 
-// Property: the postcondition of `RewriteInFunctions`, for each position of the design report's
-//   "Rewriting module types" and each kind of module type:
+// Property: the postcondition of `RewriteInFunctions`, in a module without `#[generics]`, for each
+//   position of the design report's "Rewriting module types" and each kind of module type:
 //   - in a signature, a `where` clause, a `let`, a closure, or a turbofish: `Self::T` for a `pub`
 //     type, `T<Self>` for a private type with parameters, and `T` for a private type without;
 //   - in an expression or a pattern path: `__T` for a struct or an enum with parameters, and `T`

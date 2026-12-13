@@ -71,7 +71,8 @@ impl VisitMut for RewriteInTypeDefs<'_> {
 /// Rewrites the module types in one function, as the design's "Rewriting module types" lists:
 ///
 /// - in a type position, a `pub` type becomes `Self::Amount`, a private type with parameters its
-///   alias over `Self`, as `Mismatch<Self>`, and a private type without parameters stays;
+///   alias's form over `Self`, as `Mismatch<Self>` or `Mismatch<Self, T>`, and a private type
+///   without parameters stays;
 /// - in an expression or a pattern, a struct or an enum with parameters takes its hidden name, as
 ///   `__Amount { .. }`, whose parameters the compiler infers;
 /// - an item nested in the body stays as written, since it cannot name `Self` (`E0401`).

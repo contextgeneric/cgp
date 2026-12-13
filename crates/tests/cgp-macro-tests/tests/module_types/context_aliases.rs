@@ -6,7 +6,7 @@ use syn::{Item, ItemType, Type, parse_quote};
 
 use super::{module_names, text};
 
-// Property: for all module types `T` with parameters, `context_alias` emits
+// Property: for all module types `T` whose parameters are abstract types, `context_alias` emits
 //   `vis type T<Context, own params> = body;`, whose body is `__T` over the parameters, or the
 //   alias's own body with its module types rewritten, and whose abstract types are projections on
 //   `Context`; it carries the doc comment and `#[cfg]` without the derives, adds

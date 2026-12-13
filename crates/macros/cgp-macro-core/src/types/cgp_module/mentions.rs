@@ -6,7 +6,7 @@ use syn::{Ident, Item, PathArguments, Type, TypePath, visit};
 use crate::types::cgp_module::TypeMentions;
 use crate::visitors::bare_alias_ident;
 
-/// The direct mentions of the module type `item` declares: its struct's or enum's fields, its
+/// The names that the module type `item` mentions directly, in its struct's or enum's fields, its
 /// alias's body, its generics, and its `where` clause.
 ///
 /// A mention of a parameter is a bare alias reference, as `bare_alias_ident` defines it, whose

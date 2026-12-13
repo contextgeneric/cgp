@@ -11,8 +11,8 @@ use crate::visitors::SubstituteAbstractTypes;
 /// A struct or an enum with parameters becomes its hidden item: `__Amount`, marked
 /// `#[doc(hidden)]`, with its parameters after its own lifetimes and before its own type
 /// parameters, and its body's module types rewritten by [`RewriteInTypeDefs`]. A type without
-/// parameters keeps its name and takes the same body rewrite. Both lose `#[bounds]`, which belongs
-/// to the associated type.
+/// parameters keeps its name and takes the same body rewrite. Either one loses `#[bounds]`, which
+/// belongs to the associated type.
 ///
 /// Precondition: `names` holds `item`, as `ModuleTypeNames::new` over the module's types gives it.
 /// Postcondition: the result's body names no module type with parameters bare.
