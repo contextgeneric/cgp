@@ -3,8 +3,9 @@
 //! identifier or alias — whether across specs or within one braced list, and on any
 //! host macro — and an import list whose contexts resolve through one another in a
 //! cycle, which has no valid grounding order. An `open` import is rejected with an
-//! equality and on `#[cgp_component]` and the getters, and a plain import of a generic
-//! associated type, which only an `open` import names with its arguments.
+//! equality and on `#[cgp_component]` and the getters, with a binding or a bound among its own
+//! arguments, and a plain import of a generic associated type, which only an `open` import names
+//! with its arguments.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md (Tests) for
 //! these failure cases and cgp-knowledge-base/cgp/reference/attributes/use_type.md for
@@ -211,6 +212,44 @@ fn rejects_plain_import_of_generic_associated_type() {
             )
         },
     );
+}
+
+// Property: for all open imports whose own arguments hold a binding (`Name = T`) or a bound
+//   (`Name: Trait`), the parser rejects the import with `TypeArgs`' message, since no associated
+//   type's arguments take either, as the author's choice of `TypeArgs` for them gives; lifetimes,
+//   types, and consts pass, as `use_type_desugar/open_parse.rs` checks.
+// Inputs: a binding and a bound, each after a type argument, so the rejection comes from the
+//   argument and not from the list's start.
+#[test]
+fn rejects_open_import_with_binding_or_bound_argument() {
+    for (label, spec, message) in [
+        (
+            "binding",
+            quote!(Tags.{open Tagged<u8, Item = u8>}),
+            "associated bindings (`Name = ...`) are not allowed in type arguments",
+        ),
+        (
+            "bound",
+            quote!(Tags.{open Tagged<u8, Item: Clone>}),
+            "associated type bounds (`Name: ...`) are not allowed in type arguments",
+        ),
+    ] {
+        assert_macro_rejects_with(
+            &format!("use_type open import with a {label} argument"),
+            message,
+            || {
+                cgp_macro_lib::cgp_fn(
+                    quote!(),
+                    quote!(
+                        #[use_type(#spec)]
+                        pub fn tagged(&self) -> u8 {
+                            todo!()
+                        }
+                    ),
+                )
+            },
+        );
+    }
 }
 
 // Concern: a component's trait can hold a default method whose body names an opened struct, and

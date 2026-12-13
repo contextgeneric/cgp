@@ -1,6 +1,8 @@
 use syn::parse::{Parse, ParseStream};
 use syn::token::{As, Eq, Lt};
-use syn::{AngleBracketedGenericArguments, GenericArgument, Ident, Type};
+use syn::{Ident, Type};
+
+use crate::types::ident::{TypeArg, TypeArgs};
 
 /// One imported abstract type, with its optional alias, its equality, and whether it is open.
 #[derive(Clone)]
@@ -15,8 +17,9 @@ pub struct UseTypeIdent {
     /// same name over the import's context and arguments.
     pub open: bool,
     /// The open name's own arguments, as `V` in `open Tagged<V>`, which open one instance of a
-    /// generic associated type; only an open import takes them.
-    pub args: Option<AngleBracketedGenericArguments>,
+    /// generic associated type; only an open import takes them, and only lifetimes, types, and
+    /// consts, as [`TypeArgs`] parses them.
+    pub args: Option<TypeArgs>,
 }
 
 impl UseTypeIdent {
@@ -31,8 +34,8 @@ impl UseTypeIdent {
             .iter()
             .flat_map(|args| &args.args)
             .filter_map(|arg| match arg {
-                GenericArgument::Type(ty) => Some(ty),
-                _ => None,
+                TypeArg::Type(ty) => Some(ty),
+                TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
             })
     }
 
@@ -42,8 +45,8 @@ impl UseTypeIdent {
             .iter_mut()
             .flat_map(|args| &mut args.args)
             .filter_map(|arg| match arg {
-                GenericArgument::Type(ty) => Some(ty),
-                _ => None,
+                TypeArg::Type(ty) => Some(ty),
+                TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
             })
     }
 }
@@ -75,10 +78,10 @@ impl Parse for UseTypeIdent {
                 ));
             }
 
-            // The parser keeps every argument kind, lifetimes and bindings included, since an open
-            // import can name a hand-written trait's associated type; rustc judges each argument
-            // at the pin.
-            Some(input.parse::<AngleBracketedGenericArguments>()?)
+            // `TypeArgs` keeps lifetimes, types, and consts, since an open import can name a
+            // hand-written trait's associated type, and rejects a binding or a bound, which no
+            // associated type's arguments take.
+            Some(input.parse::<TypeArgs>()?)
         } else {
             None
         };

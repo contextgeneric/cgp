@@ -3,7 +3,7 @@ use quote::ToTokens;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::token::{Brace, Comma};
-use syn::{Error, Expr, ExprBlock, ExprLit, Lifetime, Lit, Token, Type};
+use syn::{Error, Expr, ExprBlock, ExprLit, GenericArgument, Lifetime, Lit, Token, Type};
 
 use crate::types::ident::{parse_angle_bracketed, to_tokens_angle_bracketed};
 
@@ -78,6 +78,17 @@ impl Parse for TypeArg {
         }
 
         Ok(Self::Type(ty))
+    }
+}
+
+impl TypeArg {
+    /// The argument as `syn`'s [`syn::GenericArgument`], for a path segment's argument list.
+    pub fn to_generic_argument(&self) -> GenericArgument {
+        match self {
+            Self::Lifetime(life) => GenericArgument::Lifetime(life.clone()),
+            Self::Type(ty) => GenericArgument::Type(ty.clone()),
+            Self::Const(expr) => GenericArgument::Const(expr.clone()),
+        }
     }
 }
 

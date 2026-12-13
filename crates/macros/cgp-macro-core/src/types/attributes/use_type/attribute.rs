@@ -77,7 +77,12 @@ impl UseTypeAttribute {
                 let mut new_ident = type_ident.type_ident.clone();
                 new_ident.set_span(ident.span());
                 let arguments = match &type_ident.args {
-                    Some(args) => PathArguments::AngleBracketed(args.clone()),
+                    Some(args) => PathArguments::AngleBracketed(AngleBracketedGenericArguments {
+                        colon2_token: None,
+                        lt_token: Default::default(),
+                        args: args.args.iter().map(TypeArg::to_generic_argument).collect(),
+                        gt_token: Default::default(),
+                    }),
                     None => PathArguments::None,
                 };
                 return Some(PathSegment {
@@ -125,7 +130,7 @@ impl UseTypeAttribute {
         }
 
         for arg in type_ident.args.iter().flat_map(|own| &own.args) {
-            args.push(arg.clone());
+            args.push(arg.to_generic_argument());
         }
 
         last.ident = type_ident.type_ident.clone();
