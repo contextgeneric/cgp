@@ -64,7 +64,8 @@ re-span generated tokens, `error_handling_desugar` for how `#[handle_error]` rew
 method, collects the bounds, adds the error import, and picks a provider's context type,
 `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
 bounds, and composes with `#[handle_error]`, `module_types` for how `#[cgp_module]` reads the names
-a module type's body mentions and infers each module type's parameters, and the failure-case targets
+a module type's body mentions, infers each module type's parameters, and rewrites the module types
+in its hidden items, aliases, functions, and impl predicates, and the failure-case targets
 `parser_rejections` and `invalid_expansion`.
 
 ## Running the tests

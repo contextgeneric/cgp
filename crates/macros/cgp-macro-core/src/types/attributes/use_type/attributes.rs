@@ -8,7 +8,7 @@ use crate::types::attributes::use_type::grounding::ground_specs;
 use crate::types::attributes::use_type::type_predicates::{
     derive_use_type_predicates, forbid_duplicate_aliases,
 };
-use crate::visitors::SubstituteAbstractTypes;
+use crate::visitors::{ReplaceSelfTypeVisitor, SubstituteAbstractTypes};
 
 /// The `#[use_type]` imports of a function or impl block.
 #[derive(Default, Clone)]
@@ -28,6 +28,28 @@ impl UseTypeAttributes {
         forbid_duplicate_aliases(&self.attributes)?;
 
         ground_specs(&self.attributes)
+    }
+
+    /// The imports, validated and grounded as `resolved_specs` gives them, with each `Self`
+    /// in their context types replaced by `context`.
+    ///
+    /// `#[cgp_module]`'s context aliases project the abstract types on their own `Context`
+    /// parameter rather than on `Self`, as in `<Context as HasCurrencyType>::Currency`.
+    pub fn resolved_specs_for(&self, context: &Type) -> syn::Result<Vec<UseTypeAttribute>> {
+        let mut grounded = self.resolved_specs()?;
+        let no_skipped_items = Vec::new();
+
+        for spec in grounded.iter_mut() {
+            let mut visitor = ReplaceSelfTypeVisitor {
+                replaced_type: context,
+                skip_assoc_items: &no_skipped_items,
+            };
+            for ty in spec.groundable_types_mut() {
+                visitor.visit_type_mut(ty);
+            }
+        }
+
+        Ok(grounded)
     }
 
     /// Substitutes the imports in a trait and adds their bounds.

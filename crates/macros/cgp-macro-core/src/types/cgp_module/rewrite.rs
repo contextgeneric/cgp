@@ -1,0 +1,341 @@
+use std::collections::BTreeMap;
+
+use syn::punctuated::Punctuated;
+use syn::visit_mut::{self, VisitMut};
+use syn::{
+    ExprPath, ExprStruct, GenericArgument, GenericParam, Ident, Item, PatStruct, PatTupleStruct,
+    Path, PathArguments, Type, TypePath, WherePredicate, parse_quote,
+};
+
+use crate::types::cgp_module::{ModuleTypeKind, ModuleTypeNames};
+
+/// Rewrites the module types in the body of a hidden item, an alias, or a type without parameters:
+/// a struct or an enum with parameters becomes its hidden item over its parameters, as
+/// `__Amount<Currency, Quantity>`, and an alias with parameters becomes its body, transitively.
+/// A type without parameters, and a path of two or more segments, stay as written.
+pub struct RewriteInTypeDefs<'a> {
+    /// The module's types.
+    pub names: &'a ModuleTypeNames,
+    /// The aliases being inlined, outermost first, so a recursive alias, which Rust rejects with
+    /// `E0391`, is left for rustc to report instead of looping.
+    pub expanding: Vec<Ident>,
+}
+
+impl<'a> RewriteInTypeDefs<'a> {
+    /// A rewrite over `names`.
+    pub fn new(names: &'a ModuleTypeNames) -> Self {
+        Self {
+            names,
+            expanding: Vec::new(),
+        }
+    }
+}
+
+impl VisitMut for RewriteInTypeDefs<'_> {
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        let Some((ident, mut args)) = module_type_path(ty, self.names) else {
+            visit_mut::visit_type_mut(self, ty);
+            return;
+        };
+
+        for arg in args.iter_mut() {
+            self.visit_generic_argument_mut(arg);
+        }
+
+        let name = &self.names.types[&ident];
+
+        if name.has_hidden_item() {
+            let hidden = ModuleTypeNames::hidden_ident(&ident);
+            let params = name.params.iter().map(|param| parse_quote!(#param));
+            *ty = type_with_args(&hidden, insert_after_lifetimes(args, params));
+            return;
+        }
+
+        if let ModuleTypeKind::Alias { generics, body } = &name.kind
+            && name.has_params()
+            && !self.expanding.contains(&ident)
+        {
+            let mut body = (**body).clone();
+            substitute_own_params(&mut body, generics, &args);
+            self.expanding.push(ident);
+            self.visit_type_mut(&mut body);
+            self.expanding.pop();
+            *ty = body;
+            return;
+        }
+
+        *ty = type_with_args(&ident, args);
+    }
+}
+
+/// Rewrites the module types in one function, as the design's "Rewriting module types" lists:
+///
+/// - in a type position, a `pub` type becomes `Self::Amount`, a private type with parameters its
+///   alias over `Self`, as `Mismatch<Self>`, and a private type without parameters stays;
+/// - in an expression or a pattern, a struct or an enum with parameters takes its hidden name, as
+///   `__Amount { .. }`, whose parameters the compiler infers;
+/// - an item nested in the body stays as written, since it cannot name `Self` (`E0401`).
+///
+/// Postcondition: outside nested items, no type position names a module type with parameters
+/// bare, and no expression or pattern path starts with one.
+pub struct RewriteInFunctions<'a> {
+    /// The module's types.
+    pub names: &'a ModuleTypeNames,
+}
+
+impl VisitMut for RewriteInFunctions<'_> {
+    // Signatures, method `where` clauses, `let` annotations, turbofish arguments, closure
+    // annotations, and implicit arguments' types all reach `visit_type_mut`.
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        let Some((ident, mut args)) = module_type_path(ty, self.names) else {
+            visit_mut::visit_type_mut(self, ty);
+            return;
+        };
+
+        for arg in args.iter_mut() {
+            self.visit_generic_argument_mut(arg);
+        }
+
+        let name = &self.names.types[&ident];
+
+        *ty = if name.public {
+            let args = angle_bracketed(args);
+            parse_quote!(Self::#ident #args)
+        } else if name.has_params() {
+            type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+        } else {
+            type_with_args(&ident, args)
+        };
+    }
+
+    fn visit_expr_struct_mut(&mut self, expr: &mut ExprStruct) {
+        if expr.qself.is_none() {
+            rename_to_hidden(&mut expr.path, self.names);
+        }
+        visit_mut::visit_expr_struct_mut(self, expr);
+    }
+
+    // Also reached by a path pattern, such as `Outcome::Empty` in a `match` arm.
+    fn visit_expr_path_mut(&mut self, expr: &mut ExprPath) {
+        if expr.qself.is_none() {
+            rename_to_hidden(&mut expr.path, self.names);
+        }
+        visit_mut::visit_expr_path_mut(self, expr);
+    }
+
+    fn visit_pat_struct_mut(&mut self, pat: &mut PatStruct) {
+        if pat.qself.is_none() {
+            rename_to_hidden(&mut pat.path, self.names);
+        }
+        visit_mut::visit_pat_struct_mut(self, pat);
+    }
+
+    fn visit_pat_tuple_struct_mut(&mut self, pat: &mut PatTupleStruct) {
+        if pat.qself.is_none() {
+            rename_to_hidden(&mut pat.path, self.names);
+        }
+        visit_mut::visit_pat_tuple_struct_mut(self, pat);
+    }
+
+    fn visit_item_mut(&mut self, _item: &mut Item) {
+        // A nested item cannot name `Self` (`E0401`), so it cannot name a module type's
+        // projection either; leave it as written.
+    }
+}
+
+/// Rewrites a `where` predicate of the impls as the user wrote it, such as an `#[extend_where]`
+/// predicate or a `#[bounds]` predicate: every module type with parameters becomes its alias over
+/// `Self`, as `Amount<Self>`, never `Self::Amount`, which makes the impl depend on itself and
+/// overflows (`E0275`). A type without parameters stays as written.
+pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
+    struct ToAlias<'a>(&'a ModuleTypeNames);
+
+    impl VisitMut for ToAlias<'_> {
+        fn visit_type_mut(&mut self, ty: &mut Type) {
+            let Some((ident, mut args)) = module_type_path(ty, self.0) else {
+                visit_mut::visit_type_mut(self, ty);
+                return;
+            };
+
+            for arg in args.iter_mut() {
+                self.visit_generic_argument_mut(arg);
+            }
+
+            *ty = if self.0.types[&ident].has_params() {
+                type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+            } else {
+                type_with_args(&ident, args)
+            };
+        }
+    }
+
+    ToAlias(names).visit_where_predicate_mut(predicate);
+}
+
+/// Rewrites, in a `where` predicate of the impls, each projection of a `pub` module type on `Self`
+/// that [`RewriteInFunctions`] wrote, as `Self::Amount` or `Self::Tagged<u8>`, into the type's
+/// alias over `Self`, as `Amount<Self>`, or into the type itself when it has no parameters.
+///
+/// An implicit argument's `HasField` bound comes from the argument's type after the function
+/// rewrite, so it names `Self::Amount`, which overflows (`E0275`) in the impl's predicates. Its
+/// private types already read `Mismatch<Self>`, which this rewrite leaves as written.
+pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
+    struct ToAlias<'a>(&'a ModuleTypeNames);
+
+    impl VisitMut for ToAlias<'_> {
+        fn visit_type_mut(&mut self, ty: &mut Type) {
+            let Some((ident, mut args)) = self_projection(ty, self.0) else {
+                visit_mut::visit_type_mut(self, ty);
+                return;
+            };
+
+            for arg in args.iter_mut() {
+                self.visit_generic_argument_mut(arg);
+            }
+
+            *ty = if self.0.types[&ident].has_params() {
+                type_with_args(&ident, insert_after_lifetimes(args, [parse_quote!(Self)]))
+            } else {
+                type_with_args(&ident, args)
+            };
+        }
+    }
+
+    ToAlias(names).visit_where_predicate_mut(predicate);
+}
+
+/// The name and arguments of an unqualified, single-segment type path that names a module type,
+/// as `Amount` or `Tagged<u8>`.
+fn module_type_path(ty: &Type, names: &ModuleTypeNames) -> Option<(Ident, Vec<GenericArgument>)> {
+    let Type::Path(TypePath { qself: None, path }) = ty else {
+        return None;
+    };
+    if path.leading_colon.is_some() || path.segments.len() != 1 {
+        return None;
+    }
+
+    let segment = &path.segments[0];
+    names.get(&segment.ident)?;
+    let args = path_args(&segment.arguments)?;
+
+    Some((segment.ident.clone(), args))
+}
+
+/// The name and arguments of a projection `Self::Name<args>` of a `pub` module type.
+fn self_projection(ty: &Type, names: &ModuleTypeNames) -> Option<(Ident, Vec<GenericArgument>)> {
+    let Type::Path(TypePath { qself: None, path }) = ty else {
+        return None;
+    };
+    if path.leading_colon.is_some() || path.segments.len() != 2 {
+        return None;
+    }
+
+    let (first, second) = (&path.segments[0], &path.segments[1]);
+    if first.ident != "Self" || !first.arguments.is_none() {
+        return None;
+    }
+    if !names.get(&second.ident)?.public {
+        return None;
+    }
+    let args = path_args(&second.arguments)?;
+
+    Some((second.ident.clone(), args))
+}
+
+/// A path segment's generic arguments, or `None` for parenthesized arguments.
+fn path_args(arguments: &PathArguments) -> Option<Vec<GenericArgument>> {
+    match arguments {
+        PathArguments::None => Some(Vec::new()),
+        PathArguments::AngleBracketed(args) => Some(args.args.iter().cloned().collect()),
+        PathArguments::Parenthesized(_) => None,
+    }
+}
+
+/// `args` with `inserted` placed after its lifetimes, which Rust requires first.
+fn insert_after_lifetimes(
+    args: Vec<GenericArgument>,
+    inserted: impl IntoIterator<Item = GenericArgument>,
+) -> Vec<GenericArgument> {
+    let (lifetimes, rest): (Vec<_>, Vec<_>) = args
+        .into_iter()
+        .partition(|arg| matches!(arg, GenericArgument::Lifetime(_)));
+
+    lifetimes.into_iter().chain(inserted).chain(rest).collect()
+}
+
+/// `<args>`, or nothing when `args` is empty.
+fn angle_bracketed(args: Vec<GenericArgument>) -> PathArguments {
+    if args.is_empty() {
+        return PathArguments::None;
+    }
+    let args: Punctuated<GenericArgument, syn::Token![,]> = args.into_iter().collect();
+    PathArguments::AngleBracketed(parse_quote!(<#args>))
+}
+
+/// The type `ident<args>`.
+fn type_with_args(ident: &Ident, args: Vec<GenericArgument>) -> Type {
+    let args = angle_bracketed(args);
+    parse_quote!(#ident #args)
+}
+
+/// Renames a path's first segment to its hidden name when it names a struct or an enum with
+/// parameters.
+fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
+    if path.leading_colon.is_some() {
+        return;
+    }
+    let Some(first) = path.segments.first_mut() else {
+        return;
+    };
+    if names
+        .get(&first.ident)
+        .is_some_and(|name| name.has_hidden_item())
+    {
+        first.ident = ModuleTypeNames::hidden_ident(&first.ident);
+    }
+}
+
+/// Replaces an alias's own type parameters in its body with the arguments of a reference, or with
+/// their defaults where the reference gives none.
+fn substitute_own_params(body: &mut Type, generics: &syn::Generics, args: &[GenericArgument]) {
+    let type_args = args.iter().filter_map(|arg| match arg {
+        GenericArgument::Type(ty) => Some(ty.clone()),
+        _ => None,
+    });
+
+    let mut type_args = type_args;
+    let map: BTreeMap<Ident, Type> = generics
+        .params
+        .iter()
+        .filter_map(|param| match param {
+            GenericParam::Type(param) => {
+                let value = type_args.next().or_else(|| param.default.clone())?;
+                Some((param.ident.clone(), value))
+            }
+            _ => None,
+        })
+        .collect();
+
+    if map.is_empty() {
+        return;
+    }
+
+    struct Substitute(BTreeMap<Ident, Type>);
+
+    impl VisitMut for Substitute {
+        fn visit_type_mut(&mut self, ty: &mut Type) {
+            if let Type::Path(TypePath { qself: None, path }) = ty
+                && path.leading_colon.is_none()
+                && path.segments.len() == 1
+                && path.segments[0].arguments.is_none()
+                && let Some(value) = self.0.get(&path.segments[0].ident)
+            {
+                *ty = value.clone();
+                return;
+            }
+            visit_mut::visit_type_mut(self, ty);
+        }
+    }
+
+    Substitute(map).visit_type_mut(body);
+}

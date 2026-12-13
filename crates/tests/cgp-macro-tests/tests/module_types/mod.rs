@@ -1,13 +1,21 @@
+pub mod context_aliases;
+pub mod function_rewrite_by_position;
+pub mod hidden_items;
+pub mod impl_predicates_name_aliases;
 pub mod inference_matches_reachability;
 pub mod inference_orders_generics_after_aliases;
 pub mod mentions_by_position;
 pub mod mentions_of_generic_module_types;
+pub mod nested_items_keep_their_names;
+pub mod recursive_aliases_end;
+pub mod self_projections_in_impl_predicates;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use cgp_macro_core::types::cgp_module::TypeMentions;
+use cgp_macro_core::types::cgp_module::{ModuleTypeItem, ModuleTypeNames, TypeMentions};
 use proc_macro2::Span;
-use syn::Ident;
+use quote::ToTokens;
+use syn::{Ident, Item};
 
 /// An identifier with the given name.
 pub fn ident(name: &str) -> Ident {
@@ -26,4 +34,40 @@ pub fn mentions(name: &str, params: &[&str], module_types: &[&str]) -> TypeMenti
         params: idents(params),
         module_types: idents(module_types),
     }
+}
+
+/// The module types of `items`, and their names with the parameters `params` gives each, so a
+/// rewrite's test fixes the parameters without running the inference.
+pub fn module_names(
+    items: &[Item],
+    params: &[(&str, &[&str])],
+) -> (Vec<ModuleTypeItem>, ModuleTypeNames) {
+    let types: Vec<ModuleTypeItem> = items
+        .iter()
+        .map(|item| ModuleTypeItem::from_item(item).expect("a module type"))
+        .collect();
+    let params: BTreeMap<Ident, Vec<Ident>> = params
+        .iter()
+        .map(|(name, params)| {
+            (
+                ident(name),
+                params.iter().map(|param| ident(param)).collect(),
+            )
+        })
+        .collect();
+    let names = ModuleTypeNames::new(&types, &params);
+    (types, names)
+}
+
+/// The token text of `tokens`, so expected and actual compare with one spacing, without a trailing
+/// comma before a closing delimiter, which is formatting only: rustfmt adds one to the items it
+/// formats inside a `parse_quote!(...)` call.
+pub fn text(tokens: impl ToTokens) -> String {
+    tokens
+        .to_token_stream()
+        .to_string()
+        .replace(" , }", " }")
+        .replace(" , )", " )")
+        .replace(" , >", " >")
+        .replace(" , ]", " ]")
 }

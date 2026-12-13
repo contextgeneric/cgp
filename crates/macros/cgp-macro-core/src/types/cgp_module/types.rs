@@ -1,0 +1,167 @@
+use syn::visit_mut::VisitMut;
+use syn::{GenericArgument, GenericParam, Generics, Item, ItemType, Type, parse_quote};
+
+use crate::types::attributes::UseTypeAttribute;
+use crate::types::cgp_module::{ModuleTypeItem, ModuleTypeNames, RewriteInTypeDefs};
+use crate::visitors::SubstituteAbstractTypes;
+
+/// The item a module type emits inside the module, or `None` for a type alias with parameters,
+/// which becomes its context alias alone.
+///
+/// A struct or an enum with parameters becomes its hidden item: `__Amount`, marked
+/// `#[doc(hidden)]`, with its parameters after its own lifetimes and before its own type
+/// parameters, and its body's module types rewritten by [`RewriteInTypeDefs`]. A type without
+/// parameters keeps its name and takes the same body rewrite. Both lose `#[bounds]`, which belongs
+/// to the associated type.
+pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Item> {
+    let name = &names.types[item.ident()];
+    if !name.has_hidden_item() && name.has_params() {
+        return None;
+    }
+
+    let mut item = item.to_item();
+    let rewrite_body = |item: &mut Item| RewriteInTypeDefs::new(names).visit_item_mut(item);
+
+    match &mut item {
+        Item::Struct(inner) => inner.attrs.retain(|attr| !attr.path().is_ident("bounds")),
+        Item::Enum(inner) => inner.attrs.retain(|attr| !attr.path().is_ident("bounds")),
+        Item::Type(inner) => inner.attrs.retain(|attr| !attr.path().is_ident("bounds")),
+        _ => {}
+    }
+
+    if !name.has_params() {
+        rewrite_body(&mut item);
+        return Some(item);
+    }
+
+    let (ident, generics, attrs) = match &mut item {
+        Item::Struct(inner) => (&mut inner.ident, &mut inner.generics, &mut inner.attrs),
+        Item::Enum(inner) => (&mut inner.ident, &mut inner.generics, &mut inner.attrs),
+        _ => unreachable!("only a struct or an enum has a hidden item"),
+    };
+
+    insert_params(generics, &name.params);
+    *ident = ModuleTypeNames::hidden_ident(ident);
+    attrs.push(parse_quote!(#[doc(hidden)]));
+
+    rewrite_body(&mut item);
+    Some(item)
+}
+
+/// The alias a module type with parameters gets, with its own name and visibility and one leading
+/// `Context` parameter: `Amount<Context>`, whose body is the hidden item, or the alias's own body,
+/// over the context's projections, as `__Amount<<Context as HasCurrencyType>::Currency, …>`.
+/// `None` for a type without parameters, whose alias would ignore `Context` (`E0091`).
+///
+/// `context_specs` are the module's `#[use_type]` imports grounded on `Context`, as
+/// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and
+/// `#[cfg]`, never its derives, and a private alias carries `#[allow(dead_code)]`, since a private
+/// type that only a hidden item names leaves its alias unused.
+pub fn context_alias(
+    item: &ModuleTypeItem,
+    context_specs: &[UseTypeAttribute],
+    names: &ModuleTypeNames,
+) -> Option<ItemType> {
+    let ident = item.ident();
+    let name = &names.types[ident];
+    if !name.has_params() {
+        return None;
+    }
+
+    let own_generics = item.generics();
+
+    let mut body: Type = match item {
+        ModuleTypeItem::Alias(alias) => (*alias.ty).clone(),
+        _ => {
+            let hidden = ModuleTypeNames::hidden_ident(ident);
+            let args = hidden_args(own_generics, &name.params);
+            parse_quote!(#hidden <#(#args),*>)
+        }
+    };
+
+    RewriteInTypeDefs::new(names).visit_type_mut(&mut body);
+    SubstituteAbstractTypes::new(context_specs).visit_type_mut(&mut body);
+
+    // The lifetimes come first, so syn prints the parameters in the order they are pushed.
+    let (lifetimes, others): (Vec<_>, Vec<_>) = own_generics
+        .params
+        .iter()
+        .map(strip_bounds)
+        .partition(|param| matches!(param, GenericParam::Lifetime(_)));
+    let mut alias_generics = Generics::default();
+    alias_generics.params.extend(lifetimes);
+    alias_generics.params.push(parse_quote!(Context));
+    alias_generics.params.extend(others);
+
+    let carried = item
+        .attrs()
+        .iter()
+        .filter(|attr| attr.path().is_ident("doc") || attr.path().is_ident("cfg"));
+    let allow =
+        (!item.is_public()).then(|| -> syn::Attribute { parse_quote!(#[allow(dead_code)]) });
+    let vis = item.vis();
+
+    Some(parse_quote! {
+        #(#carried)*
+        #allow
+        #vis type #ident #alias_generics = #body;
+    })
+}
+
+/// The hidden item's arguments in the alias's body: the item's own lifetimes, then its
+/// parameters, then its own type and const parameters, in the order `hidden_item` declares them.
+fn hidden_args(own_generics: &Generics, params: &[syn::Ident]) -> Vec<GenericArgument> {
+    let lifetimes = own_generics.lifetimes().map(|param| {
+        let lifetime = &param.lifetime;
+        parse_quote!(#lifetime)
+    });
+    let inferred = params.iter().map(|param| parse_quote!(#param));
+    let own = own_generics.params.iter().filter_map(|param| match param {
+        GenericParam::Type(param) => {
+            let ident = &param.ident;
+            Some(parse_quote!(#ident))
+        }
+        GenericParam::Const(param) => {
+            let ident = &param.ident;
+            Some(parse_quote!(#ident))
+        }
+        GenericParam::Lifetime(_) => None,
+    });
+
+    lifetimes.chain(inferred).chain(own).collect()
+}
+
+/// Inserts `params` before the first type or const parameter, after the lifetimes.
+fn insert_params(generics: &mut Generics, params: &[syn::Ident]) {
+    let position = generics
+        .params
+        .iter()
+        .position(|param| !matches!(param, GenericParam::Lifetime(_)))
+        .unwrap_or(generics.params.len());
+
+    for (offset, param) in params.iter().enumerate() {
+        generics
+            .params
+            .insert(position + offset, parse_quote!(#param));
+    }
+}
+
+/// A generic parameter without its bounds or default, as a type alias declares it without
+/// triggering `type_alias_bounds`.
+fn strip_bounds(param: &GenericParam) -> GenericParam {
+    match param {
+        GenericParam::Type(param) => {
+            let ident = &param.ident;
+            parse_quote!(#ident)
+        }
+        GenericParam::Lifetime(param) => {
+            let lifetime = &param.lifetime;
+            parse_quote!(#lifetime)
+        }
+        GenericParam::Const(param) => GenericParam::Const(syn::ConstParam {
+            default: None,
+            eq_token: None,
+            ..param.clone()
+        }),
+    }
+}
