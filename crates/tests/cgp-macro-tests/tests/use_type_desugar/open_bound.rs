@@ -60,16 +60,20 @@ fn open_import_pins_the_type_to_the_alias() {
     }
 }
 
-// Property: for all open imports `Trait<A..>.{open Name[<B..>] [as Alias]} [in Ctx]`, the pin binds
-//   `Name<B..>` to `P<Ctx, A.., B..>`: the alias takes the context, then the trait path's type
-//   arguments in order, then the open name's own arguments, as the author's decision *Open
-//   imports* gives: `Tags<u8>.{open Tagged<V>}` pins `Tagged<Self, u8, V>`.
+// Property: for all open imports `Trait<L.., A..>.{open Name[<B..>] [as Alias]} [in Ctx]`, with
+//   `L..` the trait path's lifetimes and `A..` its type and const arguments, the pin binds
+//   `Name<B..>` to `P<L.., Ctx, A.., B..>`: the alias takes the trait path's lifetimes, then the
+//   context, then the trait path's type and const arguments in order, then the open name's own
+//   arguments, as the author's decisions *Open imports* and *The trait path's arguments* give:
+//   `Tags<u8>.{open Tagged<V>}` pins `Tagged<Self, u8, V>`, and `Tags<'a, u8, 3>.{open Tag}`
+//   pins `Tag<'a, Self, u8, 3>`.
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   an own argument that names another import, which grounding qualifies in the binding and in
-//   the alias's arguments alike; and a lifetime, which the parser keeps, as the author's answer
-//   gives, and which reaches the binding and the alias unchanged. Whether it compiles is rustc's
-//   verdict after expansion: only when the associated type and its alias take a lifetime, as
-//   `cgp_modules/open_hand_written.rs` shows.
+//   the alias's arguments alike; an own lifetime, which the parser keeps, as the author's answer
+//   gives, and which reaches the binding and the alias unchanged, whether it compiles being
+//   rustc's verdict after expansion, as `cgp_modules/open_hand_written.rs` shows; and a trait path
+//   with a lifetime and a const, whose lifetime leads the alias's arguments and whose const
+//   follows the context.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [
@@ -102,6 +106,10 @@ fn open_import_pins_the_alias_with_the_arguments() {
         (
             quote!(Tags.{open Tagged<'static>}),
             vec![quote!(Self: Tags<Tagged<'static> = Tagged<Self, 'static>>)],
+        ),
+        (
+            quote!(Tags<'a, u8, 3>.{open Tag}),
+            vec![quote!(Self: Tags<'a, u8, 3, Tag = Tag<'a, Self, u8, 3>>)],
         ),
     ];
 

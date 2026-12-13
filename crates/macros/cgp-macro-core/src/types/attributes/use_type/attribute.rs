@@ -96,23 +96,25 @@ impl UseTypeAttribute {
     }
 
     /// The path of the module's alias that an `open` import pins its type to: the trait's path with
-    /// its last segment replaced by the type's own name, and for arguments the spec's context, then
-    /// the trait path's type arguments, then the open name's own arguments, so
-    /// `ledger::Transfers.{open Amount as Money}` gives `ledger::Amount<Self>`, and
-    /// `Tags<u8>.{open Tagged<V>}` gives `Tagged<Self, u8, V>`.
+    /// its last segment replaced by the type's own name, and for arguments the trait path's
+    /// lifetimes, then the spec's context, then the trait path's type and const arguments, then the
+    /// open name's own arguments, so `ledger::Transfers.{open Amount as Money}` gives
+    /// `ledger::Amount<Self>`, `Tags<u8>.{open Tagged<V>}` gives `Tagged<Self, u8, V>`, and
+    /// `Tags<'a, u8, 3>.{open Tag}` gives `Tag<'a, Self, u8, 3>`.
     ///
     /// With `turbofish`, the arguments take the expression form, `ledger::Amount::<Self>`, which a
     /// struct expression, a pattern, and a variant path need.
     ///
-    /// The arguments follow the order of a module type's alias: its context, every `#[generics]`
-    /// parameter, then its own parameters. A trait argument the import leaves to its default is
-    /// therefore missing, which the alias fills only for a type without type or const parameters of
-    /// its own.
+    /// The arguments follow the order of a module type's alias: the module's lifetimes, its
+    /// context, every type and const `#[generics]` parameter, then its own parameters. A trait
+    /// argument the import leaves to its default is therefore missing, which the alias fills only
+    /// for a type without type or const parameters of its own.
     ///
     /// Postcondition: the result has the trait path's segments, without the last one's arguments,
     /// with the last ident replaced by `type_ident.type_ident`, whatever its `as` alias, and for
-    /// arguments the spec's `context_type`, as given, then each `TypeArg::Type` of the trait
-    /// path in order, then each of `type_ident.args` in order.
+    /// arguments each `TypeArg::Lifetime` of the trait path in order, then the spec's
+    /// `context_type`, as given, then each `TypeArg::Type` and `TypeArg::Const` of the trait path
+    /// in order, then each of `type_ident.args` in order.
     pub fn open_alias_path(&self, type_ident: &UseTypeIdent, turbofish: bool) -> Path {
         let mut path = self.trait_path.path.clone();
         let last = path
@@ -120,14 +122,15 @@ impl UseTypeAttribute {
             .last_mut()
             .expect("a trait path has at least one segment");
 
-        let mut args = syn::punctuated::Punctuated::new();
-        args.push(GenericArgument::Type(self.context_type.clone()));
+        let trait_args = &self.trait_path.type_args.args;
+        let (lifetimes, others): (Vec<&TypeArg>, Vec<&TypeArg>) = trait_args
+            .iter()
+            .partition(|arg| matches!(arg, TypeArg::Lifetime(_)));
 
-        for arg in self.trait_path.type_args.args.iter() {
-            if let TypeArg::Type(ty) = arg {
-                args.push(GenericArgument::Type(ty.clone()));
-            }
-        }
+        let mut args = syn::punctuated::Punctuated::new();
+        args.extend(lifetimes.into_iter().map(TypeArg::to_generic_argument));
+        args.push(GenericArgument::Type(self.context_type.clone()));
+        args.extend(others.into_iter().map(TypeArg::to_generic_argument));
 
         for arg in type_ident.args.iter().flat_map(|own| &own.args) {
             args.push(arg.to_generic_argument());

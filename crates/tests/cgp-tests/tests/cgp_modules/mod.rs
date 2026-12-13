@@ -18,6 +18,9 @@ pub mod expand_emission;
 // A generic module: every type takes the context and every module generic, and `Self` the context.
 pub mod expand_module_generics;
 
+// A module with lifetime and const generics: the lifetime leads, the const keeps its type.
+pub mod expand_lifetime_const_generics;
+
 // The design's `transfers` module run end to end, with a raise through `#[handle_error]`.
 pub mod transfers;
 
@@ -42,7 +45,8 @@ pub mod module_generics;
 // A `#[generics]` parameter with a default.
 pub mod generic_defaults;
 
-// A `#[generics]` lifetime and a `#[generics]` const, each reaching the type that uses it.
+// Lifetime and const `#[generics]`: the types and functions that use them, the user's outlives
+// bound, every kind of type with the lifetime first, a lifetime's bound, and open imports by them.
 pub mod lifetime_and_const_generics;
 
 // `Self` in a module type names the context, directly, through another type, and in a marker.
