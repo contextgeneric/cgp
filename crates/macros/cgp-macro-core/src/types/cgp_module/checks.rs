@@ -134,6 +134,10 @@ pub fn reject_public_lifetimes(items: &ModuleItems) -> syn::Result<()> {
     Ok(())
 }
 
+/// The parameter that every module type's alias declares for the context, as `Amount<Context>`, so
+/// no module type and no type parameter beside it may take its name.
+pub const ALIAS_CONTEXT_PARAM: &str = "Context";
+
 /// The names that a module item must not take.
 pub struct ReservedNames<'a> {
     /// The generated trait's name.
@@ -191,7 +195,7 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
     if let Some(param_ident) = reserved
         .module_generics
         .iter()
-        .find(|param| *param == "Context")
+        .find(|param| *param == ALIAS_CONTEXT_PARAM)
     {
         return Err(syn::Error::new_spanned(
             param_ident,
@@ -209,7 +213,7 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
     for item in &items.types {
         let ident = item.ident();
 
-        if ident == "Context" {
+        if ident == ALIAS_CONTEXT_PARAM {
             return Err(syn::Error::new_spanned(
                 ident,
                 "a module type cannot be named `Context`, which names the context parameter of \
@@ -248,7 +252,7 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
         for param in item.generics().type_params() {
             let param_ident = &param.ident;
 
-            if param_ident == "Context" {
+            if param_ident == ALIAS_CONTEXT_PARAM {
                 return Err(syn::Error::new_spanned(
                     param_ident,
                     format!(

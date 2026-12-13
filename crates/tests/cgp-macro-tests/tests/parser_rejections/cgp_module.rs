@@ -395,8 +395,11 @@ fn rejects_duplicate_names() {
 
 #[test]
 fn rejects_each_name_collision() {
-    // Inputs: one case per collision that the design's *Implementation* lists, each in its
-    // smallest module; the near-miss test beside it covers the accepted neighbours.
+    // Inputs: one case per collision that the design's *Implementation* lists, and the type
+    // parameters named `Context` or like a module type, which expand into `E0403` or into a body
+    // that reads the parameter as the module type; each sits in its smallest module, which no
+    // earlier check rejects, and the pinned message names the check that fires. The near-miss
+    // test beside it covers the accepted neighbours.
     let cases = [
         (
             "a struct named like an imported alias",
@@ -558,8 +561,8 @@ fn accepts_the_near_miss_of_each_rejection() {
     // passes them: a struct `AmountRecord` beside `Amount`, a field named `context`, an `Error`
     // struct without `#[handle_error]`, `#[bounds]` on a `pub` struct, a private type with a
     // lifetime, a `pub(crate) use`, a `&str` and a `String` read of one field, a method generic
-    // that names no module type, and the trait named apart from a struct that shares the
-    // module's name.
+    // that names no module type, type parameters whose names only start with `Context` and with a
+    // module type's name, and the trait named apart from a struct that shares the module's name.
     let module = quote! {
         #[use_type(HasCurrencyType.Currency)]
         pub mod transfer {
@@ -578,6 +581,11 @@ fn accepts_the_near_miss_of_each_rejection() {
 
             struct View<'a> {
                 name: &'a str,
+            }
+
+            pub struct Holder<Contexts, AmountT> {
+                pub context: Contexts,
+                pub amount: AmountT,
             }
 
             pub struct Transfer;
