@@ -358,8 +358,9 @@ fn rejects_each_name_collision() {
     // parameters named `Context` or like a module type, which expand into `E0403` or into a body
     // that reads the parameter as the module type, a type's own lifetime or const named like a
     // `#[generics]` one, which the hidden item and the alias would declare twice (`E0403`, p51),
-    // a `#[generics]` parameter named like an imported alias, which the expansion reads as the
-    // import and leaves unused (`E0091`, `E0207`), and the names `__Context__`, the hidden
+    // a `#[generics]` parameter named like an imported alias, plain, renamed, open, `in` another
+    // context, or `#[handle_error]`'s `Error`, which the expansion reads as the import and leaves
+    // unused (`E0091`, `E0207`), and the names `__Context__`, the hidden
     // items' context parameter; each sits in its smallest module, which no earlier check
     // rejects, and the pinned message names the check that fires.
     // The near-miss test beside it covers the accepted neighbours.
@@ -483,6 +484,58 @@ fn rejects_each_name_collision() {
                 }
             ),
             "the `#[generics]` parameter `Currency` takes the name of an abstract type the module \
+             imports; rename one of them",
+        ),
+        (
+            "a `#[generics]` parameter named like a renamed import",
+            quote!(#[generics(Money)] #[use_type(HasCurrencyType.{Currency as Money})]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tag {
+                        pub tag: Money,
+                    }
+                }
+            ),
+            "the `#[generics]` parameter `Money` takes the name of an abstract type the module \
+             imports; rename one of them",
+        ),
+        (
+            "a `#[generics]` parameter named like an open import",
+            quote!(#[generics(Amount)] #[use_type(Amounts.{open Amount})]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tag {
+                        pub tag: Amount,
+                    }
+                }
+            ),
+            "the `#[generics]` parameter `Amount` takes the name of an abstract type the module \
+             imports; rename one of them",
+        ),
+        (
+            "a `#[generics]` parameter named like an import in another context",
+            quote!(#[generics(Currency)] #[use_type(HasCurrencyType.Currency in Bank)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tag {
+                        pub tag: Currency,
+                    }
+                }
+            ),
+            "the `#[generics]` parameter `Currency` takes the name of an abstract type the module \
+             imports; rename one of them",
+        ),
+        (
+            "a `#[generics]` parameter named `Error` under `#[handle_error]`",
+            quote!(#[generics(Error)] #[handle_error]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tag {
+                        pub tag: Error,
+                    }
+                }
+            ),
+            "the `#[generics]` parameter `Error` takes the name of an abstract type the module \
              imports; rename one of them",
         ),
         (
