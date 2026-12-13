@@ -434,6 +434,18 @@ fn rejects_each_name_collision() {
              imports; rename it",
         ),
         (
+            "a type parameter named like a `#[generics]` parameter",
+            quote!(#[generics(T)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tagged<T> {
+                        pub tag: T,
+                    }
+                }
+            ),
+            "the type parameter `T` takes the name of a `#[generics]` parameter; rename it",
+        ),
+        (
             "a type parameter named `Context`",
             quote!(#[use_type(HasCurrencyType.Currency)]),
             quote!(

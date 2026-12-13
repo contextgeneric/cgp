@@ -173,11 +173,15 @@ fn plain_import_keeps_the_qualified_expression_path() {
 }
 
 // Property: for all open imports with arguments, the expression and pattern forms take the alias
-//   with the context, the trait's type arguments, then the open name's own arguments, and a type
-//   position takes the projection with the open name's own arguments, as the author's decision
-//   *Open imports* orders them.
+//   with the trait path's lifetimes, the context, the trait path's type and const arguments, then
+//   the open name's own arguments, and a type position takes the projection with the open name's
+//   own arguments, as the author's decisions *Open imports* and *The trait path's arguments* order
+//   them.
 // Inputs: a struct expression and a variant pattern under the trait's arguments; a struct
-//   expression, a pattern, and a `let` annotation under both kinds, renamed.
+//   expression, a pattern, and a `let` annotation under both kinds, renamed; and a struct
+//   expression under a trait path with a lifetime and a const, whose turbofish holds both, the
+//   const after the context. `syn` prints a lifetime argument first wherever the list holds it, so
+//   the lifetime's place rests on that printing rather than on this test.
 #[test]
 fn open_import_with_arguments_rewrites_each_form() {
     let by_trait = transform(
@@ -216,5 +220,15 @@ fn open_import_with_arguments_rewrites_each_form() {
             let Tagged::<Self, u8, V> { value } = bytes;
         })),
         "the type's own arguments follow the trait's"
+    );
+
+    let lifetime_and_const = transform(
+        quote!(Tags<'a, u8, 3>.{open Tag}),
+        quote!({ Tag { tag: 1 } }),
+    );
+    assert_eq!(
+        body_text(&lifetime_and_const),
+        block_text(quote!({ Tag::<'a, Self, u8, 3> { tag: 1 } })),
+        "the trait path's lifetime and const reach the turbofish, the const after the context"
     );
 }
