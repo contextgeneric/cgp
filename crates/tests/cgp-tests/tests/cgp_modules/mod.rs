@@ -42,6 +42,9 @@ pub mod logging;
 // `async fn` under `#[async_trait]`.
 pub mod async_functions;
 
+// A module type over an abstract type imported `in` another context.
+pub mod foreign_imports;
+
 // `#[cfg]` on a module type and on a function, on and off.
 pub mod cfg_items;
 

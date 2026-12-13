@@ -7,7 +7,7 @@ use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Type, TypePath, Visibil
 use crate::functions::is_implicit_attr;
 use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{
-    MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
+    MODULE_LEVEL_ATTRIBUTES, ModuleAttributes, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
 use crate::types::implicits::ImplicitArgField;
@@ -94,6 +94,23 @@ fn find_attribute<'a>(attrs: &'a [Attribute], name: &str) -> Option<&'a Attribut
     attrs
         .iter()
         .find(|attribute| attribute.path().is_ident(name))
+}
+
+/// Rejects a lifetime among the `#[generics]` parameters, which a module type that borrows through
+/// it would need as a parameter of its own, and which the inference of its parameters does not
+/// give it.
+pub fn reject_generic_lifetimes(attributes: &ModuleAttributes) -> syn::Result<()> {
+    for param in &attributes.generics {
+        if let GenericParam::Lifetime(param) = param {
+            return Err(syn::Error::new_spanned(
+                param,
+                "`#[generics]` takes type and const parameters; a lifetime parameter is not \
+                 supported yet",
+            ));
+        }
+    }
+
+    Ok(())
 }
 
 /// Rejects a `pub` module type with a lifetime parameter, whose associated type would need

@@ -10,6 +10,9 @@ pub struct ModuleTypeNames {
     pub types: BTreeMap<Ident, ModuleTypeName>,
     /// The module's `#[generics]` parameters, which a type that mentions one keeps on its alias.
     pub module_generics: Vec<Ident>,
+    /// The aliases of abstract types imported `in` another context, whose projections name that
+    /// context rather than the module's.
+    pub foreign_aliases: Vec<Ident>,
 }
 
 /// One module type, as the rewrites see it.
@@ -66,17 +69,26 @@ impl ModuleTypeNames {
         Self {
             types,
             module_generics: module_generics.to_vec(),
+            foreign_aliases: Vec::new(),
         }
     }
 
-    /// Whether `ident`'s parameters include an abstract type, so its alias takes `Context` and its
-    /// references take `Self`. A type that mentions only module generics gets an alias without
-    /// `Context`, as `Wrapper<T>`, since an alias that ignores a parameter fails with `E0091`.
+    /// These names with `foreign_aliases` as the aliases imported `in` another context.
+    pub fn with_foreign_aliases(self, foreign_aliases: Vec<Ident>) -> Self {
+        Self {
+            foreign_aliases,
+            ..self
+        }
+    }
+
+    /// Whether `ident`'s parameters include an abstract type projected on the module's context, so
+    /// its alias takes `Context` and its references take `Self`. A type that mentions only module
+    /// generics, or abstract types imported `in` another context, gets an alias without `Context`,
+    /// as `Wrapper<T>`, since an alias that ignores a parameter fails with `E0091`.
     pub fn uses_context(&self, ident: &Ident) -> bool {
-        self.types[ident]
-            .params
-            .iter()
-            .any(|param| !self.module_generics.contains(param))
+        self.types[ident].params.iter().any(|param| {
+            !self.module_generics.contains(param) && !self.foreign_aliases.contains(param)
+        })
     }
 
     /// The module generics among `ident`'s parameters, in order, which its alias takes after

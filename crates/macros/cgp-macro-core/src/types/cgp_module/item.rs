@@ -14,8 +14,9 @@ use crate::types::cgp_module::{
     ModuleAttributes, ModuleItems, ModuleTypeItem, ModuleTypeNames, PreprocessedItemCgpModule,
     ReservedNames, RewriteInFunctions, RewriteInImplPredicates, collect_type_mentions,
     context_alias, hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
-    reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
-    reject_name_collisions, reject_public_lifetimes, reject_restricted_visibility,
+    reject_conflicting_implicit_fields, reject_generic_lifetimes, reject_implicit_method_generics,
+    reject_item_attributes, reject_name_collisions, reject_public_lifetimes,
+    reject_restricted_visibility,
 };
 use crate::types::implicits::ImplicitArgFields;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -40,6 +41,7 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
+        reject_generic_lifetimes(&attributes)?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }
@@ -163,7 +165,18 @@ fn module_type_names(
 
     let inferred = infer_module_type_params(&mentions, &order);
 
-    ModuleTypeNames::new(types, &inferred, module_generics)
+    let self_type: Type = parse_quote!(Self);
+    let foreign_aliases = attributes
+        .function
+        .use_type
+        .attributes
+        .iter()
+        .filter(|spec| spec.context_type != self_type)
+        .flat_map(|spec| &spec.type_idents)
+        .map(|type_ident| type_ident.alias_ident().clone())
+        .collect();
+
+    ModuleTypeNames::new(types, &inferred, module_generics).with_foreign_aliases(foreign_aliases)
 }
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`

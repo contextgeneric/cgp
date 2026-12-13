@@ -1,7 +1,8 @@
 //! `#[cgp_module]` rejects the input its design excludes, each with a spanned message: a module
 //! without an inline body; an item other than a struct, an enum, a type alias, a function, or a
 //! `use` declaration; a restricted visibility; a companion attribute on an item; `#[bounds]` on a
-//! function or a private type; a `pub` module type with a lifetime parameter; two functions that
+//! function or a private type; a `pub` module type with a lifetime parameter; a lifetime in
+//! `#[generics]`; two functions that
 //! read one field as different types; an implicit argument that names its function's generic
 //! parameter; and each name that would mean two things in the expansion. Every case pins its
 //! message, so an input that starts failing for another reason fails the test. The last test
@@ -252,6 +253,31 @@ fn rejects_a_public_type_with_a_lifetime() {
                 quote! {
                     pub mod transfers {
                         pub struct View<'a> {
+                            pub name: &'a str,
+                        }
+                    }
+                },
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_a_lifetime_in_generics() {
+    // Concern: a module type that borrows through `#[generics('a)]` needs `'a` as a parameter of
+    // its own hidden item, which the inference of module-type parameters does not give it
+    // (`E0261`).
+    // Handled: the macro rejects a lifetime among the `#[generics]` parameters.
+    assert_macro_rejects_with(
+        "`#[generics('a)]`",
+        "`#[generics]` takes type and const parameters; a lifetime parameter is not supported yet",
+        || {
+            cgp_module(
+                quote!(),
+                quote! {
+                    #[generics('a)]
+                    pub mod views {
+                        pub struct View {
                             pub name: &'a str,
                         }
                     }
