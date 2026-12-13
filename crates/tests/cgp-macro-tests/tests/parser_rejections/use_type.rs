@@ -3,7 +3,8 @@
 //! identifier or alias — whether across specs or within one braced list, and on any
 //! host macro — and an import list whose contexts resolve through one another in a
 //! cycle, which has no valid grounding order. An `open` import is rejected with an
-//! equality, on a generic associated type, and on `#[cgp_component]` and the getters.
+//! equality and on `#[cgp_component]` and the getters, and a plain import of a generic
+//! associated type, which only an `open` import names with its arguments.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md (Tests) for
 //! these failure cases and cgp-knowledge-base/cgp/reference/attributes/use_type.md for
@@ -188,19 +189,21 @@ fn rejects_open_import_with_equality() {
     );
 }
 
+// Concern: a plain import has no pin, so a generic associated type's arguments would reach only
+//   the projection, and `#[use_type]` keeps plain imports to bare names.
+// Handled: the parser takes `<Args>` after an open name alone, and rejects them after a plain one
+//   with a message that names the open form.
 #[test]
-fn rejects_open_import_of_generic_associated_type() {
-    // `#[use_type]` imports only a bare name, and a generic associated type's alias takes
-    // arguments the import has no place for.
+fn rejects_plain_import_of_generic_associated_type() {
     assert_macro_rejects_with(
-        "use_type open import of a generic associated type",
-        "an open import cannot name a generic associated type; name it by hand, as \
-         `<Self as Trait>::Name<Args>`",
+        "use_type plain import of a generic associated type",
+        "a plain import cannot name a generic associated type; open it, as \
+         `{open Name<Args>}`, or name it by hand, as `<Self as Trait>::Name<Args>`",
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
                 quote!(
-                    #[use_type(Transfers.{open Tagged<u8>})]
+                    #[use_type(Transfers.{Tagged<u8>})]
                     pub fn tagged(&self) -> u8 {
                         todo!()
                     }

@@ -8,12 +8,13 @@ use quote::quote;
 use super::{predicate_text, predicates, transform};
 
 // Property: for all open imports `Trait.{open Name [as Alias]} [in Ctx]`, the impl's predicate for
-//   the spec is `Ctx: Trait<Args.., Name = P<Ctx>>`, where `P` is the trait's path with its last
-//   segment replaced by `Name`, `Ctx` is the grounded context (`Self` without `in`), and the
-//   spec's other imports keep their own forms.
+//   the spec is `Ctx: Trait<Args.., Name = P<Ctx, Args..>>`, where `P` is the trait's path with
+//   its last segment replaced by `Name`, `Ctx` is the grounded context (`Self` without `in`), and
+//   the spec's other imports keep their own forms.
 // Inputs: a bare trait; a trait named by a path with a renamed import; `in` a named context and
 //   `in` another import's alias, which grounding qualifies; a generic trait, whose own arguments
-//   come before the binding; and one list mixing open, pinned, and plain imports.
+//   come before the binding and after the alias's context; and one list mixing open, pinned, and
+//   plain imports.
 #[test]
 fn open_import_pins_the_type_to_the_alias() {
     let cases = [
@@ -38,11 +39,59 @@ fn open_import_pins_the_type_to_the_alias() {
         ),
         (
             quote!(Transfers<u8>.{open Amount}),
-            vec![quote!(Self: Transfers<u8, Amount = Amount<Self>>)],
+            vec![quote!(Self: Transfers<u8, Amount = Amount<Self, u8>>)],
         ),
         (
             quote!(Transfers.{open Amount, Outcome, Limit = (u8, u8)}),
             vec![quote!(Self: Transfers<Amount = Amount<Self>, Limit = (u8, u8)>)],
+        ),
+    ];
+
+    for (specs, expected) in cases {
+        let item_impl = transform(specs.clone(), quote!({}));
+        let expected: Vec<String> = expected.into_iter().map(predicate_text).collect();
+        assert_eq!(
+            predicates(&item_impl),
+            expected,
+            "the predicates of `{specs}`"
+        );
+    }
+}
+
+// Property: for all open imports `Trait<A..>.{open Name[<B..>] [as Alias]} [in Ctx]`, the pin binds
+//   `Name<B..>` to `P<Ctx, A.., B..>`: the alias takes the context, then the trait path's type
+//   arguments in order, then the open name's own arguments.
+// Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
+//   and an own argument that names another import, which grounding qualifies in the binding and
+//   in the alias's arguments alike.
+#[test]
+fn open_import_pins_the_alias_with_the_arguments() {
+    let cases = [
+        (
+            quote!(Tags<u8, bool>.{open Tag}),
+            vec![quote!(Self: Tags<u8, bool, Tag = Tag<Self, u8, bool>>)],
+        ),
+        (
+            quote!(Tags.{open Tagged<V> as Bytes}),
+            vec![quote!(Self: Tags<Tagged<V> = Tagged<Self, V>>)],
+        ),
+        (
+            quote!(Tags<u8>.{open Tagged<V>}),
+            vec![quote!(Self: Tags<u8, Tagged<V> = Tagged<Self, u8, V>>)],
+        ),
+        (
+            quote!(Tags<u8>.{open Tag} in Other),
+            vec![quote!(Other: Tags<u8, Tag = Tag<Other, u8>>)],
+        ),
+        (
+            quote!(HasCurrencyType.Currency, Tags.{open Tagged<Currency>}),
+            vec![
+                quote!(Self: HasCurrencyType),
+                quote!(Self: Tags<
+                    Tagged<<Self as HasCurrencyType>::Currency> =
+                        Tagged<Self, <Self as HasCurrencyType>::Currency>
+                >),
+            ],
         ),
     ];
 

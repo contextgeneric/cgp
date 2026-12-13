@@ -38,7 +38,8 @@ pub fn bare_alias_ident(ty: &Type) -> Option<&Ident> {
 
 /// A single-pass `VisitMut` that rewrites every bare, single-segment,
 /// argument-free type path matching an imported alias into its fully-qualified
-/// `<Context as Trait>::AssocType` form.
+/// `<Context as Trait>::AssocType` form, with an open import's own arguments, as
+/// `<Self as Tags>::Tagged<V>` for `{open Tagged<V>}`.
 ///
 /// Unlike a per-spec visitor, this holds *every* `#[use_type]` spec at once, so
 /// one traversal of the item handles all imports regardless of the order they
@@ -70,10 +71,10 @@ impl VisitMut for SubstituteAbstractTypes<'_> {
             // Resolve against the specs before mutating, so the replacement is not
             // computed while the identifier it replaces is still borrowed.
             let replacement = self.specs.iter().find_map(|spec| {
-                let replacement_ident = spec.replace_ident(ident)?;
+                let replacement_segment = spec.replace_ident(ident)?;
                 let trait_path = &spec.trait_path;
                 let context_type = &spec.context_type;
-                Some(parse_quote! { <#context_type as #trait_path>::#replacement_ident })
+                Some(parse_quote! { <#context_type as #trait_path>::#replacement_segment })
             });
 
             if let Some(replacement) = replacement {
@@ -108,10 +109,10 @@ impl VisitMut for SubstituteAbstractTypes<'_> {
             // Resolve against the specs before mutating, so the replacement is not computed while
             // the path it replaces is still borrowed.
             let replacement = self.specs.iter().find_map(|spec| {
-                let replacement_ident = spec.replace_ident(&expr.path.segments[0].ident)?;
+                let replacement_segment = spec.replace_ident(&expr.path.segments[0].ident)?;
                 let trait_path = &spec.trait_path;
                 let context_type = &spec.context_type;
-                Some(parse_quote! { <#context_type as #trait_path>::#replacement_ident })
+                Some(parse_quote! { <#context_type as #trait_path>::#replacement_segment })
             });
 
             if let Some(ty) = replacement {

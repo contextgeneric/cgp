@@ -10,13 +10,14 @@ use syn::{
 use crate::types::attributes::UseTypeAttribute;
 
 /// Rewrites a consumer's expressions and patterns for its `open` imports, so a module type's
-/// struct is reached through the module's alias with its argument.
+/// struct is reached through the module's alias with its arguments.
 ///
 /// A bare alias cannot be inferred in an expression or a pattern (`E0284`), and a tuple struct can
 /// be neither called nor matched through an alias (`E0423`, `E0532`), so each form becomes one
 /// that compiles under the import's pin:
 ///
-/// - **Struct:** `Amount { .. }`, in an expression or a pattern, becomes `Amount::<Self> { .. }`.
+/// - **Struct:** `Amount { .. }`, in an expression or a pattern, becomes `Amount::<Self> { .. }`,
+///   and `Tag { .. }` under `Tags<u8>.{open Tag}` becomes `Tag::<Self, u8> { .. }`.
 /// - **Variant:** `Outcome::Held { .. }`, `Outcome::Done(x)`, and `Outcome::Empty` take the alias
 ///   on their first segment, as `Outcome::<Self>::Held { .. }`.
 /// - **Tuple struct:** `Pair(a, b)`, in an expression or a pattern, becomes
@@ -36,10 +37,10 @@ use crate::types::attributes::UseTypeAttribute;
 ///
 /// Postcondition: every struct expression, struct pattern, path expression or pattern of two or
 /// more segments, tuple-struct call, and tuple-struct pattern whose first segment is an opened
-/// alias, outside macro invocations, names the module's alias with its argument, except a tuple
+/// alias, outside macro invocations, names the module's alias with its arguments, except a tuple
 /// pattern with a `..` before another element, which stays as written.
 pub struct OpenModuleTypes {
-    /// For each opened alias as written, the module's alias path with its turbofish argument.
+    /// For each opened alias as written, the module's alias path with its turbofish arguments.
     pub opened: BTreeMap<String, Path>,
 }
 

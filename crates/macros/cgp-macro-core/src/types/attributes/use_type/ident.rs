@@ -1,6 +1,6 @@
 use syn::parse::{Parse, ParseStream};
 use syn::token::{As, Eq, Lt};
-use syn::{Ident, Type};
+use syn::{AngleBracketedGenericArguments, GenericArgument, Ident, Type};
 
 /// One imported abstract type, with its optional alias, its equality, and whether it is open.
 #[derive(Clone)]
@@ -12,8 +12,11 @@ pub struct UseTypeIdent {
     /// The `= Type` equality, when given.
     pub equals: Option<Type>,
     /// Whether the import is written `open Name`, which pins the type to the module's alias of the
-    /// same name over the import's context.
+    /// same name over the import's context and arguments.
     pub open: bool,
+    /// The open name's own arguments, as `V` in `open Tagged<V>`, which open one instance of a
+    /// generic associated type; only an open import takes them.
+    pub args: Option<AngleBracketedGenericArguments>,
 }
 
 impl UseTypeIdent {
@@ -21,10 +24,32 @@ impl UseTypeIdent {
     pub fn alias_ident(&self) -> &Ident {
         self.as_alias.as_ref().unwrap_or(&self.type_ident)
     }
+
+    /// The type arguments among the open name's own arguments, which grounding resolves.
+    pub fn arg_types(&self) -> impl Iterator<Item = &Type> {
+        self.args
+            .iter()
+            .flat_map(|args| &args.args)
+            .filter_map(|arg| match arg {
+                GenericArgument::Type(ty) => Some(ty),
+                _ => None,
+            })
+    }
+
+    /// [`Self::arg_types`] by mutable reference, for the grounding pass.
+    pub fn arg_types_mut(&mut self) -> impl Iterator<Item = &mut Type> {
+        self.args
+            .iter_mut()
+            .flat_map(|args| &mut args.args)
+            .filter_map(|arg| match arg {
+                GenericArgument::Type(ty) => Some(ty),
+                _ => None,
+            })
+    }
 }
 
 impl Parse for UseTypeIdent {
-    /// Parses `[open] Name [as Alias] [= Type]`.
+    /// Parses `[open] Name[<Args>] [as Alias] [= Type]`, where only an open import takes `<Args>`.
     ///
     /// `open` is not a Rust keyword, so it is read as a contextual keyword: an identifier `open`
     /// followed by another identifier. A type named `open`, as in `{open}` or `{open as Alias}`,
@@ -41,13 +66,19 @@ impl Parse for UseTypeIdent {
 
         let type_ident: Ident = input.parse()?;
 
-        if open && input.peek(Lt) {
-            return Err(syn::Error::new_spanned(
-                &type_ident,
-                "an open import cannot name a generic associated type; name it by hand, as \
-                 `<Self as Trait>::Name<Args>`",
-            ));
-        }
+        let args = if input.peek(Lt) {
+            if !open {
+                return Err(syn::Error::new_spanned(
+                    &type_ident,
+                    "a plain import cannot name a generic associated type; open it, as \
+                     `{open Name<Args>}`, or name it by hand, as `<Self as Trait>::Name<Args>`",
+                ));
+            }
+
+            Some(input.parse()?)
+        } else {
+            None
+        };
 
         let as_alias = if input.peek(As) {
             let _: As = input.parse()?;
@@ -75,6 +106,7 @@ impl Parse for UseTypeIdent {
             as_alias,
             equals,
             open,
+            args,
         })
     }
 }

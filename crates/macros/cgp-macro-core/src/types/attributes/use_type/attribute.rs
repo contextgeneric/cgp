@@ -1,7 +1,8 @@
 use syn::parse::{Parse, ParseStream};
 use syn::token::{Brace, Comma, Dot, In};
 use syn::{
-    AngleBracketedGenericArguments, GenericArgument, Ident, Path, PathArguments, Token, Type,
+    AngleBracketedGenericArguments, GenericArgument, Ident, Path, PathArguments, PathSegment,
+    Token, Type,
 };
 
 use crate::parse_internal;
@@ -23,51 +24,67 @@ pub struct UseTypeAttribute {
 
 impl UseTypeAttribute {
     /// The type positions in this spec that *grounding* resolves: the context the
-    /// imported types are projected against, and the generic arguments of the
-    /// owning trait path.
+    /// imported types are projected against, the generic arguments of the
+    /// owning trait path, and an open import's own arguments.
     ///
-    /// Both positions end up inside the emitted `<Context as Trait<Args…>>::Assoc`
-    /// path, so an alias left bare in either is an identifier that resolves to
-    /// nothing. Naming the set once — rather than at each of the three places that
+    /// Each position ends up inside an emitted path, `<Context as Trait<Args…>>::Assoc<Own…>`
+    /// or the open import's alias, so an alias left bare in one is an identifier that resolves
+    /// to nothing. Naming the set once — rather than at each of the three places that
     /// walk it — is what keeps the grounding pass, the emitted bounds, and the
     /// cycle check in agreement about what grounding reaches.
     /// The type positions grounding resolves.
     pub fn groundable_types(&self) -> impl Iterator<Item = &Type> {
-        core::iter::once(&self.context_type).chain(
-            self.trait_path
-                .type_args
-                .args
-                .iter()
-                .filter_map(|arg| match arg {
-                    TypeArg::Type(ty) => Some(ty),
-                    // A lifetime or const argument can never name an abstract type.
-                    TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
-                }),
-        )
+        core::iter::once(&self.context_type)
+            .chain(
+                self.trait_path
+                    .type_args
+                    .args
+                    .iter()
+                    .filter_map(|arg| match arg {
+                        TypeArg::Type(ty) => Some(ty),
+                        // A lifetime or const argument can never name an abstract type.
+                        TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
+                    }),
+            )
+            .chain(self.type_idents.iter().flat_map(UseTypeIdent::arg_types))
     }
 
     /// [`Self::groundable_types`] by mutable reference, for the grounding pass.
     /// The type positions grounding resolves, mutably.
     pub fn groundable_types_mut(&mut self) -> impl Iterator<Item = &mut Type> {
-        core::iter::once(&mut self.context_type).chain(
-            self.trait_path
-                .type_args
-                .args
-                .iter_mut()
-                .filter_map(|arg| match arg {
-                    TypeArg::Type(ty) => Some(ty),
-                    TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
-                }),
-        )
+        core::iter::once(&mut self.context_type)
+            .chain(
+                self.trait_path
+                    .type_args
+                    .args
+                    .iter_mut()
+                    .filter_map(|arg| match arg {
+                        TypeArg::Type(ty) => Some(ty),
+                        TypeArg::Lifetime(_) | TypeArg::Const(_) => None,
+                    }),
+            )
+            .chain(
+                self.type_idents
+                    .iter_mut()
+                    .flat_map(UseTypeIdent::arg_types_mut),
+            )
     }
 
-    /// Resolves an alias to the type it imports.
-    pub fn replace_ident(&self, ident: &Ident) -> Option<Ident> {
+    /// Resolves an alias to the type it imports, with an open import's own arguments, as
+    /// `Tagged<V>` for `{open Tagged<V> as Bytes}`.
+    pub fn replace_ident(&self, ident: &Ident) -> Option<PathSegment> {
         for type_ident in &self.type_idents {
             if type_ident.alias_ident() == ident {
                 let mut new_ident = type_ident.type_ident.clone();
                 new_ident.set_span(ident.span());
-                return Some(new_ident);
+                let arguments = match &type_ident.args {
+                    Some(args) => PathArguments::AngleBracketed(args.clone()),
+                    None => PathArguments::None,
+                };
+                return Some(PathSegment {
+                    ident: new_ident,
+                    arguments,
+                });
             }
         }
 
@@ -75,15 +92,22 @@ impl UseTypeAttribute {
     }
 
     /// The path of the module's alias that an `open` import pins its type to: the trait's path with
-    /// its last segment replaced by the type's own name, and the spec's context as the alias's one
-    /// argument, so `ledger::Transfers.{open Amount as Money}` gives `ledger::Amount<Self>`.
+    /// its last segment replaced by the type's own name, and for arguments the spec's context, then
+    /// the trait path's type arguments, then the open name's own arguments, so
+    /// `ledger::Transfers.{open Amount as Money}` gives `ledger::Amount<Self>`, and
+    /// `Tags<u8>.{open Tagged<V>}` gives `Tagged<Self, u8, V>`.
     ///
-    /// With `turbofish`, the argument takes the expression form, `ledger::Amount::<Self>`, which a
+    /// With `turbofish`, the arguments take the expression form, `ledger::Amount::<Self>`, which a
     /// struct expression, a pattern, and a variant path need.
     ///
+    /// The arguments follow the order of a module type's alias: its context, every `#[generics]`
+    /// parameter, then its own parameters. A trait argument the import leaves to its default is
+    /// therefore missing, which the alias fills only for a type without parameters of its own.
+    ///
     /// Postcondition: the result has the trait path's segments, without the last one's arguments,
-    /// with the last ident replaced by `type_ident.type_ident`, whatever its `as` alias, and the
-    /// spec's `context_type`, as given, for its one argument.
+    /// with the last ident replaced by `type_ident.type_ident`, whatever its `as` alias, and for
+    /// arguments the spec's `context_type`, as given, then each `TypeArg::Type` of the trait
+    /// path in order, then each of `type_ident.args` in order.
     pub fn open_alias_path(&self, type_ident: &UseTypeIdent, turbofish: bool) -> Path {
         let mut path = self.trait_path.path.clone();
         let last = path
@@ -93,6 +117,16 @@ impl UseTypeAttribute {
 
         let mut args = syn::punctuated::Punctuated::new();
         args.push(GenericArgument::Type(self.context_type.clone()));
+
+        for arg in self.trait_path.type_args.args.iter() {
+            if let TypeArg::Type(ty) = arg {
+                args.push(GenericArgument::Type(ty.clone()));
+            }
+        }
+
+        for arg in type_ident.args.iter().flat_map(|own| &own.args) {
+            args.push(arg.clone());
+        }
 
         last.ident = type_ident.type_ident.clone();
         last.arguments = PathArguments::AngleBracketed(AngleBracketedGenericArguments {

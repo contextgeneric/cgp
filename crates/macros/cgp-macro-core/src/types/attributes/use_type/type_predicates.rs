@@ -22,7 +22,7 @@ pub fn derive_use_type_predicates(specs: &[UseTypeAttribute]) -> syn::Result<Vec
         // pinned and unpinned cases are one path through this code.
         let bindings: Vec<TokenStream> = find_type_equalities(use_type, specs)
             .into_iter()
-            .map(|(alias_ident, equal_target)| quote! { #alias_ident = #equal_target })
+            .map(|(assoc, equal_target)| quote! { #assoc = #equal_target })
             .collect();
 
         let trait_bound = use_type.trait_path.to_bound_tokens(&bindings);
@@ -60,10 +60,12 @@ pub fn forbid_duplicate_aliases(specs: &[UseTypeAttribute]) -> syn::Result<()> {
     Ok(())
 }
 
+/// Each pinned type of `current_spec`, as the associated type the binding names, with an open
+/// import's own arguments, beside the type it equals.
 fn find_type_equalities(
     current_spec: &UseTypeAttribute,
     specs: &[UseTypeAttribute],
-) -> Vec<(Ident, Type)> {
+) -> Vec<(TokenStream, Type)> {
     current_spec
         .type_idents
         .iter()
@@ -72,21 +74,26 @@ fn find_type_equalities(
                 Some(open_equality(current_spec, current_type_ident))
             } else {
                 find_type_equality(current_type_ident, specs)
+                    .map(|(ident, target)| (quote! { #ident }, target))
             }
         })
         .collect()
 }
 
-/// The pin of an `open` import: the type equals the module's alias of the same name over the
-/// spec's context, as `Amount = Amount<Self>`.
+/// The pin of an `open` import: the type, with its own arguments, equals the module's alias of the
+/// same name over the spec's context and arguments, as `Amount = Amount<Self>` or
+/// `Tagged<V> = Tagged<Self, u8, V>` for `Tags<u8>.{open Tagged<V>}`.
 ///
-/// Precondition: `spec` is grounded, so its context is already a qualified projection wherever it
-/// named an import, and the alias's argument needs no further substitution.
-fn open_equality(spec: &UseTypeAttribute, type_ident: &UseTypeIdent) -> (Ident, Type) {
+/// Precondition: `spec` is grounded, so its context and arguments are already qualified
+/// projections wherever they named an import, and the alias's arguments need no further
+/// substitution.
+fn open_equality(spec: &UseTypeAttribute, type_ident: &UseTypeIdent) -> (TokenStream, Type) {
     let alias_path = spec.open_alias_path(type_ident, false);
+    let ident = &type_ident.type_ident;
+    let args = &type_ident.args;
 
     (
-        type_ident.type_ident.clone(),
+        quote! { #ident #args },
         Type::Path(TypePath {
             qself: None,
             path: alias_path,

@@ -171,3 +171,49 @@ fn plain_import_keeps_the_qualified_expression_path() {
         "an open import names the alias instead"
     );
 }
+
+// Property: for all open imports with arguments, the expression and pattern forms take the alias
+//   with the context, the trait's type arguments, then the open name's own arguments, and a type
+//   position takes the projection with the open name's own arguments.
+// Inputs: a struct expression and a variant pattern under the trait's arguments; a struct
+//   expression, a pattern, and a `let` annotation under both kinds, renamed.
+#[test]
+fn open_import_with_arguments_rewrites_each_form() {
+    let by_trait = transform(
+        quote!(Tags<u8, bool>.{open Tag, open Mark}),
+        quote!({
+            let tag = Tag { tag: 1 };
+            match mark {
+                Mark::Done(x) => x,
+                Mark::Empty => 0,
+            }
+        }),
+    );
+    assert_eq!(
+        body_text(&by_trait),
+        block_text(quote!({
+            let tag = Tag::<Self, u8, bool> { tag: 1 };
+            match mark {
+                Mark::<Self, u8, bool>::Done(x) => x,
+                Mark::<Self, u8, bool>::Empty => 0,
+            }
+        })),
+        "the trait's arguments follow the context"
+    );
+
+    let own = transform(
+        quote!(Tags<u8>.{open Tagged<V> as Bytes}),
+        quote!({
+            let bytes: Bytes = Bytes { value: v };
+            let Bytes { value } = bytes;
+        }),
+    );
+    assert_eq!(
+        body_text(&own),
+        block_text(quote!({
+            let bytes: <Self as Tags<u8>>::Tagged<V> = Tagged::<Self, u8, V> { value: v };
+            let Tagged::<Self, u8, V> { value } = bytes;
+        })),
+        "the type's own arguments follow the trait's"
+    );
+}

@@ -80,3 +80,6 @@ pub mod open_in_modules;
 
 // Open imports beside plain ones, of two contexts, on generic hosts, and in body forms.
 pub mod open_forms;
+
+// Open imports of a generic module's types, by the trait's arguments and by the type's own.
+pub mod open_generic_modules;
