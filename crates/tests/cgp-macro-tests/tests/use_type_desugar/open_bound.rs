@@ -65,8 +65,9 @@ fn open_import_pins_the_type_to_the_alias() {
 //   arguments in order, then the open name's own arguments, as the author's decision *Open
 //   imports* gives: `Tags<u8>.{open Tagged<V>}` pins `Tagged<Self, u8, V>`.
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
-//   and an own argument that names another import, which grounding qualifies in the binding and
-//   in the alias's arguments alike.
+//   an own argument that names another import, which grounding qualifies in the binding and in
+//   the alias's arguments alike; and a lifetime and a binding, which reach the binding and the
+//   alias unchanged, since a hand-written trait's associated type may take them.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [
@@ -95,6 +96,14 @@ fn open_import_pins_the_alias_with_the_arguments() {
                         Tagged<Self, <Self as HasCurrencyType>::Currency>
                 >),
             ],
+        ),
+        (
+            quote!(Tags.{open Tagged<'static>}),
+            vec![quote!(Self: Tags<Tagged<'static> = Tagged<Self, 'static>>)],
+        ),
+        (
+            quote!(Tags.{open Tagged<Item = u8>}),
+            vec![quote!(Self: Tags<Tagged<Item = u8> = Tagged<Self, Item = u8>>)],
         ),
     ];
 

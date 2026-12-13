@@ -37,8 +37,9 @@ fn open_is_read_only_before_a_name() {
 /// Each open name with arguments, with its parsed name, arguments, and alias.
 // Property: for all forms `open Name<Args> [as Alias]`, the parsed ident is `Name`, the arguments
 //   are `Args` in order, and the alias is `Alias`; a name without `<` has no arguments.
-// Inputs: one argument, two with a renaming, a nested argument, a const argument, and an open name
-//   without them.
+// Inputs: one argument, two with a renaming, a nested argument, a const argument, a lifetime and a
+//   binding, which the parser passes on for rustc to judge at the pin, since an open import can
+//   name a hand-written trait's associated type, and an open name without arguments.
 #[test]
 fn open_name_takes_its_own_arguments() {
     let cases: &[(&str, &str, Option<&str>, Option<&str>)] = &[
@@ -57,6 +58,13 @@ fn open_name_takes_its_own_arguments() {
         ),
         // A const argument, which a module type's own const parameter takes.
         ("open Tagged<3>", "Tagged", Some("< 3 >"), None),
+        ("open Tagged<'static>", "Tagged", Some("< 'static >"), None),
+        (
+            "open Tagged<Item = u8>",
+            "Tagged",
+            Some("< Item = u8 >"),
+            None,
+        ),
         ("open Amount", "Amount", None, None),
     ];
 
