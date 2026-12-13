@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 
 use syn::{Generics, Ident, Type};
 
+use crate::types::cgp_module::ModuleTypeItem;
+
 /// The name under which a module type's parameters record a mention of `Self`, which in a module
 /// type's body stands for the context.
 pub const CONTEXT_MENTION: &str = "Self";
 
 /// The parameter a hidden item takes for the context, when its type mentions `Self`.
 pub const HIDDEN_CONTEXT_PARAM: &str = "__Context__";
-
-use crate::types::cgp_module::ModuleTypeItem;
 
 /// What the rewrites need to know about each module type.
 pub struct ModuleTypeNames {
@@ -85,21 +85,6 @@ impl ModuleTypeNames {
             module_generic_defaults: defaults,
             ..self
         }
-    }
-
-    /// Whether `ident` captures, so its alias takes `Context` and its references take `Self`.
-    /// Every capturing type does, whatever it mentions; a type whose fields leave the context
-    /// unused carries a `PhantomData<Self>`, or its alias fails with `E0091`.
-    pub fn uses_context(&self, ident: &Ident) -> bool {
-        self.types[ident].has_params()
-    }
-
-    /// Whether `ident` reaches `Self`, so its hidden item takes [`HIDDEN_CONTEXT_PARAM`].
-    pub fn captures_self(&self, ident: &Ident) -> bool {
-        self.types[ident]
-            .params
-            .iter()
-            .any(|param| param == CONTEXT_MENTION)
     }
 
     /// The module generics among `ident`'s parameters, in order, which its alias takes after

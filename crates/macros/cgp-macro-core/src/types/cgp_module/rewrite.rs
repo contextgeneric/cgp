@@ -310,11 +310,11 @@ fn path_args(arguments: &PathArguments) -> Option<Vec<GenericArgument>> {
 /// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with every module generic
 /// after `Self`, as `Amount<Self, T, U>`, and then the reference's own arguments, as its alias
 /// declares them.
+///
+/// Precondition: `ident` has parameters, so it captures and its alias takes `Context`.
 fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgument>) -> Type {
-    let context = names
-        .uses_context(ident)
-        .then(|| -> GenericArgument { parse_quote!(Self) });
-    let inserted = context.into_iter().chain(
+    let context: GenericArgument = parse_quote!(Self);
+    let inserted = core::iter::once(context).chain(
         names
             .module_generics_of(ident)
             .into_iter()

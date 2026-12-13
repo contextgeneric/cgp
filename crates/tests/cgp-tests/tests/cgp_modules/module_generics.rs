@@ -61,8 +61,8 @@ delegate_components! {
 // Property: for all T: Clone and U, the trait `Bundles<T, U>` builds `Priced<Context, T, U>` and
 //   `Wrapped<Context, T, U>`, whose fields hold the arguments, as the module-generics design gives
 //   every module type of a generic module the context and every module generic.
-// Relies on: `capture_module_generics` and `ModuleTypeNames::uses_context`, which the
-//   `module_types` target checks.
+// Relies on: `capture_module_generics` and `context_alias`, which the `module_types` target
+//   checks.
 // Reaches: `Priced` uses `U` only in `PhantomData`, and `Wrapped` names the context only as
 //   `PhantomData<Self>`, so naming both aliases with three arguments checks the capture of each.
 #[test]

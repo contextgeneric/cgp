@@ -13,9 +13,8 @@ use crate::visitors::SubstituteAbstractTypes;
 /// A struct or an enum with parameters becomes its hidden item: `__Amount`, marked
 /// `#[doc(hidden)]`, with its parameters after its own lifetimes and before its own type
 /// parameters, `Self` among them as `__Context__`, and its body's module types and `Self`
-/// rewritten by [`RewriteInTypeDefs`]. A type without
-/// parameters keeps its name and takes the same body rewrite. Either one loses `#[bounds]`, which
-/// belongs to the associated type.
+/// rewritten by [`RewriteInTypeDefs`]. A type without parameters keeps its name and takes the same
+/// body rewrite. Either one loses `#[bounds]`, which belongs to the associated type.
 ///
 /// Precondition: `names` holds `item`, as `ModuleTypeNames::new` over the module's types gives it.
 /// Postcondition: the result's body names no module type with parameters bare.
@@ -61,8 +60,9 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
 /// `__Tag<<Context as HasCurrencyType>::Currency, T, U>`, with `Self` as `Context`. The module
 /// generics keep their `#[generics]` defaults when the type has no type or const parameters of its
 /// own, which Rust would otherwise reject after a defaulted one. A type without parameters gets no
-/// alias. A body that leaves `Context` or a module generic unused fails with `E0091`, which the
-/// user fixes with a `PhantomData` field, as the module-generics design leaves to the user.
+/// alias. An alias that leaves `Context` or a module generic unused fails with `E0091`, and a
+/// hidden item that leaves a module generic unused with `E0392`; the user fixes either with a
+/// `PhantomData` field, as the module-generics design leaves to the user.
 ///
 /// `context_specs` are the module's `#[use_type]` imports grounded on `Context`, as
 /// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and
@@ -123,11 +123,10 @@ pub fn context_alias(
             });
     let mut alias_generics = Generics::default();
     alias_generics.params.extend(lifetimes);
-    if names.uses_context(ident) {
-        // The type's own span, so rustc's `E0091` for an unused context names the user's type.
-        let context = syn::Ident::new("Context", ident.span());
-        alias_generics.params.push(parse_quote!(#context));
-    }
+    // Every capturing type takes the context, under the type's own span, so rustc's `E0091` for an
+    // unused context names the user's type.
+    let context = syn::Ident::new("Context", ident.span());
+    alias_generics.params.push(parse_quote!(#context));
     alias_generics.params.extend(module_generics);
     alias_generics.params.extend(others);
 
