@@ -54,6 +54,7 @@ pub mod cgp_component;
 pub mod cgp_computer;
 pub mod cgp_fn;
 pub mod cgp_impl;
+pub mod cgp_module;
 pub mod cgp_namespace;
 pub mod cgp_producer;
 pub mod cgp_provider;

@@ -1,13 +1,23 @@
+mod attributes;
+mod checks;
+mod item;
+mod items;
 mod mentions;
 mod module_type;
 mod names;
 mod params;
+mod preprocessed;
 mod rewrite;
 mod types;
 
+pub use attributes::*;
+pub use checks::*;
+pub use item::*;
+pub use items::*;
 pub use mentions::*;
 pub use module_type::*;
 pub use names::*;
 pub use params::*;
+pub use preprocessed::*;
 pub use rewrite::*;
 pub use types::*;
