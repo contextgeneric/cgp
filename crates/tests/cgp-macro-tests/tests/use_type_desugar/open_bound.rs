@@ -67,7 +67,7 @@ fn open_import_pins_the_type_to_the_alias() {
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   an own argument that names another import, which grounding qualifies in the binding and in
 //   the alias's arguments alike; and a lifetime and a binding, which reach the binding and the
-//   alias unchanged, since a hand-written trait's associated type may take them.
+//   alias unchanged for rustc to judge, since the parser keeps every argument kind.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [
