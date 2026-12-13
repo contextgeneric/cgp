@@ -131,8 +131,8 @@ fn factorial_recurses_directly() {
 // Relies on: the private trait's supertrait `Counts` and the shared `where` clause, so the private
 //   `is_odd` calls the public `is_even` and back.
 // Reaches: every `n >= 1` alternates between the two traits' methods `n` times before a base case,
-//   and an odd `n` ends in `is_odd`'s base case, an even one in `is_even`'s; the bound is a small
-//   domain that holds both parities at every depth up to 31.
+//   and an odd `n` ends in `is_odd`'s base case, an even one in `is_even`'s; the bound covers both
+//   parities and every depth from 0 to 31.
 #[test]
 fn even_and_odd_recurse_across_the_private_trait() {
     for n in 0..32u32 {
@@ -199,8 +199,8 @@ fn async_sum_recurses_through_box_pin() {
 // Property: for all n < 32, `even_async(n) == (n % 2 == 0)`.
 // Relies on: `#[async_trait]` on both traits and both impls, and the private trait's supertrait.
 // Reaches: every `n >= 1` alternates between the public and the private `async fn`, each call
-//   boxed, before a base case; the bound holds both parities at every depth up to 31, as the
-//   synchronous pair's test does.
+//   boxed, before a base case; the bound covers both parities and every depth from 0 to 31, as in
+//   the synchronous pair's test.
 #[test]
 fn async_even_and_odd_recurse_across_the_private_trait() {
     for n in 0..32u32 {
