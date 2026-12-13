@@ -117,6 +117,8 @@ pub fn reject_non_type_generics(attributes: &ModuleAttributes) -> syn::Result<()
 
 /// Rejects a `pub` module type with a lifetime parameter, whose associated type would need
 /// `where Self: 'a` bounds that the user did not write.
+///
+/// Postcondition: `Ok` exactly when no `pub` module type declares a lifetime parameter.
 pub fn reject_public_lifetimes(items: &ModuleItems) -> syn::Result<()> {
     for item in items.types.iter().filter(|item| item.is_public()) {
         if let Some(lifetime) = item.generics().lifetimes().next() {
@@ -379,6 +381,9 @@ impl<'ast> Visit<'ast> for GenericFinder<'_> {
 
 /// The type an implicit argument's `HasField` bound fixes the field's value to, or `None` when
 /// the bound only asks for a conversion, as a `&str` or a `&[T]` argument's does.
+///
+/// Postcondition: `None` exactly when the bound `HasFieldBound` emits for `field` names no
+/// `Value = ...` equality, and otherwise the type of that equality.
 pub fn pinned_field_type(field: &ImplicitArgField) -> Option<&Type> {
     let is_str = field.field_type.to_token_stream().to_string() == "str";
 

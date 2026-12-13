@@ -71,6 +71,9 @@ delegate_components! {
 // Handled: `ModuleTypeNames::uses_context` leaves the foreign aliases out, so the alias is `Price`
 //   without parameters, and the trait's value is `Price` for every context.
 // Property: a context without the abstract type builds a price in the bank's currency.
+// Relies on: `UseTypeAttributes::resolved_specs_for`, which keeps the `in Bank` projection.
+// Reaches: `App` declares no currency type, so only the projection on `Bank` types `Price`, while
+//   `Quantity<App>` needs `App`'s unit.
 #[test]
 fn foreign_import_takes_no_context() {
     let price: Price = App::price("EUR".into());

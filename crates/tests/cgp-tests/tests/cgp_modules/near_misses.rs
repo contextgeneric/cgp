@@ -47,6 +47,9 @@ delegate_components! {
 }
 
 // Property: names beside the rejected ones compile and keep their meaning.
+// Relies on: the collision checks, whose rejections `parser_rejections/cgp_module.rs` pins.
+// Reaches: `AmountRecord` differs from the hidden name `__Amount`, `context` is a field and not a
+//   type, and `Error` is rejected only under `#[handle_error]`.
 #[test]
 fn near_misses_of_the_rejections_compile() {
     let record = App::record(

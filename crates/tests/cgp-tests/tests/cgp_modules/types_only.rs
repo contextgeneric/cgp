@@ -49,6 +49,8 @@ delegate_components! {
 
 // Property: a context that supplies only the abstract types implements a module of types, and a
 //   second module's functions take the first module's types through a plain import.
+// Relies on: `#[use_type]`'s plain import of `TransferData.Amount`.
+// Reaches: `App` has no fields, so only its abstract types satisfy both traits.
 #[test]
 fn types_only_module_serves_a_second_module() {
     let amount = Amount::<App> {

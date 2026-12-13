@@ -52,6 +52,9 @@ delegate_components! {
 
 // Property: the items behind `#[cfg(not(test))]` leave nothing behind, since their bodies would
 //   fail to compile, and the items behind `#[cfg(test)]` stay.
+// Relies on: rustc's `#[cfg]` stripping, applied to each item the macro generates.
+// Reaches: the dropped type names `DoesNotExist`, so any item generated from it that stayed would
+//   fail to compile.
 #[test]
 fn cfg_reaches_every_generated_item() {
     let kept: Kept<App> = App::keep("EUR".into());

@@ -37,6 +37,10 @@ delegate_components! {
 //   whatever C implements.
 // Concern: a hidden item over the context, `Price<C>`, would take the derives' bounds on C itself.
 // Handled: the hidden item is `__Price<Currency>`, so the derives bound only `Currency`.
+// Relies on: the inference of module-type parameters, which `cgp-macro-tests`' `module_types`
+//   target checks.
+// Reaches: `App` implements neither `Clone` nor `Debug`, so a derive that bounded the context would
+//   fail to compile.
 #[test]
 fn derives_bound_the_abstract_types_not_the_context() {
     let price: Price<App> = Price::<App> {

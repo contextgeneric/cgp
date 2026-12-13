@@ -86,6 +86,8 @@ delegate_components! {
 //   through the `#[bounds]` the trait declares or through its own bound, and reads it through the
 //   module's getter.
 // Relies on: `#[use_type]`'s plain import, which emits `<Self as Wallets>::Wallet`.
+// Reaches: `Receipt` has no `#[bounds]`, so `twin_receipts` clones it only through its own
+//   `where Receipt: Clone`.
 #[test]
 fn plain_consumers_use_the_module_interface() {
     let app = App {

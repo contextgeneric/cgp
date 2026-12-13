@@ -44,6 +44,9 @@ delegate_components! {
 
 // Property: the module's body resolves the trait its attribute names through its own `use`, and
 //   its `pub use` re-exports `EURO` into the parent.
+// Relies on: the emission of the module as an ordinary inner module, with its `use` declarations.
+// Reaches: the test's own module imports neither `HasCurrencyType` nor `EURO`, so only the body's
+//   `use` resolves the one and only the re-export reaches the other.
 #[test]
 fn module_imports_stay_in_its_body() {
     let label: Label<App> = App::label(EURO);

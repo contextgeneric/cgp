@@ -194,6 +194,7 @@ fn validate_transfer_rejects_self_transfers_and_limits() {
 
 // Property: a context field typed by a module type's alias, `Amount<App>`, holds the struct the
 //   module's functions read, without the cycle that `<App as Transfers>::Amount` would make.
+// Reaches: `App` holds the field, so its `HasField` impl must not need `App: Transfers`.
 #[test]
 fn context_field_holds_a_module_type_through_its_alias() {
     let app = app();

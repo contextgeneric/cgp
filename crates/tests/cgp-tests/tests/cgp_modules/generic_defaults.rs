@@ -25,6 +25,7 @@ pub struct App;
 //   generic parameters are not allowed here").
 // Handled: the impls take the generics without their defaults.
 // Property: the trait's default argument names the same trait as the explicit one.
+// Reaches: `<App as Boxes>` names the trait through its default, and `Boxes<u16>` overrides it.
 #[test]
 fn generic_default_stays_on_the_traits() {
     let boxed: Boxed<u8> = <App as Boxes>::boxed(&4);

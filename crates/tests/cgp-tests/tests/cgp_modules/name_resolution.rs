@@ -30,6 +30,9 @@ pub mod checks {
 pub struct App;
 
 // Property: `#[uses(super::CanCheck)]` names the parent's trait from inside the module.
+// Relies on: the emission without an inserted `use super::*;`.
+// Reaches: the module's body does not import `CanCheck`, so only the attribute's `super::` path
+//   resolves it.
 #[test]
 fn super_path_in_an_attribute_reaches_the_parent() {
     assert!(App.checked());

@@ -49,6 +49,8 @@ delegate_components! {
 
 // Property: for all T: Clone, the trait `Bundles<T>` builds `Priced<Context, T>` and
 //   `Wrapped<T>`, whose fields hold the arguments.
+// Relies on: `ModuleTypeNames::uses_context` and `module_generics_of`, which the `module_types`
+//   target checks.
 // Reaches: `Wrapped` mentions only `T`, so its alias is `Wrapped<T>` without `Context`
 //   (`E0091` otherwise), and naming it here checks that form.
 #[test]

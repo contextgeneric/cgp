@@ -39,6 +39,7 @@ delegate_components! {
 // Property: a module whose public and private functions log at different levels applies to a
 //   context that wires the loggers and the filter for those levels, and its functions return
 //   their results.
+// Relies on: `#[handle_log]`'s rewrite of the magic macros, which the `logging` target covers.
 // Reaches: `IgnoreLog` answers the filter with `false`, so the calls compile and skip their
 //   messages, and the result shows the functions ran.
 #[test]

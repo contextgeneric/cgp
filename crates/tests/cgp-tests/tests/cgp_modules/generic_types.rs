@@ -48,6 +48,8 @@ delegate_components! {
 
 // Property: for all T, the module's functions over `Tagged<T>` round-trip the value: untag(tag(c,
 //   v)) == v.
+// Relies on: the rewrite of `Tagged<T>` in signatures to `Self::Tagged<T>`, which the
+//   `module_types` target checks.
 // Reaches: `tag_count` names `<C as Ledgers>::Tagged<u8>`, which only a generic associated type
 //   accepts, and the context alias `Tagged<App, u8>` names the same struct.
 #[test]

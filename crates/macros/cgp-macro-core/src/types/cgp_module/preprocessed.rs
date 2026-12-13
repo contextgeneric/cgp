@@ -56,6 +56,12 @@ pub struct PreprocessedItemCgpModule {
 impl PreprocessedItemCgpModule {
     /// The private module, with the module types, the traits, and their impls, followed by the
     /// glob re-export under the module's visibility.
+    ///
+    /// Postcondition: the result is the private module and then the re-export; the module holds the
+    /// `use` declarations, the module types, the public trait and its impl, and the private trait
+    /// and its impl exactly when the module has private functions; the re-export carries
+    /// `#[allow(unused_imports)]` exactly when the module is not `pub`; no impl predicate names a
+    /// `pub` module type as `Self::T`.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let private_ident = self.private_ident();

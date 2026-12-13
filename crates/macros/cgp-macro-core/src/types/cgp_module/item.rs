@@ -32,6 +32,11 @@ pub struct ItemCgpModule {
 impl ItemCgpModule {
     /// Sorts the module's items, parses its attributes, resolves the trait name, rejects the input
     /// the design excludes, emits the module types, and lowers the functions to methods.
+    ///
+    /// Postcondition: `Err` with the first failing check's message when the module is rejected;
+    /// otherwise each function is lowered once, into the public methods when it is `pub` and into
+    /// the private ones otherwise, and the implicit arguments, error bounds, and log bounds of
+    /// all functions are joined with each one kept once.
     pub fn preprocess(&self) -> syn::Result<PreprocessedItemCgpModule> {
         let items = ModuleItems::sort(&self.item_mod)?;
 
