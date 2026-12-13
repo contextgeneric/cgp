@@ -8,7 +8,7 @@ use crate::types::attributes::FunctionAttributes;
 pub struct ModuleAttributes {
     /// The attributes `#[cgp_fn]` also takes, with the same meaning.
     pub function: FunctionAttributes,
-    /// The `#[generics]` parameters, which both traits and both impls take.
+    /// The `#[generics]` parameters, which both traits take, and both impls without their defaults.
     pub generics: Vec<GenericParam>,
 }
 

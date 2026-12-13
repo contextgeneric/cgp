@@ -21,7 +21,7 @@ pub mod transfers;
 // Derives on module types bound the abstract types, not the context.
 pub mod derives;
 
-// Consumers of an opaque module type: through builders, `#[bounds]`, their own bound, and a field.
+// Consumers of an opaque module type, through builders, getters, `#[bounds]`, and own bounds.
 pub mod plain_consumers;
 
 // A module type with its own type parameter, as a generic associated type.

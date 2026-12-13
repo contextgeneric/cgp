@@ -35,7 +35,8 @@ delegate_components! {
 
 // Property: for all contexts C whose Currency is Clone, Debug, and PartialEq, Price<C> is too,
 //   whatever C implements.
-// Concern: a hidden item over the context, `Price<C>`, would take the derives' bounds on C itself.
+// Concern: a module type parameterized by the context, as `Price<C>`, would take the derives'
+//   bounds on C itself.
 // Handled: the hidden item is `__Price<Currency>`, so the derives bound only `Currency`.
 // Relies on: the inference of module-type parameters, which `cgp-macro-tests`' `module_types`
 //   target checks.
