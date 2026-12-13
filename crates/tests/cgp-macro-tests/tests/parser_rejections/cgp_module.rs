@@ -358,8 +358,10 @@ fn rejects_each_name_collision() {
     // parameters named `Context` or like a module type, which expand into `E0403` or into a body
     // that reads the parameter as the module type, a type's own lifetime or const named like a
     // `#[generics]` one, which the hidden item and the alias would declare twice (`E0403`, p51),
-    // and the names `__Context__`, the hidden items' context parameter; each sits in its smallest
-    // module, which no earlier check rejects, and the pinned message names the check that fires.
+    // a `#[generics]` parameter named like an imported alias, which the expansion reads as the
+    // import and leaves unused (`E0091`, `E0207`), and the names `__Context__`, the hidden
+    // items' context parameter; each sits in its smallest module, which no earlier check
+    // rejects, and the pinned message names the check that fires.
     // The near-miss test beside it covers the accepted neighbours.
     let cases = [
         (
@@ -457,6 +459,19 @@ fn rejects_each_name_collision() {
             ),
             "a `#[generics]` parameter cannot be named `Context`, which names the context \
              parameter of the module's type aliases; rename it",
+        ),
+        (
+            "a `#[generics]` parameter named like an imported alias",
+            quote!(#[generics(Currency)] #[use_type(HasCurrencyType.Currency)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tag {
+                        pub currency: Currency,
+                    }
+                }
+            ),
+            "the `#[generics]` parameter `Currency` takes the name of an abstract type the module \
+             imports; rename one of them",
         ),
         (
             "a `#[generics]` parameter named `__Context__`",
@@ -635,11 +650,13 @@ fn accepts_the_near_miss_of_each_rejection() {
         panic!("the near misses were rejected: {error}");
     }
 
-    // Property: beside the clashes of a type's own lifetime or const with a `#[generics]` one, a
-    // type named `a` beside the lifetime `'a`, and a private type's own lifetime and a type's own
-    // const under names of their own, pass the checks.
+    // Property: beside the clashes of a type's own lifetime or const with a `#[generics]` one, and
+    // of a `#[generics]` parameter with an imported alias, a type named `a` beside the lifetime
+    // `'a`, a private type's own lifetime and a type's own const under names of their own, and a
+    // `#[generics]` parameter `Currencies` beside the import `Currency`, pass the checks.
     let generic_module = quote! {
-        #[generics('a, const N: usize)]
+        #[generics('a, const N: usize, Currencies)]
+        #[use_type(HasCurrencyType.Currency)]
         pub mod spans {
             pub struct a {
                 pub name: &'a str,

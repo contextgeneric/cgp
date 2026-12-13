@@ -119,6 +119,9 @@ pub fn reject_public_lifetimes(items: &ModuleItems) -> syn::Result<()> {
 /// no module type and no type parameter beside it may take its name.
 pub const ALIAS_CONTEXT_PARAM: &str = "Context";
 
+/// What [`ReservedNames::parameter_kind`] calls an imported alias.
+const IMPORTED_ALIAS: &str = "an abstract type the module imports";
+
 /// The names that a module item must not take.
 pub struct ReservedNames<'a> {
     /// The generated trait's name.
@@ -142,7 +145,7 @@ impl ReservedNames<'_> {
             .any(|type_ident| type_ident.alias_ident() == ident);
 
         if imported {
-            Some("an abstract type the module imports")
+            Some(IMPORTED_ALIAS)
         } else if self.module_generics.contains(ident) {
             Some("a `#[generics]` parameter")
         } else {
@@ -168,7 +171,8 @@ impl ReservedNames<'_> {
 /// - no module type is named `Context`, the trait's name, an imported alias, a `#[generics]`
 ///   parameter, or the own name of an imported associated type;
 /// - no `#[generics]` parameter is named `Context`, which every alias declares beside it
-///   (`E0403`);
+///   (`E0403`), or like an imported alias, whose name the module's types and functions would
+///   read as the import;
 /// - no module type, `#[generics]` parameter, or imported alias is named `__Context__`, the hidden
 ///   items' context parameter;
 /// - no module type's own type parameter is named `Context`, or takes an alias's, a
@@ -191,6 +195,20 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
             param_ident,
             "a `#[generics]` parameter cannot be named `Context`, which names the context \
              parameter of the module's type aliases; rename it",
+        ));
+    }
+
+    if let Some(param_ident) = reserved
+        .module_generics
+        .iter()
+        .find(|param| reserved.parameter_kind(param) == Some(IMPORTED_ALIAS))
+    {
+        return Err(syn::Error::new_spanned(
+            param_ident,
+            format!(
+                "the `#[generics]` parameter `{param_ident}` takes the name of an abstract type \
+                 the module imports; rename one of them"
+            ),
         ));
     }
 
