@@ -55,12 +55,14 @@ impl ItemCgpModule {
         reject_public_lifetimes(&items)?;
 
         let module_generics = attributes.generic_idents();
+        let module_lifetimes = attributes.generic_lifetimes();
         reject_name_collisions(
             &items,
             &ReservedNames {
                 trait_ident: &ident,
                 use_type: &attributes.function.use_type,
                 module_generics: &module_generics,
+                module_lifetimes: &module_lifetimes,
             },
         )?;
 

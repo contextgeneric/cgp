@@ -1,12 +1,11 @@
 //! `#[cgp_module]` rejects the input its design excludes, each with a spanned message: a module
 //! without an inline body; an item other than a struct, an enum, a type alias, a function, or a
 //! `use` declaration; a restricted visibility; a companion attribute on an item; `#[bounds]` on a
-//! function or a private type; a `pub` module type with a lifetime parameter; a lifetime or a
-//! const parameter in `#[generics]`; two functions that read one field as different types; an
-//! implicit argument that names its function's generic parameter; and each name that would mean
-//! two things in the expansion. Every case pins its message, so an input that starts failing for
-//! another reason fails the test. The last test checks a near miss beside each rejection, which
-//! the macro must accept.
+//! function or a private type; a `pub` module type with a lifetime parameter; two functions that
+//! read one field as different types; an implicit argument that names its function's generic
+//! parameter; and each name that would mean two things in the expansion. Every case pins its
+//! message, so an input that starts failing for another reason fails the test. The last test
+//! checks a near miss beside each rejection, which the macro must accept.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_module.md (Tests) for these failure
 //! cases.
@@ -395,6 +394,32 @@ fn rejects_each_name_collision() {
             "the module type `T` takes the name of a `#[generics]` parameter; rename it",
         ),
         (
+            "a type's own lifetime named like a `#[generics]` lifetime",
+            quote!(#[generics('a)]),
+            quote!(
+                pub mod transfers {
+                    struct View<'a> {
+                        name: &'a str,
+                    }
+                }
+            ),
+            "the lifetime `'a` of `View` takes the name of a `#[generics]` lifetime, which every \
+             module type takes; rename it",
+        ),
+        (
+            "a type's own const named like a `#[generics]` const",
+            quote!(#[generics(const N: usize)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Codes<const N: usize> {
+                        pub codes: [u8; N],
+                    }
+                }
+            ),
+            "the const parameter `N` of `Codes` takes the name of a `#[generics]` parameter; \
+             rename it",
+        ),
+        (
             "a type parameter named like an imported alias",
             quote!(#[use_type(HasCurrencyType.Currency)]),
             quote!(
@@ -607,5 +632,30 @@ fn accepts_the_near_miss_of_each_rejection() {
 
     if let Err(error) = cgp_module(quote!(CanTransfer), module) {
         panic!("the near misses were rejected: {error}");
+    }
+
+    // Property: beside the clashes of a type's own lifetime or const with a `#[generics]` one, a
+    // type named like a module lifetime's name, a private type with a lifetime of its own, and a
+    // type with a const of its own, each under another name, pass the checks.
+    let generic_module = quote! {
+        #[generics('a, const N: usize)]
+        pub mod spans {
+            pub struct a {
+                pub name: &'a str,
+            }
+
+            struct View<'b> {
+                name: &'b str,
+            }
+
+            pub struct Codes<const M: usize> {
+                pub codes: [u8; M],
+                pub more: [u8; N],
+            }
+        }
+    };
+
+    if let Err(error) = cgp_module(quote!(), generic_module) {
+        panic!("the near misses of the generics' clashes were rejected: {error}");
     }
 }

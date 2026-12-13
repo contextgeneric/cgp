@@ -1,6 +1,6 @@
 use syn::punctuated::Punctuated;
 use syn::token::{Comma, Plus};
-use syn::{Attribute, GenericParam, Ident, TypeParamBound};
+use syn::{Attribute, GenericParam, Ident, Lifetime, TypeParamBound};
 
 use crate::types::attributes::FunctionAttributes;
 
@@ -34,14 +34,26 @@ impl ModuleAttributes {
         })
     }
 
-    /// The names of the `#[generics]` parameters, lifetimes included.
+    /// The names of the type and const `#[generics]` parameters, which share the namespace of
+    /// types.
     pub fn generic_idents(&self) -> Vec<Ident> {
         self.generics
             .iter()
-            .map(|param| match param {
-                GenericParam::Type(param) => param.ident.clone(),
-                GenericParam::Const(param) => param.ident.clone(),
-                GenericParam::Lifetime(param) => param.lifetime.ident.clone(),
+            .filter_map(|param| match param {
+                GenericParam::Type(param) => Some(param.ident.clone()),
+                GenericParam::Const(param) => Some(param.ident.clone()),
+                GenericParam::Lifetime(_) => None,
+            })
+            .collect()
+    }
+
+    /// The `#[generics]` lifetimes.
+    pub fn generic_lifetimes(&self) -> Vec<Lifetime> {
+        self.generics
+            .iter()
+            .filter_map(|param| match param {
+                GenericParam::Lifetime(param) => Some(param.lifetime.clone()),
+                _ => None,
             })
             .collect()
     }

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use quote::ToTokens;
 use syn::visit::{self, Visit};
-use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Type, TypePath, Visibility};
+use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Lifetime, Type, TypePath, Visibility};
 
 use crate::functions::is_implicit_attr;
 use crate::types::attributes::UseTypeAttributes;
@@ -125,8 +125,10 @@ pub struct ReservedNames<'a> {
     pub trait_ident: &'a Ident,
     /// The module's imports, which `#[handle_error]`'s `Error` import has joined.
     pub use_type: &'a UseTypeAttributes,
-    /// The `#[generics]` parameters.
+    /// The type and const `#[generics]` parameters.
     pub module_generics: &'a [Ident],
+    /// The `#[generics]` lifetimes.
+    pub module_lifetimes: &'a [Lifetime],
 }
 
 impl ReservedNames<'_> {
@@ -172,6 +174,8 @@ impl ReservedNames<'_> {
 /// - no module type's own type parameter is named `Context`, or takes an alias's, a
 ///   `#[generics]` parameter's, or a module type's name, which the rewrite of the type's body
 ///   would read as that module type;
+/// - no module type's own lifetime or const parameter takes a `#[generics]` parameter's name,
+///   which the hidden item and the alias declare beside it (`E0403`);
 /// - no item takes the hidden name `__T` of a module type `T`;
 /// - no function's generic parameter takes a module type's name.
 pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> syn::Result<()> {
@@ -253,6 +257,32 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
                      ambiguous; rename it"
                 ),
             ));
+        }
+
+        for param in item.generics().lifetimes() {
+            let lifetime = &param.lifetime;
+            if reserved.module_lifetimes.contains(lifetime) {
+                return Err(syn::Error::new_spanned(
+                    lifetime,
+                    format!(
+                        "the lifetime `{lifetime}` of `{ident}` takes the name of a `#[generics]` \
+                         lifetime, which every module type takes; rename it"
+                    ),
+                ));
+            }
+        }
+
+        for param in item.generics().const_params() {
+            let param_ident = &param.ident;
+            if reserved.module_generics.contains(param_ident) {
+                return Err(syn::Error::new_spanned(
+                    param_ident,
+                    format!(
+                        "the const parameter `{param_ident}` of `{ident}` takes the name of a \
+                         `#[generics]` parameter; rename it"
+                    ),
+                ));
+            }
         }
 
         for param in item.generics().type_params() {
