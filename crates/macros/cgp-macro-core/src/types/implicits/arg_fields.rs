@@ -8,7 +8,7 @@ use crate::traits::ToTypeParamBounds;
 use crate::types::implicits::ImplicitArgField;
 
 /// The `#[implicit]` arguments of a function or impl block.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ImplicitArgFields {
     /// The arguments.
     pub fields: Vec<ImplicitArgField>,

@@ -5,25 +5,19 @@
 //! read one field as different types; an implicit argument that names its function's generic
 //! parameter; and each name that would mean two things in the expansion. Every case pins its
 //! message, so an input that starts failing for another reason fails the test. The last test
-//! checks a near miss beside each rejection, which the checks must accept.
+//! checks a near miss beside each rejection, which the macro must accept.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_module.md (Tests) for these failure
 //! cases.
 
-use cgp_macro_core::types::cgp_module::ItemCgpModule;
 use proc_macro2::TokenStream;
 use quote::quote;
 
 use super::assert_macro_rejects_with;
 
-/// Runs `#[cgp_module]`'s parsing and checks on `attr` and `body`, returning no tokens on success.
+/// Runs the `#[cgp_module]` entrypoint on `attr` and `body`.
 fn cgp_module(attr: TokenStream, body: TokenStream) -> syn::Result<TokenStream> {
-    let item = ItemCgpModule {
-        ident: syn::parse2(attr)?,
-        item_mod: syn::parse2(body)?,
-    };
-
-    item.preprocess().map(|_| TokenStream::new())
+    cgp_macro_lib::cgp_module(attr, body)
 }
 
 #[test]

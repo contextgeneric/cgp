@@ -153,28 +153,47 @@ impl VisitMut for RewriteInFunctions<'_> {
 /// Postcondition: no bare module type with parameters remains in `predicate`, and every other type
 /// is as written.
 pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
-    struct ToAlias<'a>(&'a ModuleTypeNames);
+    RewriteInImplPredicates { names }.visit_where_predicate_mut(predicate);
+}
 
-    impl VisitMut for ToAlias<'_> {
-        fn visit_type_mut(&mut self, ty: &mut Type) {
-            let Some((ident, mut args)) = module_type_path(ty, self.0) else {
-                visit_mut::visit_type_mut(self, ty);
-                return;
-            };
+/// The visitor behind [`rewrite_impl_predicate`], for the other places a user writes an impl's
+/// bound with bare names, such as a `#[uses]` or an `#[extend]` bound: every module type with
+/// parameters becomes its alias over `Self`, and a type without parameters stays as written.
+pub struct RewriteInImplPredicates<'a> {
+    /// The module's types.
+    pub names: &'a ModuleTypeNames,
+}
 
-            for arg in args.iter_mut() {
-                self.visit_generic_argument_mut(arg);
-            }
+impl VisitMut for RewriteInImplPredicates<'_> {
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        let Some((ident, mut args)) = module_type_path(ty, self.names) else {
+            visit_mut::visit_type_mut(self, ty);
+            return;
+        };
 
-            *ty = if self.0.types[&ident].has_params() {
-                alias_over_self(self.0, &ident, args)
-            } else {
-                type_with_args(&ident, args)
-            };
+        for arg in args.iter_mut() {
+            self.visit_generic_argument_mut(arg);
         }
-    }
 
-    ToAlias(names).visit_where_predicate_mut(predicate);
+        *ty = module_type_in_impls(self.names, &ident, args);
+    }
+}
+
+/// The module type `ident` with the reference's own arguments `args`, as the impls name it: its
+/// alias over `Self` when it has parameters, as `Amount<Self>` or `Tagged<Self, u8>`, and the type
+/// itself otherwise. The impls give each associated type this value.
+///
+/// Precondition: `names` holds `ident`.
+pub fn module_type_in_impls(
+    names: &ModuleTypeNames,
+    ident: &Ident,
+    args: Vec<GenericArgument>,
+) -> Type {
+    if names.types[ident].has_params() {
+        alias_over_self(names, ident, args)
+    } else {
+        type_with_args(ident, args)
+    }
 }
 
 /// Rewrites, in a `where` predicate of the impls, each projection of a `pub` module type on `Self`
@@ -201,11 +220,7 @@ pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTy
                 self.visit_generic_argument_mut(arg);
             }
 
-            *ty = if self.0.types[&ident].has_params() {
-                alias_over_self(self.0, &ident, args)
-            } else {
-                type_with_args(&ident, args)
-            };
+            *ty = module_type_in_impls(self.0, &ident, args);
         }
     }
 

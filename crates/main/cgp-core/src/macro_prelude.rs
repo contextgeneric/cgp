@@ -27,7 +27,7 @@ pub use cgp_log_extra::{
 pub use cgp_macro::{
     BuildField, CgpData, CgpRecord, CgpVariant, Enum, ExtractField, FromVariant, HasField,
     HasFields, Path, Product, Struct, Sum, Symbol, cgp_auto_getter, cgp_component, cgp_fn,
-    cgp_getter, cgp_impl, cgp_namespace, cgp_new_provider, cgp_provider, cgp_type,
+    cgp_getter, cgp_impl, cgp_module, cgp_namespace, cgp_new_provider, cgp_provider, cgp_type,
     check_components, delegate_and_check_components, delegate_components, product,
 };
 pub use cgp_type::{HasType, TypeProvider, UseType};

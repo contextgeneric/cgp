@@ -212,6 +212,17 @@ pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
+/// Turn an inline module into one trait with a single blanket implementation, whose methods are
+/// the module's functions and whose associated types are its public types.
+///
+/// See [`cgp_module`](https://contextgeneric.dev/docs/reference/macros/cgp_module).
+#[proc_macro_attribute]
+pub fn cgp_module(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_module(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /**
     The `#[cgp_new_provider]` macro is an extension to [`#[cgp_provider]`](macro@cgp_provider)
     that in addition to the derivation of `IsProviderFor`, also generates a new provider

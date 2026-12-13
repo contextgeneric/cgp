@@ -46,6 +46,7 @@ pub struct BlanketTraitBuilder<'a> {
 }
 
 /// A function lowered to a trait method and its impl.
+#[derive(Clone)]
 pub struct LoweredMethod {
     /// The attributes on the trait's method.
     pub trait_attrs: Vec<Attribute>,
@@ -58,6 +59,7 @@ pub struct LoweredMethod {
 }
 
 /// An associated type and its value on the impl.
+#[derive(Clone)]
 pub struct AssocType {
     /// The attributes on the trait's type and on the impl's value.
     pub attrs: Vec<Attribute>,
