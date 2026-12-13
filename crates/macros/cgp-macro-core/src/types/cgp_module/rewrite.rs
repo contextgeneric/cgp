@@ -384,6 +384,10 @@ fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
 /// type and const parameters, in order, with the reference's other arguments; a const parameter
 /// takes its argument in an expression, as `[u8; M]`, and in a type position, as `Codes<M>`.
 ///
+/// The reference's lifetimes are matched by position among its lifetimes, and its other arguments
+/// by position among them, so `args` may hold the two kinds in any order. A const argument given to
+/// a type parameter, which Rust rejects, reaches rustc as written.
+///
 /// Postcondition: every own lifetime, type, and const parameter of `generics` that the reference or
 /// a default gives a value is replaced in `body` by that value, and every other name is unchanged.
 fn substitute_own_params(body: &mut Type, generics: &syn::Generics, args: &[GenericArgument]) {
@@ -408,7 +412,9 @@ fn substitute_own_params(body: &mut Type, generics: &syn::Generics, args: &[Gene
             GenericParam::Type(param) => {
                 let value = match other_args.next() {
                     Some(GenericArgument::Type(ty)) => Some(ty.clone()),
-                    Some(GenericArgument::Const(expr)) => Some(parse_quote!(#expr)),
+                    Some(GenericArgument::Const(expr)) => {
+                        Some(Type::Verbatim(quote::quote!(#expr)))
+                    }
                     _ => param.default.clone(),
                 };
                 if let Some(value) = value {
@@ -438,7 +444,8 @@ fn substitute_own_params(body: &mut Type, generics: &syn::Generics, args: &[Gene
     substitute.visit_type_mut(body);
 }
 
-/// The values of an alias's own parameters, by name.
+/// The values of an alias's own parameters, by name: a lifetime's by its name without the `'`, a
+/// type's and a const's in a type position, and a const's in an expression.
 #[derive(Default)]
 struct Substitute {
     lifetimes: BTreeMap<Ident, Lifetime>,

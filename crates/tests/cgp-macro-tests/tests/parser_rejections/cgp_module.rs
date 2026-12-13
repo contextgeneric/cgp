@@ -356,10 +356,11 @@ fn rejects_duplicate_names() {
 fn rejects_each_name_collision() {
     // Inputs: one case per collision that the design's *Implementation* lists, and the type
     // parameters named `Context` or like a module type, which expand into `E0403` or into a body
-    // that reads the parameter as the module type, and the names `__Context__`, the hidden items'
-    // context parameter; each sits in its smallest module, which no
-    // earlier check rejects, and the pinned message names the check that fires. The near-miss
-    // test beside it covers the accepted neighbours.
+    // that reads the parameter as the module type, a type's own lifetime or const named like a
+    // `#[generics]` one, which the hidden item and the alias would declare twice (`E0403`, p51),
+    // and the names `__Context__`, the hidden items' context parameter; each sits in its smallest
+    // module, which no earlier check rejects, and the pinned message names the check that fires.
+    // The near-miss test beside it covers the accepted neighbours.
     let cases = [
         (
             "a struct named like an imported alias",

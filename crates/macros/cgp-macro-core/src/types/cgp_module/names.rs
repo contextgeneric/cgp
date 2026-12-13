@@ -50,6 +50,10 @@ impl ModuleTypeNames {
     /// The names of `types`, with each type's parameters from `params`, which holds an entry for
     /// every type, as `infer_module_type_params` gives it, and the module's `#[generics]`
     /// parameters, whose bounds it drops.
+    ///
+    /// Postcondition: every type's `lifetimes` are the `#[generics]` lifetimes, in their order,
+    /// whatever the type mentions, so a module with a lifetime makes every type capture; and
+    /// `module_generics` holds every `#[generics]` parameter, in its order, without its bounds.
     pub fn new(
         types: &[ModuleTypeItem],
         params: &BTreeMap<Ident, Vec<Ident>>,

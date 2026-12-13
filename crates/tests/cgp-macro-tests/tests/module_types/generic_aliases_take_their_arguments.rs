@@ -82,3 +82,32 @@ fn alias_takes_lifetime_and_const_arguments() {
         Some(text(expected))
     );
 }
+
+// Concern: the substitution once read a const argument given to an alias's type parameter, which
+//   Rust rejects, as a type, which would panic the macro on a literal such as `3` instead of
+//   leaving rustc to report the mistake.
+// Handled: a const argument reaches a type parameter's place as written.
+// Property: for all aliases `A<U>` and const arguments `c`, the hidden item of a reference `A<c>`
+//   holds `c` where the body names `U`, and the macro does not panic.
+// Inputs: the literal `3` for a type parameter, the smallest const argument that is not a path.
+#[test]
+fn const_argument_to_a_type_parameter_reaches_rustc() {
+    let items: Vec<Item> = vec![
+        parse_quote! { pub type Pair<U> = (Currency, Option<U>); },
+        parse_quote! { pub struct Holder { pub given: Pair<3> } },
+    ];
+    let both: &[&str] = &["Currency"];
+    let (types, names) = module_names(&items, &[("Pair", both), ("Holder", both)]);
+
+    let expected: Item = parse_quote! {
+        #[doc(hidden)]
+        pub struct __Holder<Currency> {
+            pub given: (Currency, Option<3>)
+        }
+    };
+
+    assert_eq!(
+        hidden_item(&types[1], &names).map(text),
+        Some(text(expected))
+    );
+}
