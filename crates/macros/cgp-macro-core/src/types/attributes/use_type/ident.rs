@@ -79,7 +79,7 @@ impl Parse for UseTypeIdent {
             }
 
             // `TypeArgs` keeps lifetimes, types, and consts, since an open import can name a
-            // hand-written trait's associated type, and rejects a binding or a bound, which no
+            // hand-written trait's associated type. It rejects a binding or a bound, which no
             // associated type's arguments take.
             Some(input.parse::<TypeArgs>()?)
         } else {
