@@ -38,8 +38,9 @@ fn open_is_read_only_before_a_name() {
 // Property: for all forms `open Name<Args> [as Alias]`, the parsed ident is `Name`, the arguments
 //   are `Args` in order, and the alias is `Alias`; a name without `<` has no arguments.
 // Inputs: one argument, two with a renaming, a nested argument, a const argument, a lifetime and a
-//   binding, which the parser keeps for rustc to judge at the pin, and an open name without
-//   arguments.
+//   binding, and an open name without arguments. The property covers every argument kind, as the
+//   author's answer gives: an open import can name a hand-written trait's associated type, so the
+//   parser keeps a lifetime and a binding for rustc to judge at the pin.
 #[test]
 fn open_name_takes_its_own_arguments() {
     let cases: &[(&str, &str, Option<&str>, Option<&str>)] = &[

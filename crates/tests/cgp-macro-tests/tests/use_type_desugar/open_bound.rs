@@ -66,8 +66,10 @@ fn open_import_pins_the_type_to_the_alias() {
 //   imports* gives: `Tags<u8>.{open Tagged<V>}` pins `Tagged<Self, u8, V>`.
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   an own argument that names another import, which grounding qualifies in the binding and in
-//   the alias's arguments alike; and a lifetime and a binding, which reach the binding and the
-//   alias unchanged for rustc to judge, since the parser keeps every argument kind.
+//   the alias's arguments alike; and a lifetime and a binding, which the parser keeps, as the
+//   author's answer gives, and which reach the binding and the alias unchanged for rustc to judge.
+//   rustc's verdicts on them, `E0107` or a compiled lifetime and `E0229` for a binding, lie past
+//   expansion, where `cargo-cgp`'s UI fixtures pin them.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [

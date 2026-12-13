@@ -83,3 +83,6 @@ pub mod open_forms;
 
 // Open imports of a generic module's types, by the trait's arguments and by the type's own.
 pub mod open_generic_modules;
+
+// An open import of a hand-written trait's associated type that takes a lifetime.
+pub mod open_hand_written;
