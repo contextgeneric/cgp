@@ -1,5 +1,5 @@
-//! A module type that mentions a `#[generics]` parameter keeps it on its alias and on every form
-//! over `Self`, and takes `Context` and `Self` only when it mentions an abstract type.
+//! Every module type of a module with `#[generics]` takes the context and every module generic on
+//! its alias and on every form over `Self`.
 
 use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes};
 use cgp_macro_core::types::cgp_module::{
@@ -10,42 +10,36 @@ use syn::{Item, ItemFn, ItemType, Type, WherePredicate, parse_quote};
 
 use super::{module_names_with_generics, text};
 
-// Concern: the aliases and the forms over `Self` took `Context` or `Self` alone, so a module type
-//   whose parameters include a `#[generics(T)]` parameter got an alias body that names `T` without
-//   declaring it, and a private type's form `Mismatch<Self>` and a predicate's `Amount<Self>` left
-//   out the alias's `T`; the design report's corner cases give `Amount<Context, T>`.
-// Concern: a type that mentions only module generics would get an alias that ignores `Context`,
-//   which fails with `E0091` on Rust 1.89 and 1.100.1 (probe p42).
-// Handled: `ModuleTypeNames` records the module generics, `context_alias` declares those the type
-//   mentions after `Context`, which only a type that mentions an abstract type takes, and every
-//   form over `Self` follows the alias's parameters.
-// Property: for all module types `X` whose parameters include the module generics `G`, the alias
-//   is `X<Context, G, own>`, and each form over `Self` is `X<Self, G, args>`, except that a type
-//   whose parameters are all module generics takes neither `Context` nor `Self`; a type that
-//   mentions no module generic keeps `X<Context>` and `X<Self>`.
-// Inputs: a type that mentions an abstract type and a module generic, a private type that mentions
-//   only a module generic and has its own parameter, a private type that mentions only an abstract
-//   type, and a `pub` type that mentions only a module generic, in an alias, a function, and both
-//   predicate rewrites. The expected forms come from the design report's corner case
-//   `Amount<Context, T>` and from probe p42, where rustc rejects an alias that ignores `Context`
-//   (`E0091`) and accepts `Wrapper<T>`, not from a run of the code.
+// Concern: a module type that took only the module generics it mentions gave its alias fewer
+//   arguments than the trait, so an open import by the trait's arguments named it wrongly
+//   (`E0107`).
+// Handled: the capture rule gives every module type of a generic module every module generic, and
+//   `context_alias` declares `Context` and all of them, which every form over `Self` follows.
+// Property: for all module types `X` of a module with the generics `G`, the alias is
+//   `X<Context, G, own>`, and each form over `Self` is `X<Self, G, args>`, whatever `X` mentions.
+// Inputs: a type that mentions an abstract type and one module generic, a private type with its own
+//   parameter that names the context as `Self`, a private type that mentions only an abstract type,
+//   and a `pub` type that mentions only `Self` and one module generic, in an alias, a function, and
+//   both predicate rewrites; each type's parameters are the capture rule's, and the expected forms
+//   are written from the module-generics design's "Which types capture", not from a run of the
+//   code.
 #[test]
 fn module_generics_follow_context_and_self() {
     let items: Vec<Item> = vec![
-        parse_quote! { pub struct Amount { pub currency: Currency, pub tag: T } },
-        parse_quote! { struct Mismatch<U> { expected: T, other: U } },
-        parse_quote! { struct Plain { currency: Currency } },
-        parse_quote! { pub struct Wrapper { pub inner: T } },
+        parse_quote! { pub struct Amount { pub currency: Currency, pub tag: T, pub u: PhantomData<U> } },
+        parse_quote! { struct Mismatch<V> { expected: T, other: V, rest: PhantomData<(Self, U)> } },
+        parse_quote! { struct Plain { currency: Currency, rest: PhantomData<(T, U)> } },
+        parse_quote! { pub struct Wrapper { pub inner: T, pub rest: PhantomData<(Self, U)> } },
     ];
     let (types, names) = module_names_with_generics(
         &items,
         &[
-            ("Amount", &["Currency", "T"]),
-            ("Mismatch", &["T"]),
-            ("Plain", &["Currency"]),
-            ("Wrapper", &["T"]),
+            ("Amount", &["Currency", "T", "U"]),
+            ("Mismatch", &["Self", "T", "U"]),
+            ("Plain", &["Currency", "T", "U"]),
+            ("Wrapper", &["Self", "T", "U"]),
         ],
-        &["T"],
+        &["T", "U"],
     );
 
     let imports = UseTypeAttributes {
@@ -56,18 +50,18 @@ fn module_generics_follow_context_and_self() {
 
     let aliases: Vec<Option<ItemType>> = vec![
         Some(parse_quote! {
-            pub type Amount<Context, T> = __Amount<<Context as HasCurrencyType>::Currency, T>;
+            pub type Amount<Context, T, U> = __Amount<<Context as HasCurrencyType>::Currency, T, U>;
         }),
         Some(parse_quote! {
             #[allow(dead_code)]
-            type Mismatch<T, U> = __Mismatch<T, U>;
+            type Mismatch<Context, T, U, V> = __Mismatch<Context, T, U, V>;
         }),
         Some(parse_quote! {
             #[allow(dead_code)]
-            type Plain<Context> = __Plain<<Context as HasCurrencyType>::Currency>;
+            type Plain<Context, T, U> = __Plain<<Context as HasCurrencyType>::Currency, T, U>;
         }),
         Some(parse_quote! {
-            pub type Wrapper<T> = __Wrapper<T>;
+            pub type Wrapper<Context, T, U> = __Wrapper<Context, T, U>;
         }),
     ];
     for (item, expected) in types.iter().zip(aliases) {
@@ -84,13 +78,14 @@ fn module_generics_follow_context_and_self() {
     };
     RewriteInFunctions { names: &names }.visit_item_fn_mut(&mut function);
     let expected: ItemFn = parse_quote! {
-        fn check(&self, mismatch: Mismatch<T, u8>, plain: Plain<Self>) {}
+        fn check(&self, mismatch: Mismatch<Self, T, U, u8>, plain: Plain<Self, T, U>) {}
     };
     assert_eq!(text(function), text(expected), "the forms in a function");
 
     let mut written: WherePredicate = parse_quote!(Vec<Amount>: Clone + From<Wrapper>);
     rewrite_impl_predicate(&mut written, &names);
-    let expected: WherePredicate = parse_quote!(Vec<Amount<Self, T>>: Clone + From<Wrapper<T>>);
+    let expected: WherePredicate =
+        parse_quote!(Vec<Amount<Self, T, U>>: Clone + From<Wrapper<Self, T, U>>);
     assert_eq!(text(written), text(expected), "a predicate the user writes");
 
     let mut implicit: WherePredicate = parse_quote! {
@@ -99,8 +94,8 @@ fn module_generics_follow_context_and_self() {
     };
     rewrite_self_projections(&mut implicit, &names);
     let expected: WherePredicate = parse_quote! {
-        Self: HasField<Symbol!("amount"), Value = Amount<Self, T>>
-            + HasField<Symbol!("wrapper"), Value = Wrapper<T>>
+        Self: HasField<Symbol!("amount"), Value = Amount<Self, T, U>>
+            + HasField<Symbol!("wrapper"), Value = Wrapper<Self, T, U>>
     };
     assert_eq!(
         text(implicit),

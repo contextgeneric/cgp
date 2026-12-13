@@ -7,32 +7,61 @@ use syn::{
     Path, PathArguments, Type, TypePath, WherePredicate, parse_quote,
 };
 
-use crate::types::cgp_module::{ModuleTypeKind, ModuleTypeNames};
+use crate::types::cgp_module::{
+    CONTEXT_MENTION, HIDDEN_CONTEXT_PARAM, ModuleTypeKind, ModuleTypeNames,
+};
 
 /// Rewrites the module types in the body of a hidden item, an alias, or a type without parameters:
 /// a struct or an enum with parameters becomes its hidden item over its parameters, as
 /// `__Amount<Currency, Quantity>`, and an alias with parameters becomes its body, transitively.
-/// A type without parameters, and a path of two or more segments, stay as written.
+/// A bare `Self`, which in a module type's body stands for the context, becomes `context`. A type
+/// without parameters, and a path of two or more segments, stay as written.
 pub struct RewriteInTypeDefs<'a> {
     /// The module's types.
     pub names: &'a ModuleTypeNames,
     /// The aliases being inlined, outermost first, so a recursive alias, which Rust rejects with
     /// `E0391`, is left for rustc to report instead of looping.
     pub expanding: Vec<Ident>,
+    /// What a bare `Self` becomes: the hidden items' `__Context__`, or an alias's `Context`.
+    pub context: Ident,
 }
 
 impl<'a> RewriteInTypeDefs<'a> {
-    /// A rewrite over `names`.
+    /// A rewrite over `names` for the hidden items, where `Self` becomes `__Context__`.
     pub fn new(names: &'a ModuleTypeNames) -> Self {
         Self {
             names,
             expanding: Vec::new(),
+            context: Ident::new(HIDDEN_CONTEXT_PARAM, proc_macro2::Span::call_site()),
+        }
+    }
+
+    /// This rewrite with `Self` becoming `context`, as an alias's body needs with `Context`.
+    pub fn with_context(self, context: Ident) -> Self {
+        Self { context, ..self }
+    }
+
+    /// A parameter as a hidden item's argument: `Self` as the context, any other as itself.
+    fn param_arg(&self, param: &Ident) -> GenericArgument {
+        if param == CONTEXT_MENTION {
+            let context = &self.context;
+            parse_quote!(#context)
+        } else {
+            parse_quote!(#param)
         }
     }
 }
 
 impl VisitMut for RewriteInTypeDefs<'_> {
     fn visit_type_mut(&mut self, ty: &mut Type) {
+        if let Type::Path(TypePath { qself: None, path }) = ty
+            && path.is_ident(CONTEXT_MENTION)
+        {
+            let context = &self.context;
+            *ty = parse_quote!(#context);
+            return;
+        }
+
         let Some((ident, mut args)) = module_type_path(ty, self.names) else {
             visit_mut::visit_type_mut(self, ty);
             return;
@@ -46,7 +75,11 @@ impl VisitMut for RewriteInTypeDefs<'_> {
 
         if name.has_hidden_item() {
             let hidden = ModuleTypeNames::hidden_ident(&ident);
-            let params = name.params.iter().map(|param| parse_quote!(#param));
+            let params: Vec<GenericArgument> = name
+                .params
+                .iter()
+                .map(|param| self.param_arg(param))
+                .collect();
             *ty = type_with_args(&hidden, insert_after_lifetimes(args, params));
             return;
         }
@@ -274,9 +307,9 @@ fn path_args(arguments: &PathArguments) -> Option<Vec<GenericArgument>> {
     }
 }
 
-/// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with the module generics
-/// the type mentions after `Self`, as `Amount<Self, T>`, and then the reference's own arguments. A
-/// type that mentions only module generics takes no `Self`, as `Wrapper<T>`, as its alias declares.
+/// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with every module generic
+/// after `Self`, as `Amount<Self, T, U>`, and then the reference's own arguments, as its alias
+/// declares them.
 fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgument>) -> Type {
     let context = names
         .uses_context(ident)

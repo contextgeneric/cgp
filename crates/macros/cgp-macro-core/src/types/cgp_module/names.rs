@@ -2,17 +2,23 @@ use std::collections::BTreeMap;
 
 use syn::{Generics, Ident, Type};
 
+/// The name under which a module type's parameters record a mention of `Self`, which in a module
+/// type's body stands for the context.
+pub const CONTEXT_MENTION: &str = "Self";
+
+/// The parameter a hidden item takes for the context, when its type mentions `Self`.
+pub const HIDDEN_CONTEXT_PARAM: &str = "__Context__";
+
 use crate::types::cgp_module::ModuleTypeItem;
 
 /// What the rewrites need to know about each module type.
 pub struct ModuleTypeNames {
     /// Each module type by name.
     pub types: BTreeMap<Ident, ModuleTypeName>,
-    /// The module's `#[generics]` parameters, which a type that mentions one keeps on its alias.
+    /// The module's `#[generics]` parameters, which every capturing type takes on its alias.
     pub module_generics: Vec<Ident>,
-    /// The aliases of abstract types imported `in` another context, whose projections name that
-    /// context rather than the module's.
-    pub foreign_aliases: Vec<Ident>,
+    /// The defaults of the `#[generics]` parameters that have one, which the aliases repeat.
+    pub module_generic_defaults: BTreeMap<Ident, Type>,
 }
 
 /// One module type, as the rewrites see it.
@@ -69,30 +75,36 @@ impl ModuleTypeNames {
         Self {
             types,
             module_generics: module_generics.to_vec(),
-            foreign_aliases: Vec::new(),
+            module_generic_defaults: BTreeMap::new(),
         }
     }
 
-    /// These names with `foreign_aliases` as the aliases imported `in` another context.
-    pub fn with_foreign_aliases(self, foreign_aliases: Vec<Ident>) -> Self {
+    /// These names with `defaults` as the `#[generics]` parameters' defaults.
+    pub fn with_module_generic_defaults(self, defaults: BTreeMap<Ident, Type>) -> Self {
         Self {
-            foreign_aliases,
+            module_generic_defaults: defaults,
             ..self
         }
     }
 
-    /// Whether `ident`'s parameters include an abstract type projected on the module's context, so
-    /// its alias takes `Context` and its references take `Self`. A type that mentions only module
-    /// generics, or abstract types imported `in` another context, gets an alias without `Context`,
-    /// as `Wrapper<T>`, since an alias that ignores a parameter fails with `E0091`.
+    /// Whether `ident` captures, so its alias takes `Context` and its references take `Self`.
+    /// Every capturing type does, whatever it mentions; a type whose fields leave the context
+    /// unused carries a `PhantomData<Self>`, or its alias fails with `E0091`.
     pub fn uses_context(&self, ident: &Ident) -> bool {
-        self.types[ident].params.iter().any(|param| {
-            !self.module_generics.contains(param) && !self.foreign_aliases.contains(param)
-        })
+        self.types[ident].has_params()
+    }
+
+    /// Whether `ident` reaches `Self`, so its hidden item takes [`HIDDEN_CONTEXT_PARAM`].
+    pub fn captures_self(&self, ident: &Ident) -> bool {
+        self.types[ident]
+            .params
+            .iter()
+            .any(|param| param == CONTEXT_MENTION)
     }
 
     /// The module generics among `ident`'s parameters, in order, which its alias takes after
-    /// `Context`, so a reference over `Self` names them after `Self`, as `Amount<Self, T>`.
+    /// `Context`, so a reference over `Self` names them after `Self`, as `Amount<Self, T>`. A
+    /// capturing type's parameters hold every module generic.
     pub fn module_generics_of(&self, ident: &Ident) -> Vec<Ident> {
         self.types[ident]
             .params

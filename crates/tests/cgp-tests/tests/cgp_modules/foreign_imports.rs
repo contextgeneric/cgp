@@ -1,6 +1,6 @@
 //! A module type that mentions only an abstract type imported `in` another context projects it on
-//! that context, so its alias takes no `Context`, as a type that mentions only module generics; a
-//! type that also mentions an abstract type of the module's context takes `Context`.
+//! that context, and still takes `Context`, which it names as `PhantomData<Self>`; a type that also
+//! mentions an abstract type of the module's context takes `Context` through it.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
 
@@ -45,16 +45,22 @@ pub mod mixed {
 #[cgp_module]
 #[use_type(HasCurrencyType.Currency in Bank)]
 pub mod foreign {
+    use core::marker::PhantomData;
+
     use super::{Bank, HasCurrencyType};
 
-    /// A price in the bank's currency.
+    /// A price in the bank's currency, which names the context through `Self`.
     pub struct Price {
         pub currency: Currency,
+        pub context: PhantomData<Self>,
     }
 
     /// Builds a price.
     pub fn price(currency: Currency) -> Price {
-        Price { currency }
+        Price {
+            currency,
+            context: PhantomData,
+        }
     }
 }
 
@@ -68,15 +74,15 @@ delegate_components! {
 
 // Concern: the alias `Price<Context>` would ignore `Context`, since its body projects on `Bank`
 //   (`E0091`).
-// Handled: `ModuleTypeNames::uses_context` leaves the foreign aliases out, so the alias is `Price`
-//   without parameters, and the trait's value is `Price` for every context.
+// Handled: every capturing type takes `Context`, and `Price` names it as `PhantomData<Self>`, which
+//   its hidden item takes as `__Context__`, as the module-generics design leaves to the user.
 // Property: a context without the abstract type builds a price in the bank's currency.
 // Relies on: `UseTypeAttributes::resolved_specs_for`, which keeps the `in Bank` projection.
-// Reaches: `App` declares no currency type, so only the projection on `Bank` types `Price`, while
-//   `Quantity<App>` needs `App`'s unit.
+// Reaches: `App` declares no currency type, so only the projection on `Bank` types `Price<App>`,
+//   while `Quantity<App>` needs `App`'s unit.
 #[test]
-fn foreign_import_takes_no_context() {
-    let price: Price = App::price("EUR".into());
+fn foreign_import_takes_the_context_through_self() {
+    let price: Price<App> = App::price("EUR".into());
     assert_eq!(price.currency, "EUR");
 
     let quantity: Quantity<App> = App::quantity(3, "EUR".into());

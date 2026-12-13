@@ -7,7 +7,8 @@ use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Type, TypePath, Visibil
 use crate::functions::is_implicit_attr;
 use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{
-    MODULE_LEVEL_ATTRIBUTES, ModuleAttributes, ModuleItems, ModuleTypeItem, parse_type_bounds,
+    HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleAttributes, ModuleItems, ModuleTypeItem,
+    parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
 use crate::types::implicits::ImplicitArgField;
@@ -186,6 +187,8 @@ impl ReservedNames<'_> {
 ///   parameter, or the own name of an imported associated type;
 /// - no `#[generics]` parameter is named `Context`, which every alias declares beside it
 ///   (`E0403`);
+/// - no module type, `#[generics]` parameter, or imported alias is named `__Context__`, the hidden
+///   items' context parameter;
 /// - no module type's own type parameter is named `Context`, or takes an alias's, a
 ///   `#[generics]` parameter's, or a module type's name, which the rewrite of the type's body
 ///   would read as that module type;
@@ -204,6 +207,26 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
             param_ident,
             "a `#[generics]` parameter cannot be named `Context`, which names the context \
              parameter of the module's type aliases; rename it",
+        ));
+    }
+
+    let imported_aliases = reserved
+        .use_type
+        .attributes
+        .iter()
+        .flat_map(|spec| &spec.type_idents)
+        .map(|type_ident| type_ident.alias_ident());
+    if let Some(name) = reserved
+        .module_generics
+        .iter()
+        .chain(imported_aliases)
+        .chain(items.types.iter().map(ModuleTypeItem::ident))
+        .find(|name| *name == HIDDEN_CONTEXT_PARAM)
+    {
+        return Err(syn::Error::new_spanned(
+            name,
+            "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
+             `__Context__`, which names the context parameter of the module's hidden items; rename it",
         ));
     }
 

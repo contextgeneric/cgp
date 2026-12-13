@@ -11,9 +11,10 @@ use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
 use crate::types::attributes::{FunctionAttributes, add_error_import};
 use crate::types::blanket_trait::{AssocType, LoweredMethod};
 use crate::types::cgp_module::{
-    ModuleAttributes, ModuleItems, ModuleTypeItem, ModuleTypeNames, PreprocessedItemCgpModule,
-    ReservedNames, RewriteInFunctions, RewriteInImplPredicates, collect_type_mentions,
-    context_alias, hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
+    CONTEXT_MENTION, ModuleAttributes, ModuleItems, ModuleTypeItem, ModuleTypeNames,
+    PreprocessedItemCgpModule, ReservedNames, RewriteInFunctions, RewriteInImplPredicates,
+    capture_module_generics, collect_type_mentions, context_alias, hidden_item,
+    infer_module_type_params, module_type_in_impls, parse_type_bounds,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
     reject_name_collisions, reject_non_type_generics, reject_public_lifetimes,
     reject_restricted_visibility,
@@ -159,12 +160,20 @@ fn module_type_names(
         .iter()
         .flat_map(|spec| &spec.type_idents)
         .map(|type_ident| type_ident.alias_ident().clone());
-    let type_generics = attributes.generics.iter().filter_map(|param| match param {
-        GenericParam::Type(param) => Some(param.ident.clone()),
-        GenericParam::Const(param) => Some(param.ident.clone()),
-        GenericParam::Lifetime(_) => None,
-    });
-    let order: Vec<Ident> = aliases.chain(type_generics).collect();
+    let type_generics: Vec<Ident> = attributes
+        .generics
+        .iter()
+        .filter_map(|param| match param {
+            GenericParam::Type(param) => Some(param.ident.clone()),
+            GenericParam::Const(param) => Some(param.ident.clone()),
+            GenericParam::Lifetime(_) => None,
+        })
+        .collect();
+    let context = Ident::new(CONTEXT_MENTION, proc_macro2::Span::call_site());
+    let order: Vec<Ident> = core::iter::once(context)
+        .chain(aliases)
+        .chain(type_generics.iter().cloned())
+        .collect();
 
     let params: BTreeSet<Ident> = order.iter().cloned().collect();
     let module_types: BTreeSet<Ident> = types.iter().map(|item| item.ident().clone()).collect();
@@ -174,20 +183,22 @@ fn module_type_names(
         .filter_map(|item| collect_type_mentions(&item.to_item(), &params, &module_types))
         .collect();
 
-    let inferred = infer_module_type_params(&mentions, &order);
+    let inferred =
+        capture_module_generics(infer_module_type_params(&mentions, &order), &type_generics);
 
-    let self_type: Type = parse_quote!(Self);
-    let foreign_aliases = attributes
-        .function
-        .use_type
-        .attributes
+    let defaults = attributes
+        .generics
         .iter()
-        .filter(|spec| spec.context_type != self_type)
-        .flat_map(|spec| &spec.type_idents)
-        .map(|type_ident| type_ident.alias_ident().clone())
+        .filter_map(|param| match param {
+            GenericParam::Type(param) => param
+                .default
+                .clone()
+                .map(|default| (param.ident.clone(), default)),
+            _ => None,
+        })
         .collect();
 
-    ModuleTypeNames::new(types, &inferred, module_generics).with_foreign_aliases(foreign_aliases)
+    ModuleTypeNames::new(types, &inferred, module_generics).with_module_generic_defaults(defaults)
 }
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`

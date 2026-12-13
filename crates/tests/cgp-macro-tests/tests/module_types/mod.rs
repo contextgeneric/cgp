@@ -1,3 +1,4 @@
+pub mod capture_takes_every_module_generic;
 pub mod context_aliases;
 pub mod function_rewrite_by_position;
 pub mod generic_aliases_take_their_arguments;
@@ -10,6 +11,7 @@ pub mod mentions_of_generic_module_types;
 pub mod module_generics_follow_self;
 pub mod nested_items_keep_their_names;
 pub mod recursive_aliases_end;
+pub mod self_names_the_context;
 pub mod self_projections_in_impl_predicates;
 
 use std::collections::{BTreeMap, BTreeSet};

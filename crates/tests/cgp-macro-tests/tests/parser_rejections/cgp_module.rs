@@ -397,7 +397,8 @@ fn rejects_duplicate_names() {
 fn rejects_each_name_collision() {
     // Inputs: one case per collision that the design's *Implementation* lists, and the type
     // parameters named `Context` or like a module type, which expand into `E0403` or into a body
-    // that reads the parameter as the module type; each sits in its smallest module, which no
+    // that reads the parameter as the module type, and the names `__Context__`, the hidden items'
+    // context parameter; each sits in its smallest module, which no
     // earlier check rejects, and the pinned message names the check that fires. The near-miss
     // test beside it covers the accepted neighbours.
     let cases = [
@@ -470,6 +471,46 @@ fn rejects_each_name_collision() {
             ),
             "a `#[generics]` parameter cannot be named `Context`, which names the context \
              parameter of the module's type aliases; rename it",
+        ),
+        (
+            "a `#[generics]` parameter named `__Context__`",
+            quote!(#[generics(__Context__)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tagged {
+                        pub tag: __Context__,
+                    }
+                }
+            ),
+            "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
+             `__Context__`, which names the context parameter of the module's hidden items; \
+             rename it",
+        ),
+        (
+            "an import renamed to `__Context__`",
+            quote!(#[use_type(HasCurrencyType.{Currency as __Context__})]),
+            quote!(
+                pub mod transfers {
+                    pub struct Price {
+                        pub currency: __Context__,
+                    }
+                }
+            ),
+            "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
+             `__Context__`, which names the context parameter of the module's hidden items; \
+             rename it",
+        ),
+        (
+            "a struct named `__Context__`",
+            quote!(),
+            quote!(
+                pub mod transfers {
+                    pub struct __Context__;
+                }
+            ),
+            "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
+             `__Context__`, which names the context parameter of the module's hidden items; \
+             rename it",
         ),
         (
             "a type parameter named like a module type",

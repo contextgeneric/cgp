@@ -15,6 +15,9 @@ pub mod expand_private_functions;
 // A private and a `pub` module: the re-export's visibility and its `allow`.
 pub mod expand_emission;
 
+// A generic module: every type takes the context and every module generic, and `Self` the context.
+pub mod expand_module_generics;
+
 // The design's `transfers` module run end to end, with a raise through `#[handle_error]`.
 pub mod transfers;
 
@@ -38,6 +41,9 @@ pub mod module_generics;
 
 // A `#[generics]` parameter with a default.
 pub mod generic_defaults;
+
+// `Self` in a module type names the context, directly, through another type, and in a marker.
+pub mod self_context;
 
 // `#[handle_log]` on a module.
 pub mod logging;
