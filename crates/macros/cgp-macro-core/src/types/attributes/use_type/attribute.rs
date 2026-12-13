@@ -102,7 +102,8 @@ impl UseTypeAttribute {
     ///
     /// The arguments follow the order of a module type's alias: its context, every `#[generics]`
     /// parameter, then its own parameters. A trait argument the import leaves to its default is
-    /// therefore missing, which the alias fills only for a type without parameters of its own.
+    /// therefore missing, which the alias fills only for a type without type or const parameters of
+    /// its own.
     ///
     /// Postcondition: the result has the trait path's segments, without the last one's arguments,
     /// with the last ident replaced by `type_ident.type_ident`, whatever its `as` alias, and for
