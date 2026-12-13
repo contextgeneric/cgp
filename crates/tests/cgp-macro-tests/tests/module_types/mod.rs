@@ -8,6 +8,7 @@ pub mod inference_matches_reachability;
 pub mod inference_orders_generics_after_aliases;
 pub mod mentions_by_position;
 pub mod mentions_of_generic_module_types;
+pub mod mentions_of_self;
 pub mod module_generics_follow_self;
 pub mod nested_items_keep_their_names;
 pub mod recursive_aliases_end;
