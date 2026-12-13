@@ -38,6 +38,8 @@ fn open_import_pins_the_type_to_the_alias() {
             ],
         ),
         (
+            // The trait's argument follows the context in the alias too, by the author's decision
+            // *Open imports*; the first version gave the alias the context alone.
             quote!(Transfers<u8>.{open Amount}),
             vec![quote!(Self: Transfers<u8, Amount = Amount<Self, u8>>)],
         ),
@@ -60,7 +62,8 @@ fn open_import_pins_the_type_to_the_alias() {
 
 // Property: for all open imports `Trait<A..>.{open Name[<B..>] [as Alias]} [in Ctx]`, the pin binds
 //   `Name<B..>` to `P<Ctx, A.., B..>`: the alias takes the context, then the trait path's type
-//   arguments in order, then the open name's own arguments.
+//   arguments in order, then the open name's own arguments, as the author's decision *Open
+//   imports* gives: `Tags<u8>.{open Tagged<V>}` pins `Tagged<Self, u8, V>`.
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   and an own argument that names another import, which grounding qualifies in the binding and
 //   in the alias's arguments alike.

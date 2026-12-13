@@ -174,7 +174,8 @@ fn plain_import_keeps_the_qualified_expression_path() {
 
 // Property: for all open imports with arguments, the expression and pattern forms take the alias
 //   with the context, the trait's type arguments, then the open name's own arguments, and a type
-//   position takes the projection with the open name's own arguments.
+//   position takes the projection with the open name's own arguments, as the author's decision
+//   *Open imports* orders them.
 // Inputs: a struct expression and a variant pattern under the trait's arguments; a struct
 //   expression, a pattern, and a `let` annotation under both kinds, renamed.
 #[test]
