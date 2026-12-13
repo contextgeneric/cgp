@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    ExprPath, ExprStruct, GenericArgument, GenericParam, Ident, Item, PatStruct, PatTupleStruct,
-    Path, PathArguments, Type, TypePath, WherePredicate, parse_quote,
+    Expr, ExprPath, ExprStruct, GenericArgument, GenericParam, Ident, Item, Lifetime, PatStruct,
+    PatTupleStruct, Path, PathArguments, Type, TypePath, WherePredicate, parse_quote,
 };
 
 use crate::types::cgp_module::{
@@ -379,47 +379,107 @@ fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
     }
 }
 
-/// Replaces an alias's own type parameters in its body with the arguments of a reference, or with
-/// their defaults where the reference gives none.
+/// Replaces an alias's own parameters in its body with the arguments of a reference, or with their
+/// defaults where the reference gives none: its lifetimes with the reference's lifetimes, and its
+/// type and const parameters, in order, with the reference's other arguments; a const parameter
+/// takes its argument in an expression, as `[u8; M]`, and in a type position, as `Codes<M>`.
+///
+/// Postcondition: every own lifetime, type, and const parameter of `generics` that the reference or
+/// a default gives a value is replaced in `body` by that value, and every other name is unchanged.
 fn substitute_own_params(body: &mut Type, generics: &syn::Generics, args: &[GenericArgument]) {
-    let type_args = args.iter().filter_map(|arg| match arg {
-        GenericArgument::Type(ty) => Some(ty.clone()),
+    let mut lifetime_args = args.iter().filter_map(|arg| match arg {
+        GenericArgument::Lifetime(lifetime) => Some(lifetime.clone()),
         _ => None,
     });
-
-    let mut type_args = type_args;
-    let map: BTreeMap<Ident, Type> = generics
-        .params
+    let mut other_args = args
         .iter()
-        .filter_map(|param| match param {
+        .filter(|arg| matches!(arg, GenericArgument::Type(_) | GenericArgument::Const(_)));
+
+    let mut substitute = Substitute::default();
+    for param in &generics.params {
+        match param {
+            GenericParam::Lifetime(param) => {
+                if let Some(lifetime) = lifetime_args.next() {
+                    substitute
+                        .lifetimes
+                        .insert(param.lifetime.ident.clone(), lifetime);
+                }
+            }
             GenericParam::Type(param) => {
-                let value = type_args.next().or_else(|| param.default.clone())?;
-                Some((param.ident.clone(), value))
+                let value = match other_args.next() {
+                    Some(GenericArgument::Type(ty)) => Some(ty.clone()),
+                    Some(GenericArgument::Const(expr)) => Some(parse_quote!(#expr)),
+                    _ => param.default.clone(),
+                };
+                if let Some(value) = value {
+                    substitute.types.insert(param.ident.clone(), value);
+                }
             }
-            _ => None,
-        })
-        .collect();
-
-    if map.is_empty() {
-        return;
-    }
-
-    struct Substitute(BTreeMap<Ident, Type>);
-
-    impl VisitMut for Substitute {
-        fn visit_type_mut(&mut self, ty: &mut Type) {
-            if let Type::Path(TypePath { qself: None, path }) = ty
-                && path.leading_colon.is_none()
-                && path.segments.len() == 1
-                && path.segments[0].arguments.is_none()
-                && let Some(value) = self.0.get(&path.segments[0].ident)
-            {
-                *ty = value.clone();
-                return;
+            GenericParam::Const(param) => {
+                let value: Option<Expr> = match other_args.next() {
+                    Some(GenericArgument::Type(ty)) => Some(parse_quote!(#ty)),
+                    Some(GenericArgument::Const(expr)) => Some(expr.clone()),
+                    _ => param.default.clone(),
+                };
+                if let Some(value) = value {
+                    // A const argument in a type position, as `Codes<M>`, takes the braced form.
+                    let braced = Type::Verbatim(quote::quote!({ #value }));
+                    substitute.types.insert(param.ident.clone(), braced);
+                    substitute.consts.insert(param.ident.clone(), value);
+                }
             }
-            visit_mut::visit_type_mut(self, ty);
         }
     }
 
-    Substitute(map).visit_type_mut(body);
+    if substitute.is_empty() {
+        return;
+    }
+
+    substitute.visit_type_mut(body);
+}
+
+/// The values of an alias's own parameters, by name.
+#[derive(Default)]
+struct Substitute {
+    lifetimes: BTreeMap<Ident, Lifetime>,
+    types: BTreeMap<Ident, Type>,
+    consts: BTreeMap<Ident, Expr>,
+}
+
+impl Substitute {
+    fn is_empty(&self) -> bool {
+        self.lifetimes.is_empty() && self.types.is_empty() && self.consts.is_empty()
+    }
+}
+
+impl VisitMut for Substitute {
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        if let Type::Path(TypePath { qself: None, path }) = ty
+            && let Some(ident) = path.get_ident()
+            && let Some(value) = self.types.get(ident)
+        {
+            *ty = value.clone();
+            return;
+        }
+        visit_mut::visit_type_mut(self, ty);
+    }
+
+    fn visit_expr_mut(&mut self, expr: &mut Expr) {
+        if let Expr::Path(ExprPath {
+            qself: None, path, ..
+        }) = expr
+            && let Some(ident) = path.get_ident()
+            && let Some(value) = self.consts.get(ident)
+        {
+            *expr = value.clone();
+            return;
+        }
+        visit_mut::visit_expr_mut(self, expr);
+    }
+
+    fn visit_lifetime_mut(&mut self, lifetime: &mut Lifetime) {
+        if let Some(value) = self.lifetimes.get(&lifetime.ident) {
+            *lifetime = value.clone();
+        }
+    }
 }
