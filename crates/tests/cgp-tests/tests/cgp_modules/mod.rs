@@ -56,3 +56,18 @@ pub mod name_resolution;
 
 // The near misses of the macro's rejections, which it accepts.
 pub mod near_misses;
+
+// Consumers of a named and a tuple struct through `{open …}`, beside a context field of the alias.
+pub mod open_structs;
+
+// Consumers of an enum's struct, tuple, and unit variants through `{open …}`.
+pub mod open_enums;
+
+// A consumer of a type alias through `{open …}`.
+pub mod open_aliases;
+
+// Open imports renamed, through a path, `in` another context, and on `#[cgp_impl]`.
+pub mod open_paths;
+
+// An open import on `#[cgp_module]`, whose functions and types reach another module's struct.
+pub mod open_in_modules;
