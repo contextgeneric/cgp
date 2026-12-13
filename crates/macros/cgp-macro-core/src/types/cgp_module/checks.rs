@@ -180,11 +180,25 @@ impl ReservedNames<'_> {
 /// module type is named `Context`, the trait's name, an imported alias, a `#[generics]`
 /// parameter, or the own name of an imported associated type; no module type's own type
 /// parameter takes an alias's, a `#[generics]` parameter's, or a module type's name, which the
-/// rewrite of the type's body would read as that module type; no item takes the hidden name
+/// rewrite of the type's body would read as that module type; no module type's own type parameter
+/// and no `#[generics]` parameter is named `Context`, which the aliases declare beside them
+/// (`E0403`); no item takes the hidden name
 /// `__T` of a module type `T`; and no function's generic parameter takes a module type's name.
 pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> syn::Result<()> {
     reject_duplicates(items.types.iter().map(ModuleTypeItem::ident))?;
     reject_duplicates(items.functions.iter().map(|item| &item.sig.ident))?;
+
+    if let Some(param_ident) = reserved
+        .module_generics
+        .iter()
+        .find(|param| *param == "Context")
+    {
+        return Err(syn::Error::new_spanned(
+            param_ident,
+            "a `#[generics]` parameter cannot be named `Context`, which names the context \
+             parameter of the module's type aliases; rename it",
+        ));
+    }
 
     let type_names: BTreeSet<String> = items
         .types
@@ -233,6 +247,16 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
 
         for param in item.generics().type_params() {
             let param_ident = &param.ident;
+
+            if param_ident == "Context" {
+                return Err(syn::Error::new_spanned(
+                    param_ident,
+                    format!(
+                        "the type parameter `Context` of `{ident}` takes the name of the context \
+                         parameter of the module's type aliases; rename it"
+                    ),
+                ));
+            }
 
             if let Some(kind) = reserved.parameter_kind(param_ident) {
                 return Err(syn::Error::new_spanned(

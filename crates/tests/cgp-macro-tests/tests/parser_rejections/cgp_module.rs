@@ -442,6 +442,33 @@ fn rejects_each_name_collision() {
              imports; rename it",
         ),
         (
+            "a type parameter named `Context`",
+            quote!(#[use_type(HasCurrencyType.Currency)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tagged<Context> {
+                        pub currency: Currency,
+                        pub tag: Context,
+                    }
+                }
+            ),
+            "the type parameter `Context` of `Tagged` takes the name of the context parameter of \
+             the module's type aliases; rename it",
+        ),
+        (
+            "a `#[generics]` parameter named `Context`",
+            quote!(#[generics(Context)]),
+            quote!(
+                pub mod transfers {
+                    pub struct Tagged {
+                        pub tag: Context,
+                    }
+                }
+            ),
+            "a `#[generics]` parameter cannot be named `Context`, which names the context \
+             parameter of the module's type aliases; rename it",
+        ),
+        (
             "a type parameter named like a module type",
             quote!(),
             quote!(
