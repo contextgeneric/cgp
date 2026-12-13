@@ -118,7 +118,8 @@ delegate_components! {
 // Property: for all n <= 20, `factorial(n)` is the product of 1..=n, which the test computes with
 //   `Iterator::product`.
 // Relies on: the blanket impl of the module trait, whose method calls itself through `self`.
-// Reaches: `n = 0` returns from the base case alone, and every larger `n` recurses `n` times.
+// Reaches: `n = 0` returns from the base case alone, and every larger `n` recurses `n` times; 20 is
+//   the largest `n` whose factorial fits a `u64`.
 #[test]
 fn factorial_recurses_directly() {
     for n in 0..=20u64 {
@@ -130,7 +131,8 @@ fn factorial_recurses_directly() {
 // Relies on: the private trait's supertrait `Counts` and the shared `where` clause, so the private
 //   `is_odd` calls the public `is_even` and back.
 // Reaches: every `n >= 1` alternates between the two traits' methods `n` times before a base case,
-//   and an odd `n` ends in `is_odd`'s base case, an even one in `is_even`'s.
+//   and an odd `n` ends in `is_odd`'s base case, an even one in `is_even`'s; the bound is a small
+//   domain that holds both parities at every depth up to 31.
 #[test]
 fn even_and_odd_recurse_across_the_private_trait() {
     for n in 0..32u32 {
@@ -143,7 +145,7 @@ fn even_and_odd_recurse_across_the_private_trait() {
 // Relies on: `#[generics]` on both traits and both impls, so the recursive call names the same
 //   `Repeats<T>` instance.
 // Reaches: `T = u8` and `T = String` take two instances of the module trait, each recursing `n`
-//   times.
+//   times; `n = 0` reaches the base case alone, and the bound keeps the domain small.
 #[test]
 fn repeat_recurses_in_a_generic_module() {
     for n in 0..=4usize {
@@ -161,7 +163,7 @@ fn repeat_recurses_in_a_generic_module() {
 //   in its patterns, which `cgp-macro-tests`' `module_types` target checks, and the hidden item's
 //   recursive `Box<__List<Item>>` field, whose parameters the inference closes over the cycle.
 // Reaches: `len` matches the hidden item's variants and recurses on the boxed tail, `k` times
-//   before `Nil`.
+//   before `Nil`; `k = 0` matches `Nil` alone, and the bound keeps the domain small.
 #[test]
 fn len_recurses_over_a_recursive_module_type() {
     for k in 0..=5u8 {
@@ -179,7 +181,10 @@ fn len_recurses_over_a_recursive_module_type() {
 //   and across the private trait.
 // Handled: each recursive call is boxed with `Box::pin`, so the future holds a pointer to the next.
 // Property: for all n <= 50, `sum_to(n) == n * (n + 1) / 2`.
-// Reaches: every `n >= 1` awaits `n` nested boxed futures before the base case.
+// Relies on: `#[async_trait]`'s rewrite of each `async fn`, which the `async_and_send` target
+//   covers.
+// Reaches: every `n >= 1` awaits `n` nested boxed futures before the base case; the bound keeps the
+//   domain small, with one boxed future per level.
 #[test]
 fn async_sum_recurses_through_box_pin() {
     for n in 0..=50u64 {
@@ -194,7 +199,8 @@ fn async_sum_recurses_through_box_pin() {
 // Property: for all n < 32, `even_async(n) == (n % 2 == 0)`.
 // Relies on: `#[async_trait]` on both traits and both impls, and the private trait's supertrait.
 // Reaches: every `n >= 1` alternates between the public and the private `async fn`, each call
-//   boxed, before a base case.
+//   boxed, before a base case; the bound holds both parities at every depth up to 31, as the
+//   synchronous pair's test does.
 #[test]
 fn async_even_and_odd_recurse_across_the_private_trait() {
     for n in 0..32u32 {
