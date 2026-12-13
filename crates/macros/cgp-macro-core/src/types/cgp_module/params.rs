@@ -72,10 +72,10 @@ pub fn infer_module_type_params(
 /// Each module type's parameters once it captures: the members of `reached` that are not module
 /// generics, in their order, then every member of `module_generics`, in its order.
 ///
-/// `reached` is [`infer_module_type_params`]' result, whose lists hold `Self`, the abstract types,
-/// and the module generics each type reaches. A type captures when it reaches any of them, or when
-/// the module has `#[generics]`, since every type of a generic module takes every module generic;
-/// the user places the ones a type does not use in `PhantomData`.
+/// `reached` is the result of [`infer_module_type_params`], whose lists hold `Self`, the abstract
+/// types, and the module generics each type reaches. A type captures when it reaches any of them,
+/// or when the module has `#[generics]`, since every type of a generic module takes every module
+/// generic; the user places the ones a type does not use in `PhantomData`.
 ///
 /// Postcondition: with `module_generics` empty, the result equals `reached`; otherwise every entry
 /// ends with exactly `module_generics`, in order, after the entry's other members of `reached`.

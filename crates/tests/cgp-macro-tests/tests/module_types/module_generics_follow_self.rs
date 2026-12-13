@@ -13,10 +13,9 @@ use super::{module_names_with_generics, text};
 // Concern: a module type that took only the module generics it mentions gave its alias fewer
 //   arguments than the trait, so an open import by the trait's arguments named it wrongly
 //   (`E0107`).
-// Handled: the capture rule gives every module type of a generic module every module generic, and
-//   `context_alias` declares `Context` and all of them, which every form over `Self` follows.
-// The rule is the author's answer that every type of a generic module captures all its generics,
-//   the context included, and that the user uses them all.
+// Handled: the capture rule gives every module type of a generic module the context and every
+//   module generic, as the author decided, and `context_alias` declares them all, which every form
+//   over `Self` follows.
 // Property: for all module types `X` of a module with the generics `G`, the alias is
 //   `X<Context, G, own>`, and each form over `Self` is `X<Self, G, args>`, whatever `X` mentions.
 // Inputs: a type that mentions an abstract type and one module generic, a private type with its own

@@ -7,13 +7,12 @@ use syn::{Item, ItemType, Type, parse_quote};
 
 use super::{module_names_with_generics, text};
 
-// Property: for all module types `X` whose parameters hold `Self`, `hidden_item` emits `__X` with
+// Property: by the author's decision that `Self` in a module type's field stands for the context,
+//   for all module types `X` whose parameters hold `Self`, `hidden_item` emits `__X` with
 //   `__Context__` among its parameters and every bare `Self` in its body as `__Context__`, a field
 //   of another such type `Y` as `__Y<__Context__, ...>`, and `context_alias` emits
 //   `X<Context, G> = __X<Context, ...>`; a `#[generics]` default stays on the alias's parameter
 //   unless the type has its own type parameters, after which Rust rejects a defaulted one.
-// The rule is the author's decision that `Self` in a module type's field stands for the context,
-//   which the user writes and the macro maps.
 // Inputs: a struct that names `Self` directly, a struct that reaches it only through the first, and
 //   a struct with its own type parameter, in a module with `#[generics(T = u8)]`; the parameters
 //   are the capture rule's, and the expected items are written from the module-generics design's
