@@ -1,6 +1,6 @@
 /// The parsed modifier attributes.
 pub mod attributes;
-/// The AST for `#[blanket_trait]`.
+/// The AST for `#[blanket_trait]`, and the builder of a blanket trait and its impl.
 pub mod blanket_trait;
 /// The AST for `#[cgp_auto_getter]`.
 pub mod cgp_auto_getter;
