@@ -357,15 +357,17 @@ fn rejects_duplicate_names() {
 
 #[test]
 fn rejects_each_name_collision() {
-    // Inputs: one case per collision that the design's *Implementation* lists, and the type
-    // parameters named `Context` or like a module type, which expand into `E0403` or into a body
-    // that reads the parameter as the module type, a type's own lifetime or const named like a
-    // `#[generics]` one, which the hidden item and the alias would declare twice (`E0403`, p51),
-    // a `#[generics]` parameter named like an imported alias, plain, renamed, open, `in` another
-    // context, or `#[handle_error]`'s `Error`, which the expansion reads as the import and leaves
-    // unused (`E0091`, `E0207`), and the names `__Context__`, the hidden
-    // items' context parameter; each sits in its smallest module, which no earlier check
-    // rejects, and the pinned message names the check that fires.
+    // Inputs: one case per collision that the design's *Implementation* lists, and these:
+    // - type parameters named `Context` or like a module type, which expand into `E0403` or into
+    //   a body that reads the parameter as the module type;
+    // - a type's own lifetime or const named like a `#[generics]` one, which the hidden item and
+    //   the alias would declare twice (`E0403`, p51);
+    // - a `#[generics]` parameter named like an imported alias, plain, renamed, open, `in` another
+    //   context, or `#[handle_error]`'s `Error`, which the expansion reads as the import and
+    //   leaves unused (`E0091`, `E0207`);
+    // - the names `__Context__`, the hidden items' context parameter.
+    // Each case sits in its smallest module, which no earlier check rejects, and the pinned
+    // message names the check that fires.
     // The near-miss test beside it covers the accepted neighbours.
     let cases = [
         (
