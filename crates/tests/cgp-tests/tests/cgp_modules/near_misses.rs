@@ -2,8 +2,9 @@
 //! beside one of those rejections and compiles: a struct `AmountRecord` beside `Amount`, a field
 //! named `context`, and an `Error` struct in a module without `#[handle_error]`; beside the
 //! rejection of a `pub` type's own lifetime, a `pub` type that borrows for the module's lifetime;
-//! and beside the rejection of an implicit argument that names its function's generic, one that
-//! names the module's const.
+//! beside the rejection of an implicit argument that names its function's generic, one that names
+//! the module's const; and beside the rejection of a `#[generics]` parameter named like an imported
+//! alias, one named apart from it.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
 
@@ -65,6 +66,26 @@ pub mod windows {
     }
 }
 
+/// A module whose `#[generics]` parameter, `Currencies`, is named apart from its import,
+/// `Currency`.
+#[cgp_module]
+#[generics(Currencies)]
+#[use_type(HasCurrencyType.Currency)]
+pub mod ledgers {
+    use super::HasCurrencyType;
+
+    /// An entry in the context's currency, tagged by the module's parameter.
+    pub struct Entry {
+        pub currency: Currency,
+        pub tag: Currencies,
+    }
+
+    /// Builds an entry.
+    pub fn entry(currency: Currency, tag: Currencies) -> Entry {
+        Entry { currency, tag }
+    }
+}
+
 #[derive(HasField)]
 pub struct App {
     pub slots: [u8; 2],
@@ -80,8 +101,9 @@ delegate_components! {
 // Relies on: the collision checks, whose rejections `parser_rejections/cgp_module.rs` pins.
 // Reaches: `AmountRecord` lacks the `__` prefix of a hidden name, `context` names a field rather
 //   than a type, an `Error` struct is rejected only under `#[handle_error]`, `Window` borrows
-//   for `'a` without a lifetime of its own, and `slots`' type names the module's `N`, which the
-//   impl's `HasField` bound can see, rather than a parameter of `window`.
+//   for `'a` without a lifetime of its own, `slots`' type names the module's `N`, which the
+//   impl's `HasField` bound can see, rather than a parameter of `window`, and `Entry` holds both
+//   the import `Currency` and the module's parameter `Currencies`, which keep apart.
 #[test]
 fn near_misses_of_the_rejections_compile() {
     let record = App::record(
@@ -103,4 +125,7 @@ fn near_misses_of_the_rejections_compile() {
     let app = App { slots: [1, 2] };
     let window: Window<'_, App, 2> = app.window("left");
     assert_eq!((window.name, window.slots), ("left", [1, 2]));
+
+    let entry: Entry<App, u8> = <App as Ledgers<u8>>::entry("EUR".into(), 4);
+    assert_eq!((entry.currency.as_str(), entry.tag), ("EUR", 4));
 }
