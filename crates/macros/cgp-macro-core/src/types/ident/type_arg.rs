@@ -82,7 +82,8 @@ impl Parse for TypeArg {
 }
 
 impl TypeArg {
-    /// The argument as `syn`'s [`syn::GenericArgument`], for a path segment's argument list.
+    /// The argument as `syn`'s [`syn::GenericArgument`] of the same kind and tokens, for a path
+    /// segment's argument list.
     pub fn to_generic_argument(&self) -> GenericArgument {
         match self {
             Self::Lifetime(life) => GenericArgument::Lifetime(life.clone()),

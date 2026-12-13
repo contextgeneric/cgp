@@ -38,9 +38,10 @@ fn open_is_read_only_before_a_name() {
 // Property: for all forms `open Name<Args> [as Alias]`, the parsed ident is `Name`, the arguments
 //   are `Args` in order, and the alias is `Alias`; a name without `<` has no arguments.
 // Inputs: one argument, two with a renaming, a nested argument, a const argument, a lifetime, and
-//   an open name without arguments. The property covers every kind `TypeArgs` takes, as the
-//   author's answer gives: an open import can name a hand-written trait's associated type, which
-//   may take a lifetime; `parser_rejections/use_type.rs` holds the rejected binding and bound.
+//   an open name without arguments. The property covers every kind `TypeArgs` takes: types and
+//   consts, which a module type's own parameters take, and a lifetime, which a hand-written
+//   trait's associated type may take, as the author's answer on such types gives;
+//   `parser_rejections/use_type.rs` holds the rejected binding and bound.
 #[test]
 fn open_name_takes_its_own_arguments() {
     let cases: &[(&str, &str, Option<&str>, Option<&str>)] = &[

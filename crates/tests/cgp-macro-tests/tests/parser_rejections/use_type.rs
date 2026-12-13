@@ -216,8 +216,10 @@ fn rejects_plain_import_of_generic_associated_type() {
 
 // Property: for all open imports whose own arguments hold a binding (`Name = T`) or a bound
 //   (`Name: Trait`), the parser rejects the import with `TypeArgs`' message, since no associated
-//   type's arguments take either, as the author's choice of `TypeArgs` for them gives; lifetimes,
+//   type's arguments take either, as the author's "Let's switch to TypeArgs then" gives; lifetimes,
 //   types, and consts pass, as `use_type_desugar/open_parse.rs` checks.
+// Reaches: each import is open and names one type without `as` or `=`, so the plain-import and
+//   equality rejections do not fire, and the argument list is the first input the parser refuses.
 // Inputs: a binding and a bound, each after a type argument, so the rejection comes from the
 //   argument and not from the list's start.
 #[test]
