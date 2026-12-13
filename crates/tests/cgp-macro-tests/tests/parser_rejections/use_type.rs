@@ -3,7 +3,7 @@
 //! identifier or alias — whether across specs or within one braced list, and on any
 //! host macro — and an import list whose contexts resolve through one another in a
 //! cycle, which has no valid grounding order. An `open` import is rejected with an
-//! equality, on a generic associated type, and on `#[cgp_component]`.
+//! equality, on a generic associated type, and on `#[cgp_component]` and the getters.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md (Tests) for
 //! these failure cases and cgp-knowledge-base/cgp/reference/attributes/use_type.md for
@@ -210,12 +210,14 @@ fn rejects_open_import_of_generic_associated_type() {
     );
 }
 
+// Concern: a trait is the one host whose items can hold a body, a default method, that names an
+//   opened struct, and `#[use_type]` runs no open rewrite on traits.
+// Handled: every trait host parses its attributes through `CgpComponentAttributes`, which rejects
+//   an open import, as it rejects the equality form, since the trait has no impl to carry the pin.
 #[test]
 fn rejects_open_import_on_component() {
-    // A component trait definition has no impl to carry the open import's pin, as for the
-    // equality form.
     assert_macro_rejects_with(
-        "use_type open import on a component trait",
+        "use_type open import on a component trait with a default method",
         "Open imports cannot be used in component trait definition",
         || {
             cgp_macro_lib::cgp_component(
@@ -223,7 +225,47 @@ fn rejects_open_import_on_component() {
                 quote!(
                     #[use_type(Transfers.{open Amount})]
                     pub trait CanReadAmount {
-                        fn read(&self, amount: &Amount) -> u64;
+                        fn read(&self, amount: &Amount) -> u64 {
+                            let Amount { cents, .. } = amount;
+                            *cents
+                        }
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_open_import_on_getters() {
+    // `#[cgp_getter]` and `#[cgp_auto_getter]` parse the same component attributes, so they reject
+    // an open import the same way.
+    assert_macro_rejects_with(
+        "use_type open import on a getter",
+        "Open imports cannot be used in component trait definition",
+        || {
+            cgp_macro_lib::cgp_getter(
+                quote!(),
+                quote!(
+                    #[use_type(Transfers.{open Amount})]
+                    pub trait HasLimit {
+                        fn limit(&self) -> &Amount;
+                    }
+                ),
+            )
+        },
+    );
+
+    assert_macro_rejects_with(
+        "use_type open import on an auto getter",
+        "Open imports cannot be used in component trait definition",
+        || {
+            cgp_macro_lib::cgp_auto_getter(
+                quote!(),
+                quote!(
+                    #[use_type(Transfers.{open Amount})]
+                    pub trait HasLimit {
+                        fn limit(&self) -> &Amount;
                     }
                 ),
             )
