@@ -2,7 +2,8 @@
 //! constraint on a `#[cgp_component]` trait, two imports that resolve to the same
 //! identifier or alias — whether across specs or within one braced list, and on any
 //! host macro — and an import list whose contexts resolve through one another in a
-//! cycle, which has no valid grounding order.
+//! cycle, which has no valid grounding order. An `open` import is rejected with an
+//! equality, on a generic associated type, and on `#[cgp_component]`.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md (Tests) for
 //! these failure cases and cgp-knowledge-base/cgp/reference/attributes/use_type.md for
@@ -10,7 +11,7 @@
 
 use quote::quote;
 
-use super::assert_macro_rejects;
+use super::{assert_macro_rejects, assert_macro_rejects_with};
 
 #[test]
 fn rejects_equality_on_component() {
@@ -164,4 +165,89 @@ fn rejects_duplicate_alias_within_one_braced_list() {
             ),
         )
     });
+}
+
+#[test]
+fn rejects_open_import_with_equality() {
+    // An open import already pins the type to the module's alias, so a second pin would contradict
+    // it.
+    assert_macro_rejects_with(
+        "use_type open import with an equality",
+        "an open import pins the type to the module's alias; remove the `= ...`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    #[use_type(Transfers.{open Amount = u64})]
+                    pub fn amount(&self) -> Amount {
+                        todo!()
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_open_import_of_generic_associated_type() {
+    // `#[use_type]` imports only a bare name, and a generic associated type's alias takes
+    // arguments the import has no place for.
+    assert_macro_rejects_with(
+        "use_type open import of a generic associated type",
+        "an open import cannot name a generic associated type; name it by hand, as \
+         `<Self as Trait>::Name<Args>`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    #[use_type(Transfers.{open Tagged<u8>})]
+                    pub fn tagged(&self) -> u8 {
+                        todo!()
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_open_import_on_component() {
+    // A component trait definition has no impl to carry the open import's pin, as for the
+    // equality form.
+    assert_macro_rejects_with(
+        "use_type open import on a component trait",
+        "Open imports cannot be used in component trait definition",
+        || {
+            cgp_macro_lib::cgp_component(
+                quote!(AmountReader),
+                quote!(
+                    #[use_type(Transfers.{open Amount})]
+                    pub trait CanReadAmount {
+                        fn read(&self, amount: &Amount) -> u64;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_same_type_imported_plain_and_open() {
+    // The plain and the open import would claim one name, which the duplicate check rejects as it
+    // rejects any shared alias.
+    assert_macro_rejects_with(
+        "use_type plain and open import of one type",
+        "Multiple abstract types cannot share the same identifier or alias",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    #[use_type(Transfers.{Amount, open Amount})]
+                    pub fn amount(&self) -> Amount {
+                        todo!()
+                    }
+                ),
+            )
+        },
+    );
 }

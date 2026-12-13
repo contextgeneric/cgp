@@ -8,7 +8,7 @@ use crate::types::attributes::use_type::grounding::ground_specs;
 use crate::types::attributes::use_type::type_predicates::{
     derive_use_type_predicates, forbid_duplicate_aliases,
 };
-use crate::visitors::{ReplaceSelfTypeVisitor, SubstituteAbstractTypes};
+use crate::visitors::{OpenModuleTypes, ReplaceSelfTypeVisitor, SubstituteAbstractTypes};
 
 /// The `#[use_type]` imports of a function or impl block.
 #[derive(Default, Clone)]
@@ -60,6 +60,10 @@ impl UseTypeAttributes {
 
         let grounded = self.resolved_specs()?;
 
+        if let Some(mut open) = OpenModuleTypes::new(&grounded) {
+            open.visit_item_trait_mut(item_trait);
+        }
+
         SubstituteAbstractTypes::new(&grounded).visit_item_trait_mut(item_trait);
 
         let self_type: Type = parse_internal! { Self };
@@ -79,8 +83,8 @@ impl UseTypeAttributes {
                 // `Context: Trait` for those paths to be well-formed. Without
                 // this bound the constraint would be silently dropped, leaving a
                 // signature that only compiles when `Context`'s bound happens to
-                // be supplied elsewhere. The type-equality (`= T`) form is an
-                // impl-side pin and is deliberately *not* added here.
+                // be supplied elsewhere. The type-equality (`= T`) and `open`
+                // forms are impl-side pins and are deliberately *not* added here.
                 let context_type = &use_type.context_type;
 
                 item_trait
@@ -103,6 +107,12 @@ impl UseTypeAttributes {
         }
 
         let grounded = self.resolved_specs()?;
+
+        // The open rewrite runs first, since the substitution would turn a variant path such as
+        // `Outcome::Held` into a qualified path, unstable in a struct expression.
+        if let Some(mut open) = OpenModuleTypes::new(&grounded) {
+            open.visit_item_impl_mut(item_impl);
+        }
 
         SubstituteAbstractTypes::new(&grounded).visit_item_impl_mut(item_impl);
 

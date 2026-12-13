@@ -66,8 +66,9 @@ method, collects the bounds, adds the error import, and picks a provider's conte
 `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
 bounds, and composes with `#[handle_error]`, `module_types` for how `#[cgp_module]` reads the names
 a module type's body mentions, infers each module type's parameters, and rewrites the module types
-in its hidden items, aliases, functions, and impl predicates, and the failure-case targets
-`parser_rejections` and `invalid_expansion`.
+in its hidden items, aliases, functions, and impl predicates, `use_type_desugar` for how
+`#[use_type]` parses an `open` import, adds its pin, and rewrites a consumer's struct expressions
+and patterns, and the failure-case targets `parser_rejections` and `invalid_expansion`.
 
 ## Running the tests
 

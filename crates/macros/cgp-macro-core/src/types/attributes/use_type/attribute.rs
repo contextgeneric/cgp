@@ -1,6 +1,8 @@
 use syn::parse::{Parse, ParseStream};
 use syn::token::{Brace, Comma, Dot, In};
-use syn::{Ident, Type};
+use syn::{
+    AngleBracketedGenericArguments, GenericArgument, Ident, Path, PathArguments, Token, Type,
+};
 
 use crate::parse_internal;
 use crate::types::attributes::UseTypeIdent;
@@ -70,6 +72,33 @@ impl UseTypeAttribute {
         }
 
         None
+    }
+
+    /// The path of the module's alias that an `open` import pins its type to: the trait's path with
+    /// its last segment replaced by the type's own name, and the spec's context as the alias's one
+    /// argument, so `ledger::Transfers.{open Amount as Money}` gives `ledger::Amount<Self>`.
+    ///
+    /// With `turbofish`, the argument takes the expression form, `ledger::Amount::<Self>`, which a
+    /// struct expression, a pattern, and a variant path need.
+    pub fn open_alias_path(&self, type_ident: &UseTypeIdent, turbofish: bool) -> Path {
+        let mut path = self.trait_path.path.clone();
+        let last = path
+            .segments
+            .last_mut()
+            .expect("a trait path has at least one segment");
+
+        let mut args = syn::punctuated::Punctuated::new();
+        args.push(GenericArgument::Type(self.context_type.clone()));
+
+        last.ident = type_ident.type_ident.clone();
+        last.arguments = PathArguments::AngleBracketed(AngleBracketedGenericArguments {
+            colon2_token: turbofish.then(<Token![::]>::default),
+            lt_token: Default::default(),
+            args,
+            gt_token: Default::default(),
+        });
+
+        path
     }
 }
 

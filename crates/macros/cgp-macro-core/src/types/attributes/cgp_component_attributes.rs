@@ -55,6 +55,13 @@ impl CgpComponentAttributes {
 
                     for use_type_spec in use_type_specs.iter() {
                         for type_ident in use_type_spec.type_idents.iter() {
+                            if type_ident.open {
+                                return Err(syn::Error::new_spanned(
+                                    &type_ident.type_ident,
+                                    "Open imports cannot be used in component trait definition",
+                                ));
+                            }
+
                             if let Some(equals) = &type_ident.equals {
                                 return Err(syn::Error::new_spanned(
                                     equals,
