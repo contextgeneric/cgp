@@ -167,15 +167,7 @@ fn module_type_names(types: &[ModuleTypeItem], attributes: &ModuleAttributes) ->
         .iter()
         .flat_map(|spec| &spec.type_idents)
         .map(|type_ident| type_ident.alias_ident().clone());
-    let type_generics: Vec<Ident> = attributes
-        .generics
-        .iter()
-        .filter_map(|param| match param {
-            GenericParam::Type(param) => Some(param.ident.clone()),
-            GenericParam::Const(param) => Some(param.ident.clone()),
-            GenericParam::Lifetime(_) => None,
-        })
-        .collect();
+    let type_generics = attributes.generic_idents();
     let context = Ident::new(CONTEXT_MENTION, proc_macro2::Span::call_site());
     let order: Vec<Ident> = core::iter::once(context)
         .chain(aliases)
