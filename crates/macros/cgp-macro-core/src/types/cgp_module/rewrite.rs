@@ -379,10 +379,11 @@ fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
     }
 }
 
-/// Replaces an alias's own parameters in its body with the arguments of a reference, or with their
-/// defaults where the reference gives none: its lifetimes with the reference's lifetimes, and its
-/// type and const parameters, in order, with the reference's other arguments; a const parameter
-/// takes its argument in an expression, as `[u8; M]`, and in a type position, as `Codes<M>`.
+/// Replaces an alias's own parameters in its body with a reference's arguments, or with their
+/// defaults where the reference gives none. The alias's lifetimes take the reference's lifetimes,
+/// and its type and const parameters take the reference's other arguments, in order. A const
+/// parameter takes its argument both in an expression, as `[u8; M]`, and in a type position, as
+/// `Codes<M>`.
 ///
 /// The reference's lifetimes are matched by position among its lifetimes, and its other arguments
 /// by position among them, so `args` may hold the two kinds in any order. A const argument given to

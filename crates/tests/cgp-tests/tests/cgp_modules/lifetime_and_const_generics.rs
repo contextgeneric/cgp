@@ -122,8 +122,9 @@ pub mod tags {
         tag.codes
     }
 
-    /// The label a private type borrows for its own lifetime, beside the tag it holds. A private
-    /// type that names `Self` needs `Self: Sized` in the signatures that name it.
+    /// The label a private type borrows for its own lifetime, beside the tag it holds. `Labeled`
+    /// names `Self` through `Tag`, so each function that names it, or calls one that does, needs
+    /// `Self: Sized`.
     pub fn label_of(label: &str, tag: Tag) -> (&str, Tag)
     where
         Self: Sized,
@@ -306,7 +307,8 @@ fn every_kind_of_module_type_takes_the_module_lifetime_first() {
 //   returns a `'b` borrow as `'a` fails to borrow-check there.
 // Handled: the traits and the impls take `#[generics]` with its bounds.
 // Property: for all spans, `shortest` returns the shorter of the two borrows, at `'a`.
-// Reaches: `shortest` returns `span.long`, a `'b` borrow, as `&'a str` for the longer short.
+// Reaches: the first span's `short` is the shorter, so `shortest` returns it; the second span's
+//   `long` is the shorter, so `shortest` returns `span.long`, a `'b` borrow, as `&'a str`.
 #[test]
 fn a_lifetime_bound_reaches_the_traits_and_the_impls() {
     let long = String::from("a long borrow");

@@ -70,10 +70,9 @@ fn open_import_pins_the_type_to_the_alias() {
 // Inputs: the trait's arguments alone; the type's own alone, renamed; both; `in` another context;
 //   an own argument that names another import, which grounding qualifies in the binding and in
 //   the alias's arguments alike; an own lifetime, which the parser keeps, as the author's answer
-//   gives, and which reaches the binding and the alias unchanged, whether it compiles being
-//   rustc's verdict after expansion, as `cgp_modules/open_hand_written.rs` shows; and a trait path
-//   with a lifetime and a const, whose lifetime leads the alias's arguments and whose const
-//   follows the context.
+//   gives, and which reaches the binding and the alias unchanged, leaving rustc to judge it after
+//   expansion, as `cgp_modules/open_hand_written.rs` shows; and a trait path with a lifetime and a
+//   const, whose lifetime leads the alias's arguments and whose const follows the context.
 #[test]
 fn open_import_pins_the_alias_with_the_arguments() {
     let cases = [

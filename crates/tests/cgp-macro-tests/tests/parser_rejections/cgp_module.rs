@@ -636,8 +636,8 @@ fn accepts_the_near_miss_of_each_rejection() {
     }
 
     // Property: beside the clashes of a type's own lifetime or const with a `#[generics]` one, a
-    // type named like a module lifetime's name, a private type with a lifetime of its own, and a
-    // type with a const of its own, each under another name, pass the checks.
+    // type named `a` beside the lifetime `'a`, and a private type's own lifetime and a type's own
+    // const under names of their own, pass the checks.
     let generic_module = quote! {
         #[generics('a, const N: usize)]
         pub mod spans {

@@ -10,12 +10,13 @@ use crate::visitors::SubstituteAbstractTypes;
 /// The item a module type emits inside the module, or `None` for a type alias with parameters,
 /// which becomes its context alias alone.
 ///
-/// A struct or an enum with parameters becomes its hidden item: `__Amount`, marked
-/// `#[doc(hidden)]`, with the module's lifetimes before its own, and its parameters after its own
-/// lifetimes and before its own type parameters, `Self` among them as `__Context__` and a const
-/// module generic declared as `const N: usize`, and its body's module types and `Self`
-/// rewritten by [`RewriteInTypeDefs`]. A type without parameters keeps its name and takes the same
-/// body rewrite. Either one loses `#[bounds]`, which belongs to the associated type.
+/// A struct or an enum with parameters becomes its hidden item, `__Amount`, marked
+/// `#[doc(hidden)]`. The hidden item declares the module's lifetimes, then its own lifetimes, then
+/// its parameters, then its own type and const parameters; among its parameters, `Self` becomes
+/// `__Context__` and a const module generic keeps its type, as `const N: usize`.
+/// [`RewriteInTypeDefs`] rewrites the module types and `Self` in its body. A type without
+/// parameters keeps its name and takes the same body rewrite. Either one loses `#[bounds]`, which
+/// belongs to the associated type.
 ///
 /// Precondition: `names` holds `item`, as `ModuleTypeNames::new` over the module's types gives it.
 /// Postcondition: the result's body names no module type with parameters bare.
@@ -55,16 +56,16 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
     Some(item)
 }
 
-/// The alias a capturing module type gets, with its own name and visibility, the module's lifetimes
-/// and its own, a `Context` parameter, and every type and const module generic after it:
-/// `Tag<'a, Context, T, const N: usize>`, whose body is the hidden
-/// item, or the alias's own body, over the context's projections, as
-/// `__Tag<<Context as HasCurrencyType>::Currency, T, U>`, with `Self` as `Context`. The module
-/// generics keep their `#[generics]` defaults when the type has no type or const parameters of its
-/// own, which Rust would otherwise reject after a defaulted one. A type without parameters gets no
-/// alias. An alias that leaves `Context` or a module generic unused fails with `E0091`, and a
-/// hidden item that leaves a module generic unused with `E0392`; the user fixes either with a
-/// `PhantomData` field, as the module-generics design leaves to the user.
+/// The alias a capturing module type gets, with its own name and visibility. The alias declares
+/// the module's lifetimes, its own lifetimes, `Context`, every type and const module generic, then
+/// its own type and const parameters, as `Tag<'a, Context, T, const N: usize>`. Its body is the
+/// hidden item, or the alias's own body, over the context's projections, with `Self` as `Context`,
+/// as `__Tag<'a, <Context as HasCurrencyType>::Currency, T, N>`. The module generics keep their
+/// `#[generics]` defaults when the type has no type or const parameters of its own, after which
+/// Rust would reject a defaulted one. A type without parameters gets no alias. An alias that leaves
+/// `Context` or a module generic unused fails with `E0091`, and a hidden item that leaves a module
+/// generic or lifetime unused fails with `E0392`; the user fixes either with a `PhantomData` field,
+/// as the module-generics design leaves to the user.
 ///
 /// `context_specs` are the module's `#[use_type]` imports grounded on `Context`, as
 /// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and
@@ -180,10 +181,10 @@ fn hidden_args(own_generics: &Generics, name: &ModuleTypeName) -> Vec<GenericArg
     lifetimes.chain(inferred).chain(own).collect()
 }
 
-/// Inserts the module's lifetimes before the type's own, and `name`'s parameters before the first
-/// type or const parameter, after the lifetimes, with `Self` as `__Context__` under `span`, the
-/// type's own, so rustc's errors on it name the user's type, and a const module generic declared
-/// with its type.
+/// Inserts the module's lifetimes before the type's own, and `name`'s parameters after every
+/// lifetime, before the first type or const parameter. `Self` becomes `__Context__` under `span`,
+/// the type's own, so rustc's errors on it name the user's type, and a const module generic keeps
+/// its type.
 fn insert_params(
     generics: &mut Generics,
     name: &ModuleTypeName,

@@ -96,9 +96,9 @@ impl UseTypeAttribute {
     }
 
     /// The path of the module's alias that an `open` import pins its type to: the trait's path with
-    /// its last segment replaced by the type's own name, and for arguments the trait path's
+    /// its last segment replaced by the type's own name. Its arguments are the trait path's
     /// lifetimes, then the spec's context, then the trait path's type and const arguments, then the
-    /// open name's own arguments, so `ledger::Transfers.{open Amount as Money}` gives
+    /// open name's own arguments. So `ledger::Transfers.{open Amount as Money}` gives
     /// `ledger::Amount<Self>`, `Tags<u8>.{open Tagged<V>}` gives `Tagged<Self, u8, V>`, and
     /// `Tags<'a, u8, 3>.{open Tag}` gives `Tag<'a, Self, u8, 3>`.
     ///

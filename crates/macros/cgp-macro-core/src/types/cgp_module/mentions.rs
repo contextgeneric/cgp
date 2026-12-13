@@ -20,9 +20,10 @@ use crate::visitors::bare_alias_ident;
 /// Postcondition: the result's `params` hold exactly the members of `params` that the item names as
 /// bare paths, and its `module_types` exactly the members of `module_types` it names as
 /// single-segment paths, in any type position of the item. A const module generic named in an
-/// expression, as the `N` of `[u8; N]`, is not a type position, so it counts only where a type
-/// path names it; `capture_module_generics` gives every type of a generic module every module
-/// generic all the same, and the module's lifetimes reach every type through `ModuleTypeNames`.
+/// expression, as the `N` of `[u8; N]`, sits outside a type position, so it counts only where a
+/// type path names it. The result still loses nothing: `capture_module_generics` gives every type
+/// of a generic module every module generic, and `ModuleTypeNames` gives every type the module's
+/// lifetimes.
 pub fn collect_type_mentions(
     item: &Item,
     params: &BTreeSet<Ident>,

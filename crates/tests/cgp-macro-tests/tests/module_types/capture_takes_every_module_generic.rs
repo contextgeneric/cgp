@@ -16,7 +16,7 @@ use super::ident;
 //   nothing, only `Self`, only some module generics, and all of them. The expected lists come from
 //   this property, computed by a filter written here, not by the function. The domain holds no
 //   lifetime: the capture takes only the type and const generics, which it treats alike by name,
-//   so `T` and `U` stand for either kind, while the module's lifetimes reach every type through
+//   so `T` and `U` stand for either kind. The module's lifetimes reach every type through
 //   `ModuleTypeNames::new`, which `lifetime_and_const_generics.rs` checks.
 #[test]
 fn capture_appends_every_module_generic() {
