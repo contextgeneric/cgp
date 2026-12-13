@@ -1,0 +1,147 @@
+//! A module's functions call themselves and each other recursively: a public function that
+//! recurses directly, a public and a private function that recurse through each other across the
+//! two traits, a generic module's function over its `#[generics]` parameter, and `async fn`s under
+//! `#[async_trait]`, which recurse through `Box::pin`.
+//!
+//! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
+
+use cgp::prelude::*;
+
+#[cgp_module]
+pub mod counts {
+    /// The product of the numbers from 1 to `n`, by direct recursion.
+    pub fn factorial(&self, n: u64) -> u64 {
+        if n == 0 { 1 } else { n * self.factorial(n - 1) }
+    }
+
+    /// Whether `n` is even, through the private `is_odd`.
+    pub fn is_even(&self, n: u32) -> bool {
+        if n == 0 { true } else { self.is_odd(n - 1) }
+    }
+
+    fn is_odd(&self, n: u32) -> bool {
+        if n == 0 { false } else { self.is_even(n - 1) }
+    }
+}
+
+#[cgp_module]
+#[generics(T: Clone)]
+pub mod repeats {
+    /// `n` copies of `value`, by direct recursion over the module's parameter.
+    pub fn repeat(&self, value: T, n: usize) -> Vec<T> {
+        if n == 0 {
+            Vec::new()
+        } else {
+            let mut rest = self.repeat(value.clone(), n - 1);
+            rest.push(value);
+            rest
+        }
+    }
+}
+
+#[cgp_module]
+#[async_trait]
+pub mod sums {
+    use cgp::prelude::async_trait;
+
+    /// The sum of the numbers from 1 to `n`, by direct recursion through `Box::pin`.
+    pub async fn sum_to(&self, n: u64) -> u64 {
+        if n == 0 {
+            0
+        } else {
+            n + Box::pin(self.sum_to(n - 1)).await
+        }
+    }
+
+    /// Whether `n` is even, through the private `odd_async`.
+    pub async fn even_async(&self, n: u32) -> bool {
+        if n == 0 {
+            true
+        } else {
+            Box::pin(self.odd_async(n - 1)).await
+        }
+    }
+
+    async fn odd_async(&self, n: u32) -> bool {
+        if n == 0 {
+            false
+        } else {
+            Box::pin(self.even_async(n - 1)).await
+        }
+    }
+}
+
+/// A context without fields, which every module applies to.
+pub struct App;
+
+// Property: for all n <= 20, `factorial(n)` is the product of 1..=n, the reference model below.
+// Relies on: the blanket impl of the module trait, whose method calls itself through `self`.
+// Reaches: `n = 0` returns from the base case alone, and every larger `n` recurses `n` times.
+#[test]
+fn factorial_recurses_directly() {
+    for n in 0..=20u64 {
+        assert_eq!(App.factorial(n), (1..=n).product::<u64>(), "factorial({n})");
+    }
+}
+
+// Property: for all n < 32, `is_even(n) == (n % 2 == 0)`.
+// Relies on: the private trait's supertrait `Counts` and the shared `where` clause, so the private
+//   `is_odd` calls the public `is_even` and back.
+// Reaches: every `n >= 1` alternates between the two traits' methods `n` times before a base case,
+//   and an odd `n` ends in `is_odd`'s base case, an even one in `is_even`'s.
+#[test]
+fn even_and_odd_recurse_across_the_private_trait() {
+    for n in 0..32u32 {
+        assert_eq!(App.is_even(n), n % 2 == 0, "is_even({n})");
+    }
+}
+
+// Property: for all n <= 4 and values of two types, `repeat(v, n)` holds `n` copies of `v`, as
+//   `vec![v; n]` does.
+// Relies on: `#[generics]` on both traits and both impls, so the recursive call names the same
+//   `Repeats<T>` instance.
+// Reaches: `T = u8` and `T = String` take two instances of the module trait, each recursing `n`
+//   times.
+#[test]
+fn repeat_recurses_in_a_generic_module() {
+    for n in 0..=4usize {
+        assert_eq!(App.repeat(7u8, n), vec![7u8; n], "repeat(7, {n})");
+        assert_eq!(
+            App.repeat("a".to_owned(), n),
+            vec!["a".to_owned(); n],
+            "repeat(\"a\", {n})"
+        );
+    }
+}
+
+// Concern: an `async fn` that awaits its own future directly would hold that future in its own
+//   state, an infinitely sized type, which rustc rejects with `E0733` ("recursion in an async fn
+//   requires boxing"), as probe p54 found for a module function under `#[async_trait]`.
+// Handled: each recursive call is boxed with `Box::pin`, so the future holds a pointer to the next.
+// Property: for all n <= 50, `sum_to(n) == n * (n + 1) / 2`.
+// Reaches: every `n >= 1` awaits `n` nested boxed futures before the base case.
+#[test]
+fn async_sum_recurses_through_box_pin() {
+    for n in 0..=50u64 {
+        assert_eq!(
+            futures::executor::block_on(App.sum_to(n)),
+            n * (n + 1) / 2,
+            "sum_to({n})"
+        );
+    }
+}
+
+// Property: for all n < 32, `even_async(n) == (n % 2 == 0)`.
+// Relies on: `#[async_trait]` on both traits and both impls, and the private trait's supertrait.
+// Reaches: every `n >= 1` alternates between the public and the private `async fn`, each call
+//   boxed, before a base case.
+#[test]
+fn async_even_and_odd_recurse_across_the_private_trait() {
+    for n in 0..32u32 {
+        assert_eq!(
+            futures::executor::block_on(App.even_async(n)),
+            n % 2 == 0,
+            "even_async({n})"
+        );
+    }
+}
