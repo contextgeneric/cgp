@@ -60,8 +60,8 @@ pub fn forbid_duplicate_aliases(specs: &[UseTypeAttribute]) -> syn::Result<()> {
     Ok(())
 }
 
-/// Each pinned type of `current_spec`, as the associated type the binding names, with an open
-/// import's own arguments, beside the type it equals.
+/// The bindings of `current_spec`'s pinned types: the associated type each one names, with an open
+/// import's own arguments, and the type it equals.
 fn find_type_equalities(
     current_spec: &UseTypeAttribute,
     specs: &[UseTypeAttribute],

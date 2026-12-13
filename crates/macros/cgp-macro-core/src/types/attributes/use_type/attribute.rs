@@ -23,16 +23,15 @@ pub struct UseTypeAttribute {
 }
 
 impl UseTypeAttribute {
-    /// The type positions in this spec that *grounding* resolves: the context the
-    /// imported types are projected against, the generic arguments of the
-    /// owning trait path, and an open import's own arguments.
+    /// The type positions in this spec that *grounding* resolves: the context the imported types
+    /// are projected against, the generic arguments of the owning trait path, and an open import's
+    /// own type arguments.
     ///
-    /// Each position ends up inside an emitted path, `<Context as Trait<Args…>>::Assoc<Own…>`
-    /// or the open import's alias, so an alias left bare in one is an identifier that resolves
-    /// to nothing. Naming the set once — rather than at each of the three places that
-    /// walk it — is what keeps the grounding pass, the emitted bounds, and the
-    /// cycle check in agreement about what grounding reaches.
-    /// The type positions grounding resolves.
+    /// Each position ends up inside an emitted path, `<Context as Trait<Args…>>::Assoc<Own…>` or
+    /// the open import's alias, so an alias left bare in one is an identifier that resolves to
+    /// nothing. Naming the set once — rather than at each of the three places that walk it — is
+    /// what keeps the grounding pass, the emitted bounds, and the cycle check in agreement about
+    /// what grounding reaches.
     pub fn groundable_types(&self) -> impl Iterator<Item = &Type> {
         core::iter::once(&self.context_type)
             .chain(

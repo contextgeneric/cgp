@@ -38,8 +38,8 @@ fn open_import_pins_the_type_to_the_alias() {
             ],
         ),
         (
-            // The trait's argument follows the context in the alias too, by the author's decision
-            // *Open imports*; the first version gave the alias the context alone.
+            // The trait's argument also follows the context in the alias, as the author's decision
+            // *Open imports* gives.
             quote!(Transfers<u8>.{open Amount}),
             vec![quote!(Self: Transfers<u8, Amount = Amount<Self, u8>>)],
         ),

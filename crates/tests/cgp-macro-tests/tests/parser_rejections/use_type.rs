@@ -214,7 +214,8 @@ fn rejects_plain_import_of_generic_associated_type() {
 }
 
 // Concern: an open import's own arguments reach the module's alias, which takes no lifetime, since
-//   the module rejects a public type with a lifetime parameter, and binds no associated item.
+//   the module rejects a public type with a lifetime parameter, and no binding, since an alias has
+//   no associated items.
 // Handled: the parser accepts type and const arguments after an open name, and rejects a lifetime
 //   or a binding on the argument itself.
 // Inputs: a lifetime argument and an associated-type binding; `open_parse.rs` holds the accepted

@@ -106,7 +106,8 @@ delegate_components! {
 // Relies on: `open_alias_path`'s arguments, which `use_type_desugar`'s `open_bound` and
 //   `open_rewrite` check, and the capture rule, which gives every type of the module `T`.
 // Reaches: each consumer's struct expression or pattern names a type of a module with
-//   `#[generics]`, whose alias the first version's pin named with too few arguments (`E0107`);
+//   `#[generics]`, whose alias takes the trait's arguments after the context, which a pin over the
+//   context alone would miss (`E0107`);
 //   `default_tag` omits the trait's argument, so its pin reaches the alias's `#[generics]` default.
 #[test]
 fn open_imports_reach_a_generic_modules_types() {
