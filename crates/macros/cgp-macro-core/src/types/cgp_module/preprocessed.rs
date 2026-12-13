@@ -26,8 +26,11 @@ pub struct PreprocessedItemCgpModule {
     pub trait_attributes: FunctionAttributes,
     /// The companion attributes for the impls, with module types as their aliases over `Self`.
     pub impl_attributes: FunctionAttributes,
-    /// The `#[generics]` parameters, which both traits and both impls take.
+    /// The `#[generics]` parameters, which both traits take.
     pub generics: Generics,
+    /// The `#[generics]` parameters without their defaults, which both impls take, since an impl
+    /// rejects a default.
+    pub impl_generics: Generics,
     /// The `use` declarations, kept as written.
     pub uses: Vec<ItemUse>,
     /// Each module type's hidden item or own item, and its alias, in the module's order.
@@ -68,6 +71,7 @@ impl PreprocessedItemCgpModule {
             .builder(
                 public_ident,
                 &public_vis,
+                &self.generics,
                 &self.trait_attributes,
                 &public_doc,
                 Vec::new(),
@@ -79,6 +83,7 @@ impl PreprocessedItemCgpModule {
             self.builder(
                 public_ident,
                 &public_vis,
+                &self.impl_generics,
                 &self.impl_attributes,
                 &public_doc,
                 Vec::new(),
@@ -97,6 +102,7 @@ impl PreprocessedItemCgpModule {
                 .builder(
                     &private_ident,
                     &private_vis,
+                    &self.generics,
                     &self.trait_attributes,
                     &private_doc,
                     vec![supertrait],
@@ -108,6 +114,7 @@ impl PreprocessedItemCgpModule {
                 self.builder(
                     &private_ident,
                     &private_vis,
+                    &self.impl_generics,
                     &self.impl_attributes,
                     &private_doc,
                     Vec::new(),
@@ -157,6 +164,7 @@ impl PreprocessedItemCgpModule {
         &'a self,
         ident: &'a Ident,
         vis: &'a Visibility,
+        generics: &'a Generics,
         attributes: &'a FunctionAttributes,
         doc: &str,
         supertraits: Vec<TypeParamBound>,
@@ -169,7 +177,7 @@ impl PreprocessedItemCgpModule {
         BlanketTraitBuilder {
             ident,
             vis,
-            generics: &self.generics,
+            generics,
             attributes,
             trait_attrs,
             impl_attrs: self.shared_attrs.clone(),

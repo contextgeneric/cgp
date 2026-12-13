@@ -1,8 +1,8 @@
 //! `#[cgp_module]` rejects the input its design excludes, each with a spanned message: a module
 //! without an inline body; an item other than a struct, an enum, a type alias, a function, or a
 //! `use` declaration; a restricted visibility; a companion attribute on an item; `#[bounds]` on a
-//! function or a private type; a `pub` module type with a lifetime parameter; a lifetime in
-//! `#[generics]`; two functions that
+//! function or a private type; a `pub` module type with a lifetime parameter; a lifetime or
+//! const parameter in `#[generics]`; two functions that
 //! read one field as different types; an implicit argument that names its function's generic
 //! parameter; and each name that would mean two things in the expansion. Every case pins its
 //! message, so an input that starts failing for another reason fails the test. The last test
@@ -263,28 +263,43 @@ fn rejects_a_public_type_with_a_lifetime() {
 }
 
 #[test]
-fn rejects_a_lifetime_in_generics() {
-    // Concern: a module type that borrows through `#[generics('a)]` needs `'a` as a parameter of
-    // its own hidden item, which the inference of module-type parameters does not give it
-    // (`E0261`).
-    // Handled: the macro rejects a lifetime among the `#[generics]` parameters.
-    assert_macro_rejects_with(
-        "`#[generics('a)]`",
-        "`#[generics]` takes type and const parameters; a lifetime parameter is not supported yet",
-        || {
-            cgp_module(
-                quote!(),
-                quote! {
-                    #[generics('a)]
-                    pub mod views {
-                        pub struct View {
-                            pub name: &'a str,
+fn rejects_lifetime_and_const_generics() {
+    // Concern: a module type that uses a `#[generics]` lifetime or const parameter needs it as a
+    // parameter of its own hidden item, which the inference of module-type parameters, reading only
+    // type paths, does not give it (`E0261` for `&'a str`, `E0425` for `[u8; N]`).
+    // Handled: the macro accepts only type parameters in `#[generics]`.
+    let cases = [
+        (
+            "`#[generics('a)]`",
+            quote!(#[generics('a)]),
+            quote!(pub name: &'a str,),
+        ),
+        (
+            "`#[generics(const N: usize)]`",
+            quote!(#[generics(const N: usize)]),
+            quote!(pub bytes: [u8; N],),
+        ),
+    ];
+
+    for (label, attribute, field) in cases {
+        assert_macro_rejects_with(
+            label,
+            "`#[generics]` takes type parameters; a lifetime or const parameter is not supported yet",
+            || {
+                cgp_module(
+                    quote!(),
+                    quote! {
+                        #attribute
+                        pub mod views {
+                            pub struct View {
+                                #field
+                            }
                         }
-                    }
-                },
-            )
-        },
-    );
+                    },
+                )
+            },
+        );
+    }
 }
 
 #[test]

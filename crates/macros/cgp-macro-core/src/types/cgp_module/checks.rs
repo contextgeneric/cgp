@@ -96,15 +96,17 @@ fn find_attribute<'a>(attrs: &'a [Attribute], name: &str) -> Option<&'a Attribut
         .find(|attribute| attribute.path().is_ident(name))
 }
 
-/// Rejects a lifetime among the `#[generics]` parameters, which a module type that borrows through
-/// it would need as a parameter of its own, and which the inference of its parameters does not
-/// give it.
-pub fn reject_generic_lifetimes(attributes: &ModuleAttributes) -> syn::Result<()> {
+/// Rejects a lifetime or a const parameter among the `#[generics]` parameters: a module type that
+/// uses one would need it as a parameter of its own, which the inference of module-type
+/// parameters, reading only type paths, does not give it (`E0261`, `E0425`).
+///
+/// Postcondition: `Ok` exactly when every `#[generics]` parameter is a type parameter.
+pub fn reject_non_type_generics(attributes: &ModuleAttributes) -> syn::Result<()> {
     for param in &attributes.generics {
-        if let GenericParam::Lifetime(param) = param {
+        if !matches!(param, GenericParam::Type(_)) {
             return Err(syn::Error::new_spanned(
                 param,
-                "`#[generics]` takes type and const parameters; a lifetime parameter is not \
+                "`#[generics]` takes type parameters; a lifetime or const parameter is not \
                  supported yet",
             ));
         }

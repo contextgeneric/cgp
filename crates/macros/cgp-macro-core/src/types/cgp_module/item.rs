@@ -14,8 +14,8 @@ use crate::types::cgp_module::{
     ModuleAttributes, ModuleItems, ModuleTypeItem, ModuleTypeNames, PreprocessedItemCgpModule,
     ReservedNames, RewriteInFunctions, RewriteInImplPredicates, collect_type_mentions,
     context_alias, hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
-    reject_conflicting_implicit_fields, reject_generic_lifetimes, reject_implicit_method_generics,
-    reject_item_attributes, reject_name_collisions, reject_public_lifetimes,
+    reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
+    reject_name_collisions, reject_non_type_generics, reject_public_lifetimes,
     reject_restricted_visibility,
 };
 use crate::types::implicits::ImplicitArgFields;
@@ -41,7 +41,7 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
-        reject_generic_lifetimes(&attributes)?;
+        reject_non_type_generics(&attributes)?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }
@@ -111,6 +111,11 @@ impl ItemCgpModule {
         } else {
             parse_quote!(<#(#generic_params),*>)
         };
+        let mut impl_generics = generics.clone();
+        for param in impl_generics.type_params_mut() {
+            param.eq_token = None;
+            param.default = None;
+        }
 
         Ok(PreprocessedItemCgpModule {
             ident,
@@ -121,6 +126,7 @@ impl ItemCgpModule {
             trait_attributes,
             impl_attributes,
             generics,
+            impl_generics,
             uses: items.uses,
             type_items,
             assoc_types,

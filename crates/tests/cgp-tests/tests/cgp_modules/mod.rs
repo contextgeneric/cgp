@@ -36,6 +36,9 @@ pub mod imports;
 // `#[generics]` on a module and the module types that mention its parameters.
 pub mod module_generics;
 
+// A `#[generics]` parameter with a default.
+pub mod generic_defaults;
+
 // `#[handle_log]` on a module.
 pub mod logging;
 
