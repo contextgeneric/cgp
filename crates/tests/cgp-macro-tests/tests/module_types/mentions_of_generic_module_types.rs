@@ -12,6 +12,8 @@ use super::{idents, mentions};
 //   arguments, and still reads the arguments for more mentions.
 // Property: for all generic module types `T`, a field `T<args>` mentions `T` and whatever `args`
 //   mention.
+// Inputs: a generic module type with a non-module argument, with another module type as its
+//   argument, and with an abstract-type alias as its argument, so each kind of argument is read.
 #[test]
 fn generic_module_type_is_mentioned_with_its_arguments() {
     let params = idents(&["Currency", "Quantity"]);

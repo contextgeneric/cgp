@@ -16,6 +16,10 @@ use super::{module_names, text};
 // Property: for all `pub` module types `T`, `rewrite_self_projections` turns `Self::T<args>` into
 //   `T<Self, args>` when `T` has parameters and `T<args>` when it has none, and leaves every other
 //   type as written.
+// Inputs: the bound forms the function rewrite leaves in an implicit argument's type: a `pub` type
+//   with parameters, a generic one nested in another, a private type's alias over `Self`, a `pub`
+//   type without parameters, and a projection that names no module type; the expected bound comes
+//   from the design report's rule that the impls' predicates name the alias over `Self`.
 #[test]
 fn self_projections_become_aliases_over_self() {
     let items: Vec<Item> = vec![

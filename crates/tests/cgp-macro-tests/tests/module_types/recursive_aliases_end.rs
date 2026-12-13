@@ -12,6 +12,9 @@ use super::{module_names, text};
 //   one of them as written.
 // Property: for all aliases `A` that name themselves, a hidden item that names `A` gets `A`'s body
 //   once, with the inner `A` as written.
+// Inputs: an alias whose body names it, inside a struct's field, the smallest module that would
+//   recurse without the guard; Rust rejects the alias itself, so the expected body keeps the inner
+//   reference for rustc to report.
 #[test]
 fn recursive_alias_is_inlined_once() {
     let items: Vec<Item> = vec![

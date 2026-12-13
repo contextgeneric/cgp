@@ -1,5 +1,6 @@
 pub mod context_aliases;
 pub mod function_rewrite_by_position;
+pub mod generic_aliases_take_their_arguments;
 pub mod hidden_items;
 pub mod impl_predicates_name_aliases;
 pub mod inference_matches_reachability;

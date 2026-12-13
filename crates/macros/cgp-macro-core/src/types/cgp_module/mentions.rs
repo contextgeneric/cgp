@@ -15,6 +15,10 @@ use crate::visitors::bare_alias_ident;
 /// `Tagged`. A path of two or more segments, such as `self::Amount`, names neither.
 ///
 /// Returns `None` when `item` is not a struct, an enum, or a type alias.
+///
+/// Postcondition: the result's `params` hold exactly the members of `params` that the item names as
+/// bare paths, and its `module_types` exactly the members of `module_types` it names as
+/// single-segment paths, in any type position of the item.
 pub fn collect_type_mentions(
     item: &Item,
     params: &BTreeSet<Ident>,

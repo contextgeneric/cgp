@@ -148,6 +148,9 @@ impl VisitMut for RewriteInFunctions<'_> {
 /// `Self`, as `Amount<Self>` or, with a module generic, `Amount<Self, T>`, never `Self::Amount`,
 /// which makes the impl depend on itself and overflows (`E0275`). A type without parameters stays
 /// as written.
+///
+/// Postcondition: no bare module type with parameters remains in `predicate`, and every other type
+/// is as written.
 pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
     struct ToAlias<'a>(&'a ModuleTypeNames);
 
@@ -180,6 +183,9 @@ pub fn rewrite_impl_predicate(predicate: &mut WherePredicate, names: &ModuleType
 /// An implicit argument's `HasField` bound comes from the argument's type after the function
 /// rewrite, so it names `Self::Amount`, which overflows (`E0275`) in the impl's predicates. Its
 /// private types already read `Mismatch<Self>`, which this rewrite leaves as written.
+///
+/// Postcondition: no projection `Self::T` of a `pub` module type remains in `predicate`, and every
+/// other type, bare module types included, is as written.
 pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTypeNames) {
     struct ToAlias<'a>(&'a ModuleTypeNames);
 

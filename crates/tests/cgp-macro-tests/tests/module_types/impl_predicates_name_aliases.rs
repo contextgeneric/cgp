@@ -12,6 +12,10 @@ use super::{module_names, text};
 // Property: for all module types `T`, `rewrite_impl_predicate` turns a bare `T<args>` with
 //   parameters into `T<Self, args>`, after any lifetimes, and leaves a type without parameters and
 //   any other type as written.
+// Inputs: a bare type, a generic module type nested in a standard type with a type without
+//   parameters in its bound, a lifetime that the inserted `Self` must follow, and a predicate that
+//   names no module type; the expected predicates come from the design report's "Rewriting module
+//   types", which gives the impls' predicates the alias over `Self`.
 #[test]
 fn user_predicates_name_the_alias_over_self() {
     let items: Vec<Item> = vec![

@@ -13,6 +13,9 @@ use crate::visitors::SubstituteAbstractTypes;
 /// parameters, and its body's module types rewritten by [`RewriteInTypeDefs`]. A type without
 /// parameters keeps its name and takes the same body rewrite. Both lose `#[bounds]`, which belongs
 /// to the associated type.
+///
+/// Precondition: `names` holds `item`, as `ModuleTypeNames::new` over the module's types gives it.
+/// Postcondition: the result's body names no module type with parameters bare.
 pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Item> {
     let name = &names.types[item.ident()];
     if !name.has_hidden_item() && name.has_params() {
@@ -60,6 +63,11 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
 /// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and
 /// `#[cfg]`, never its derives, and a private alias carries `#[allow(dead_code)]`, since a private
 /// type that only a hidden item names leaves its alias unused.
+///
+/// Precondition: `names` holds `item`, and `context_specs` import every abstract type its
+/// parameters name.
+/// Postcondition: for a struct or an enum, every parameter the alias declares appears in its body;
+/// an alias's own parameters appear as its own body uses them.
 pub fn context_alias(
     item: &ModuleTypeItem,
     context_specs: &[UseTypeAttribute],

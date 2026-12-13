@@ -23,6 +23,12 @@ use super::{module_names_with_generics, text};
 //   is `X<Context, G, own>`, and each form over `Self` is `X<Self, G, args>`, except that a type
 //   whose parameters are all module generics takes neither `Context` nor `Self`; a type that
 //   mentions no module generic keeps `X<Context>` and `X<Self>`.
+// Inputs: a type that mentions an abstract type and a module generic, a private type that mentions
+//   only a module generic and has its own parameter, a private type that mentions only an abstract
+//   type, and a `pub` type that mentions only a module generic, in an alias, a function, and both
+//   predicate rewrites. The expected forms come from the design report's corner case
+//   `Amount<Context, T>` and from probe p42, where rustc rejects an alias that ignores `Context`
+//   (`E0091`) and accepts `Wrapper<T>`, not from a run of the code.
 #[test]
 fn module_generics_follow_context_and_self() {
     let items: Vec<Item> = vec![

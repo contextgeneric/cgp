@@ -12,6 +12,8 @@ use super::{module_names, text};
 // Handled: `RewriteInFunctions` does not descend into nested items.
 // Property: for all functions, `RewriteInFunctions` leaves every item nested in the body as
 //   written, while it still rewrites the body around it.
+// Inputs: one nested `fn` and one nested `struct` that each name `Amount` beside a signature that
+//   names it, so the expected function shows the outer rewrite next to the unchanged nested items.
 #[test]
 fn nested_items_keep_their_module_types() {
     let items: Vec<Item> = vec![parse_quote!(
