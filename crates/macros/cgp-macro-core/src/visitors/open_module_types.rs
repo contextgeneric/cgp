@@ -109,7 +109,7 @@ impl VisitMut for OpenModuleTypes {
     }
 
     // `Outcome::Empty` and the callee of `Outcome::Done(x)` -> `Outcome::<Self>::…`. A single
-    // segment is a value, never a module type, so it stays.
+    // segment names a value, such as a unit struct, which has no alias, so it stays.
     fn visit_expr_path_mut(&mut self, expr: &mut ExprPath) {
         if expr.qself.is_none() && expr.path.segments.len() > 1 {
             self.replace_head(&mut expr.path);

@@ -92,7 +92,8 @@ delegate_components! {
 // Relies on: the open import's alias path, which `cgp-macro-tests`' `use_type_desugar` target
 //   checks.
 // Reaches: the crate root declares its own `Amount`, so only the alias at `bank::` builds the
-//   module's struct; `Bank`'s currency is `char`, so `bank_amount` compiles only over `Bank`.
+//   module's struct; `bank_amount` takes a `char`, which only `Bank`'s currency accepts, so its
+//   struct is built over `Bank`.
 #[test]
 fn open_imports_follow_the_trait_path_and_context() {
     let app = App;

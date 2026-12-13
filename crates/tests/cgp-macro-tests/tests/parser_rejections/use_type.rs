@@ -210,8 +210,8 @@ fn rejects_open_import_of_generic_associated_type() {
     );
 }
 
-// Concern: a trait is the one host whose items can hold a body, a default method, that names an
-//   opened struct, and `#[use_type]` runs no open rewrite on traits.
+// Concern: a component's trait can hold a default method whose body names an opened struct, and
+//   `#[use_type]` runs no open rewrite on traits.
 // Handled: every trait host parses its attributes through `CgpComponentAttributes`, which rejects
 //   an open import, as it rejects the equality form, since the trait has no impl to carry the pin.
 #[test]
