@@ -52,8 +52,9 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
 /// `Context` parameter: `Amount<Context>`, whose body is the hidden item, or the alias's own body,
 /// over the context's projections, as `__Amount<<Context as HasCurrencyType>::Currency, …>`. The
 /// module generics the type mentions follow `Context`, as `Amount<Context, T>`, and stay as
-/// themselves in the body. `None` for a type without parameters, whose alias would ignore `Context`
-/// (`E0091`).
+/// themselves in the body. A type that mentions only module generics gets no `Context`, as
+/// `Wrapper<T>`, and a type without parameters gets no alias, since an alias that ignores one of
+/// its parameters fails with `E0091`.
 ///
 /// `context_specs` are the module's `#[use_type]` imports grounded on `Context`, as
 /// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and
@@ -96,7 +97,9 @@ pub fn context_alias(
         .map(|param| -> GenericParam { parse_quote!(#param) });
     let mut alias_generics = Generics::default();
     alias_generics.params.extend(lifetimes);
-    alias_generics.params.push(parse_quote!(Context));
+    if names.uses_context(ident) {
+        alias_generics.params.push(parse_quote!(Context));
+    }
     alias_generics.params.extend(module_generics);
     alias_generics.params.extend(others);
 

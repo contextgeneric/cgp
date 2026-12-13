@@ -69,6 +69,16 @@ impl ModuleTypeNames {
         }
     }
 
+    /// Whether `ident`'s parameters include an abstract type, so its alias takes `Context` and its
+    /// references take `Self`. A type that mentions only module generics gets an alias without
+    /// `Context`, as `Wrapper<T>`, since an alias that ignores a parameter fails with `E0091`.
+    pub fn uses_context(&self, ident: &Ident) -> bool {
+        self.types[ident]
+            .params
+            .iter()
+            .any(|param| !self.module_generics.contains(param))
+    }
+
     /// The module generics among `ident`'s parameters, in order, which its alias takes after
     /// `Context`, so a reference over `Self` names them after `Self`, as `Amount<Self, T>`.
     pub fn module_generics_of(&self, ident: &Ident) -> Vec<Ident> {
