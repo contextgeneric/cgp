@@ -80,7 +80,8 @@ impl VisitMut for RewriteInTypeDefs<'_> {
                 .iter()
                 .map(|param| self.param_arg(param))
                 .collect();
-            *ty = type_with_args(&hidden, insert_after_lifetimes(args, params));
+            let lifetimes: Vec<GenericArgument> = name.lifetime_args().collect();
+            *ty = type_with_args(&hidden, insert_module_args(lifetimes, args, params));
             return;
         }
 
@@ -307,9 +308,9 @@ fn path_args(arguments: &PathArguments) -> Option<Vec<GenericArgument>> {
     }
 }
 
-/// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with every module generic
-/// after `Self`, as `Amount<Self, T, U>`, and then the reference's own arguments, as its alias
-/// declares them.
+/// The alias of the module type `ident` over `Self`, as `Amount<Self>`, with the module's lifetimes
+/// before the reference's own, every type and const module generic after `Self`, as
+/// `Amount<'a, Self, T, N>`, and then the reference's own arguments, as its alias declares them.
 ///
 /// Precondition: `ident` has parameters, so it captures and its alias takes `Context`.
 fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgument>) -> Type {
@@ -320,19 +321,30 @@ fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgu
             .into_iter()
             .map(|param| parse_quote!(#param)),
     );
-    type_with_args(ident, insert_after_lifetimes(args, inserted))
+    let lifetimes: Vec<GenericArgument> = names.types[ident].lifetime_args().collect();
+    type_with_args(ident, insert_module_args(lifetimes, args, inserted))
 }
 
-/// `args` with `inserted` placed after its lifetimes, which Rust requires first.
-fn insert_after_lifetimes(
+/// A reference's arguments `args` with the module's `lifetimes` before its own lifetimes and
+/// `inserted` after them, in the order a hidden item and an alias declare their parameters.
+///
+/// Postcondition: the result is `lifetimes`, then the lifetimes of `args`, then `inserted`, then
+/// the other members of `args`, each in its order.
+fn insert_module_args(
+    lifetimes: Vec<GenericArgument>,
     args: Vec<GenericArgument>,
     inserted: impl IntoIterator<Item = GenericArgument>,
 ) -> Vec<GenericArgument> {
-    let (lifetimes, rest): (Vec<_>, Vec<_>) = args
+    let (own_lifetimes, rest): (Vec<_>, Vec<_>) = args
         .into_iter()
         .partition(|arg| matches!(arg, GenericArgument::Lifetime(_)));
 
-    lifetimes.into_iter().chain(inserted).chain(rest).collect()
+    lifetimes
+        .into_iter()
+        .chain(own_lifetimes)
+        .chain(inserted)
+        .chain(rest)
+        .collect()
 }
 
 /// `<args>`, or nothing when `args` is empty.

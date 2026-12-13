@@ -42,6 +42,9 @@ pub mod module_generics;
 // A `#[generics]` parameter with a default.
 pub mod generic_defaults;
 
+// A `#[generics]` lifetime and a `#[generics]` const, each reaching the type that uses it.
+pub mod lifetime_and_const_generics;
+
 // `Self` in a module type names the context, directly, through another type, and in a marker.
 pub mod self_context;
 

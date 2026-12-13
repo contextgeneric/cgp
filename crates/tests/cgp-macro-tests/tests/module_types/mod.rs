@@ -6,6 +6,7 @@ pub mod hidden_items;
 pub mod impl_predicates_name_aliases;
 pub mod inference_matches_reachability;
 pub mod inference_orders_generics_after_aliases;
+pub mod lifetime_and_const_generics;
 pub mod mentions_by_position;
 pub mod mentions_of_generic_module_types;
 pub mod mentions_of_self;
@@ -20,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use cgp_macro_core::types::cgp_module::{ModuleTypeItem, ModuleTypeNames, TypeMentions};
 use proc_macro2::Span;
 use quote::ToTokens;
-use syn::{Ident, Item};
+use syn::{GenericParam, Ident, Item};
 
 /// An identifier with the given name.
 pub fn ident(name: &str) -> Ident {
@@ -50,7 +51,8 @@ pub fn module_names(
     module_names_with_generics(items, params, &[])
 }
 
-/// [`module_names`], for a module whose `#[generics]` parameters are `module_generics`.
+/// [`module_names`], for a module whose `#[generics]` parameters are `module_generics`, each
+/// written as `#[generics]` declares it, as `T = u8`, `'a`, or `const N: usize`.
 pub fn module_names_with_generics(
     items: &[Item],
     params: &[(&str, &[&str])],
@@ -69,7 +71,10 @@ pub fn module_names_with_generics(
             )
         })
         .collect();
-    let module_generics: Vec<Ident> = module_generics.iter().map(|name| ident(name)).collect();
+    let module_generics: Vec<GenericParam> = module_generics
+        .iter()
+        .map(|param| syn::parse_str(param).expect("a generic parameter"))
+        .collect();
     let names = ModuleTypeNames::new(&types, &params, &module_generics);
     (types, names)
 }

@@ -31,9 +31,8 @@ fn self_becomes_the_context_parameter() {
             ("Outer", &["Self", "T"]),
             ("Tagged", &["Self", "T"]),
         ],
-        &["T"],
+        &["T = u8"],
     );
-    let names = names.with_module_generic_defaults([(super::ident("T"), parse_quote!(u8))].into());
 
     let hidden: Vec<Item> = vec![
         parse_quote! {

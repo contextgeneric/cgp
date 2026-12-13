@@ -16,8 +16,7 @@ use crate::types::cgp_module::{
     capture_module_generics, collect_type_mentions, context_alias, hidden_item,
     infer_module_type_params, module_type_in_impls, parse_type_bounds,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
-    reject_name_collisions, reject_non_type_generics, reject_public_lifetimes,
-    reject_restricted_visibility,
+    reject_name_collisions, reject_public_lifetimes, reject_restricted_visibility,
 };
 use crate::types::implicits::ImplicitArgFields;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -47,7 +46,6 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
-        reject_non_type_generics(&attributes)?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }
@@ -75,7 +73,7 @@ impl ItemCgpModule {
         }
         reject_conflicting_implicit_fields(&implicit_fields)?;
 
-        let names = module_type_names(&items.types, &attributes, &module_generics);
+        let names = module_type_names(&items.types, &attributes);
         let context_specs = attributes
             .function
             .use_type
@@ -118,9 +116,18 @@ impl ItemCgpModule {
             parse_quote!(<#(#generic_params),*>)
         };
         let mut impl_generics = generics.clone();
-        for param in impl_generics.type_params_mut() {
-            param.eq_token = None;
-            param.default = None;
+        for param in impl_generics.params.iter_mut() {
+            match param {
+                GenericParam::Type(param) => {
+                    param.eq_token = None;
+                    param.default = None;
+                }
+                GenericParam::Const(param) => {
+                    param.eq_token = None;
+                    param.default = None;
+                }
+                GenericParam::Lifetime(_) => {}
+            }
         }
 
         Ok(PreprocessedItemCgpModule {
@@ -147,12 +154,10 @@ impl ItemCgpModule {
     }
 }
 
-/// The module types' names, with the parameters inferred from what each one mentions.
-fn module_type_names(
-    types: &[ModuleTypeItem],
-    attributes: &ModuleAttributes,
-    module_generics: &[Ident],
-) -> ModuleTypeNames {
+/// The module types' names, with the parameters inferred from what each one mentions: `Self`, the
+/// imported aliases, and the type and const `#[generics]` parameters, whose capture follows; the
+/// module's lifetimes reach every type through `ModuleTypeNames::new`.
+fn module_type_names(types: &[ModuleTypeItem], attributes: &ModuleAttributes) -> ModuleTypeNames {
     let aliases = attributes
         .function
         .use_type
@@ -186,19 +191,7 @@ fn module_type_names(
     let inferred =
         capture_module_generics(infer_module_type_params(&mentions, &order), &type_generics);
 
-    let defaults = attributes
-        .generics
-        .iter()
-        .filter_map(|param| match param {
-            GenericParam::Type(param) => param
-                .default
-                .clone()
-                .map(|default| (param.ident.clone(), default)),
-            _ => None,
-        })
-        .collect();
-
-    ModuleTypeNames::new(types, &inferred, module_generics).with_module_generic_defaults(defaults)
+    ModuleTypeNames::new(types, &inferred, &attributes.generics)
 }
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`

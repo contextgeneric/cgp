@@ -7,8 +7,7 @@ use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Type, TypePath, Visibil
 use crate::functions::is_implicit_attr;
 use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{
-    HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleAttributes, ModuleItems, ModuleTypeItem,
-    parse_type_bounds,
+    HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
 use crate::types::implicits::ImplicitArgField;
@@ -95,25 +94,6 @@ fn find_attribute<'a>(attrs: &'a [Attribute], name: &str) -> Option<&'a Attribut
     attrs
         .iter()
         .find(|attribute| attribute.path().is_ident(name))
-}
-
-/// Rejects a lifetime or a const parameter among the `#[generics]` parameters: a module type that
-/// uses one would need it as a parameter of its own, which the inference of module-type
-/// parameters, reading only type paths, does not give it (`E0261`, `E0425`).
-///
-/// Postcondition: `Ok` exactly when every `#[generics]` parameter is a type parameter.
-pub fn reject_non_type_generics(attributes: &ModuleAttributes) -> syn::Result<()> {
-    for param in &attributes.generics {
-        if !matches!(param, GenericParam::Type(_)) {
-            return Err(syn::Error::new_spanned(
-                param,
-                "`#[generics]` takes type parameters; a lifetime or const parameter is not \
-                 supported yet",
-            ));
-        }
-    }
-
-    Ok(())
 }
 
 /// Rejects a `pub` module type with a lifetime parameter, whose associated type would need

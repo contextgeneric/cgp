@@ -263,46 +263,6 @@ fn rejects_a_public_type_with_a_lifetime() {
 }
 
 #[test]
-fn rejects_lifetime_and_const_generics() {
-    // Concern: a module type that uses a `#[generics]` lifetime or const parameter needs it as a
-    // parameter of its own hidden item, which the inference of module-type parameters, reading only
-    // type paths, does not give it (`E0261` for `&'a str`, `E0425` for `[u8; N]`).
-    // Handled: the macro accepts only type parameters in `#[generics]`.
-    let cases = [
-        (
-            "`#[generics('a)]`",
-            quote!(#[generics('a)]),
-            quote!(pub name: &'a str,),
-        ),
-        (
-            "`#[generics(const N: usize)]`",
-            quote!(#[generics(const N: usize)]),
-            quote!(pub bytes: [u8; N],),
-        ),
-    ];
-
-    for (label, attribute, field) in cases {
-        assert_macro_rejects_with(
-            label,
-            "`#[generics]` takes type parameters; a lifetime or const parameter is not supported yet",
-            || {
-                cgp_module(
-                    quote!(),
-                    quote! {
-                        #attribute
-                        pub mod views {
-                            pub struct View {
-                                #field
-                            }
-                        }
-                    },
-                )
-            },
-        );
-    }
-}
-
-#[test]
 fn rejects_implicit_arguments_that_disagree_on_a_field_type() {
     // Concern: both functions' `HasField` bounds join one `where` clause, so `count: u32` and
     // `count: u64` would demand two values for one field (`E0284`).
