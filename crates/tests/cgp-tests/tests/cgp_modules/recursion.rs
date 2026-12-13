@@ -1,7 +1,7 @@
 //! A module's functions call themselves and each other recursively: a public function that
 //! recurses directly, a public and a private function that recurse through each other across the
-//! two traits, a generic module's function over its `#[generics]` parameter, and `async fn`s under
-//! `#[async_trait]`, which recurse through `Box::pin`.
+//! two traits, a generic module's function over its `#[generics]` parameter, a function over a
+//! recursive module type, and `async fn`s under `#[async_trait]`, which recurse through `Box::pin`.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
 
@@ -35,6 +35,41 @@ pub mod repeats {
             let mut rest = self.repeat(value.clone(), n - 1);
             rest.push(value);
             rest
+        }
+    }
+}
+
+#[cgp_type]
+pub trait HasItemType {
+    type Item;
+}
+
+#[cgp_module]
+#[use_type(HasItemType.Item)]
+pub mod lists {
+    use super::HasItemType;
+
+    /// A list of the context's items, a module type that names itself.
+    pub enum List {
+        Nil,
+        Cons(Item, Box<List>),
+    }
+
+    /// The empty list.
+    pub fn empty() -> List {
+        List::Nil
+    }
+
+    /// `list` with `item` in front.
+    pub fn push(item: Item, list: List) -> List {
+        List::Cons(item, Box::new(list))
+    }
+
+    /// The number of items in `list`, by recursion over its tail.
+    pub fn len(&self, list: &List) -> usize {
+        match list {
+            List::Nil => 0,
+            List::Cons(_, rest) => 1 + self.len(rest),
         }
     }
 }
@@ -74,7 +109,14 @@ pub mod sums {
 /// A context without fields, which every module applies to.
 pub struct App;
 
-// Property: for all n <= 20, `factorial(n)` is the product of 1..=n, the reference model below.
+delegate_components! {
+    App {
+        ItemTypeProviderComponent: UseType<u8>,
+    }
+}
+
+// Property: for all n <= 20, `factorial(n)` is the product of 1..=n, which the test computes with
+//   `Iterator::product`.
 // Relies on: the blanket impl of the module trait, whose method calls itself through `self`.
 // Reaches: `n = 0` returns from the base case alone, and every larger `n` recurses `n` times.
 #[test]
@@ -114,9 +156,27 @@ fn repeat_recurses_in_a_generic_module() {
     }
 }
 
+// Property: for all k <= 5, the list of k items pushed onto `empty()` has `len` k.
+// Relies on: the rewrite of `List` to `Self::List` in `len`'s signature and to the hidden `__List`
+//   in its patterns, which `cgp-macro-tests`' `module_types` target checks, and the hidden item's
+//   recursive `Box<__List<Item>>` field, whose parameters the inference closes over the cycle.
+// Reaches: `len` matches the hidden item's variants and recurses on the boxed tail, `k` times
+//   before `Nil`.
+#[test]
+fn len_recurses_over_a_recursive_module_type() {
+    for k in 0..=5u8 {
+        let mut list = App::empty();
+        for item in 0..k {
+            list = App::push(item, list);
+        }
+        assert_eq!(App.len(&list), usize::from(k), "len of {k} items");
+    }
+}
+
 // Concern: an `async fn` that awaits its own future directly would hold that future in its own
 //   state, an infinitely sized type, which rustc rejects with `E0733` ("recursion in an async fn
-//   requires boxing"), as probe p54 found for a module function under `#[async_trait]`.
+//   requires boxing"), as probe p54 found for a module function under `#[async_trait]`, directly
+//   and across the private trait.
 // Handled: each recursive call is boxed with `Box::pin`, so the future holds a pointer to the next.
 // Property: for all n <= 50, `sum_to(n) == n * (n + 1) / 2`.
 // Reaches: every `n >= 1` awaits `n` nested boxed futures before the base case.

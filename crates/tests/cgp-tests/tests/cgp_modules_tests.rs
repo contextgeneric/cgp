@@ -6,8 +6,8 @@
 //! over the context and every module generic, lifetimes and consts included, `Self` in a module
 //! type as the context, and a glob re-export; and the consumers that open its types with
 //! `#[use_type]`'s open import. The module's functions also call themselves and each other
-//! recursively, an `async fn` through `Box::pin`. This concept OWNS the canonical `#[cgp_module]`
-//! expansion snapshots.
+//! recursively, over a recursive module type too, and an `async fn` through `Box::pin`. This
+//! concept OWNS the canonical `#[cgp_module]` expansion snapshots.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
 #![allow(dead_code)]

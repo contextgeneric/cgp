@@ -58,8 +58,8 @@ pub mod logging;
 // `async fn` under `#[async_trait]`.
 pub mod async_functions;
 
-// Functions that recurse directly and through each other, in a generic module, and as `async fn`s
-// through `Box::pin`.
+// Functions that recurse directly and through each other, in a generic module, over a recursive
+// module type, and as `async fn`s through `Box::pin`.
 pub mod recursion;
 
 // A module type over an abstract type imported `in` another context.
