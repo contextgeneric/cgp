@@ -37,7 +37,8 @@ pub fn infer_module_type_params(
 
     // Invariant: each set holds only parameters reachable from its type. A pass that changes
     // nothing shows every set closed under its type's module-type mentions, so each set then holds
-    // all of them. The sets only grow, within the parameters the mentions name, so the loop ends.
+    // every parameter reachable from its type. The sets only grow, within the parameters the
+    // mentions name, so the loop ends.
     loop {
         let mut changed = false;
 

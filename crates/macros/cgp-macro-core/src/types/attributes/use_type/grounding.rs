@@ -11,8 +11,8 @@ use crate::visitors::{SubstituteAbstractTypes, collect_bare_aliases};
 /// cycle.
 ///
 /// Grounding reaches the positions named by
-/// [`UseTypeAttribute::groundable_types`] — the context, the trait path's own
-/// generic arguments, and an open import's own type arguments — because an alias
+/// [`UseTypeAttribute::groundable_types`] (the context, the trait path's own
+/// generic arguments, and an open import's own type arguments), because an alias
 /// left bare in one ends up inside an emitted `<Context as Trait<Args…>>::Assoc`
 /// path or an open import's alias, resolving to nothing. So
 /// `HasTypes.Types, HasScalarType.Scalar in Types` rewrites the second context to

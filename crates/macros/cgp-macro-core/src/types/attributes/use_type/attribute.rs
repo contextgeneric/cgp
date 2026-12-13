@@ -29,9 +29,9 @@ impl UseTypeAttribute {
     ///
     /// Each position ends up inside an emitted path, `<Context as Trait<Args…>>::Assoc<Own…>` or
     /// the open import's alias, so an alias left bare in one is an identifier that resolves to
-    /// nothing. Naming the set once — rather than at each of the three places that walk it — is
-    /// what keeps the grounding pass, the emitted bounds, and the cycle check in agreement about
-    /// what grounding reaches.
+    /// nothing. Naming the set once, rather than at each of the three places that walk it, keeps
+    /// the grounding pass, the emitted bounds, and the cycle check in agreement about what
+    /// grounding reaches.
     pub fn groundable_types(&self) -> impl Iterator<Item = &Type> {
         core::iter::once(&self.context_type)
             .chain(

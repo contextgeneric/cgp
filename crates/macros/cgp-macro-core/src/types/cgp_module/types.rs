@@ -61,11 +61,11 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
 /// its own type and const parameters, as `Tag<'a, Context, T, const N: usize>`. Its body is the
 /// hidden item, or the alias's own body, over the context's projections, with `Self` as `Context`,
 /// as `__Tag<'a, <Context as HasCurrencyType>::Currency, T, N>`. The module generics keep their
-/// `#[generics]` defaults when the type has no type or const parameters of its own, after which
-/// Rust would reject a defaulted one. A type without parameters gets no alias. An alias that leaves
-/// `Context` or a module generic unused fails with `E0091`, and a hidden item that leaves a module
-/// generic or lifetime unused fails with `E0392`; the user fixes either with a `PhantomData` field,
-/// as the module-generics design leaves to the user.
+/// `#[generics]` defaults when the type has no type or const parameters of its own, since Rust
+/// rejects a defaulted parameter before one without a default. A type without parameters gets no
+/// alias. An alias that leaves `Context` or a module generic unused fails with `E0091`, and a
+/// hidden item that leaves a module generic or lifetime unused fails with `E0392`; the user fixes
+/// either with a `PhantomData` field, as the module-generics design leaves to the user.
 ///
 /// `context_specs` are the module's `#[use_type]` imports grounded on `Context`, as
 /// `UseTypeAttributes::resolved_specs_for` gives them. The alias carries the item's doc comment and

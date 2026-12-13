@@ -30,10 +30,11 @@ use crate::types::attributes::UseTypeAttribute;
 /// The visitor cannot see whether a name is a tuple struct or an enum, since the module is another
 /// item. It reads a call or a tuple pattern of a single-segment opened name as a tuple struct, and
 /// a path of two or more segments as an enum's variant, which is the distinction the written code
-/// already makes. It runs before
-/// [`SubstituteAbstractTypes`](crate::visitors::SubstituteAbstractTypes), whose rewrite of a
-/// multi-segment expression path would otherwise name a variant through a qualified path, which
-/// is unstable in a struct expression (`E0658`).
+/// already makes.
+///
+/// The visitor runs before [`SubstituteAbstractTypes`](crate::visitors::SubstituteAbstractTypes),
+/// whose rewrite of a multi-segment expression path would otherwise name a variant through a
+/// qualified path, which is unstable in a struct expression (`E0658`).
 ///
 /// Postcondition: every struct expression, struct pattern, path expression or pattern of two or
 /// more segments, tuple-struct call, and tuple-struct pattern whose first segment is an opened

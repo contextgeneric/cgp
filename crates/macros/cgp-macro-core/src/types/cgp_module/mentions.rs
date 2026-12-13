@@ -11,9 +11,9 @@ use crate::visitors::bare_alias_ident;
 ///
 /// A mention of a parameter is a bare alias reference, as `bare_alias_ident` defines it, whose
 /// name is in `params`, which holds `Self` for the context beside the aliases and the module
-/// generics. A mention of a module type is a single-segment, unqualified type path
-/// whose name is in `module_types`, with or without generic arguments, so `Tagged<u8>` names
-/// `Tagged`. A path of two or more segments, such as `self::Amount`, names neither.
+/// generics. A mention of a module type is a single-segment, unqualified type path whose name is
+/// in `module_types`, with or without generic arguments, so `Tagged<u8>` names `Tagged`. A path
+/// of two or more segments, such as `self::Amount`, names neither.
 ///
 /// Returns `None` when `item` is not a struct, an enum, or a type alias.
 ///

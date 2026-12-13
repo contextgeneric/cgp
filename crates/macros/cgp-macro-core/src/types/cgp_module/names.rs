@@ -118,7 +118,7 @@ impl ModuleTypeNames {
     }
 
     /// The declaration of the parameter `ident` of a hidden item or an alias: a const module
-    /// generic as `const N: usize`, any other as a type parameter, and `Self` as `context`. Neither
+    /// generic as `const N: usize`, any other as a type parameter, and `Self` as `context`. None
     /// keeps a default.
     pub fn declared_param(&self, ident: &Ident, context: &Ident) -> GenericParam {
         if ident == CONTEXT_MENTION {
