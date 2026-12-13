@@ -122,15 +122,16 @@ pub mod tags {
         tag.codes
     }
 
-    /// The label a private type borrows for its own lifetime, beside the tag it holds; the body
-    /// builds `Labeled` in the impl, where the context is sized, so it needs no bound.
+    /// The label a private type borrows for its own lifetime, beside the tag it holds. The body
+    /// builds `Labeled` in the impl, where the context is sized, so it needs no bound, as
+    /// `private_self_types.rs` pins.
     pub fn label_of(label: &str, tag: Tag) -> (&str, Tag) {
         let labeled = Labeled { label, tag };
         Self::unlabel(labeled)
     }
 
     /// Takes `Labeled` apart. Its signature names `Labeled`, which names `Self` through `Tag`, so
-    /// it needs `Self: Sized`, which the trait's methods do not assume.
+    /// it needs `Self: Sized`, which the trait's methods do not assume (probe p49).
     fn unlabel<'b>(labeled: Labeled<'b>) -> (&'b str, Tag)
     where
         Self: Sized,
