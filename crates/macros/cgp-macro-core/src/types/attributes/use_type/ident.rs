@@ -75,7 +75,23 @@ impl Parse for UseTypeIdent {
                 ));
             }
 
-            Some(input.parse()?)
+            let args: AngleBracketedGenericArguments = input.parse()?;
+
+            // A module type's alias takes type and const arguments alone: the module rejects a
+            // public type with a lifetime parameter, and an alias has no associated items to bind.
+            if let Some(arg) = args
+                .args
+                .iter()
+                .find(|arg| !matches!(arg, GenericArgument::Type(_) | GenericArgument::Const(_)))
+            {
+                return Err(syn::Error::new_spanned(
+                    arg,
+                    "an open import takes type and const arguments only, since a module type has \
+                     no lifetime parameters and its alias no associated items",
+                ));
+            }
+
+            Some(args)
         } else {
             None
         };

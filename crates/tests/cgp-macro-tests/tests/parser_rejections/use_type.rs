@@ -213,6 +213,37 @@ fn rejects_plain_import_of_generic_associated_type() {
     );
 }
 
+// Concern: an open import's own arguments reach the module's alias, which takes no lifetime, since
+//   the module rejects a public type with a lifetime parameter, and binds no associated item.
+// Handled: the parser accepts type and const arguments after an open name, and rejects a lifetime
+//   or a binding on the argument itself.
+// Inputs: a lifetime argument and an associated-type binding; `open_parse.rs` holds the accepted
+//   near misses.
+#[test]
+fn rejects_open_import_with_lifetime_or_binding_argument() {
+    for (label, spec) in [
+        ("lifetime", quote!(Tags.{open Tagged<'static>})),
+        ("binding", quote!(Tags.{open Tagged<Item = u8>})),
+    ] {
+        assert_macro_rejects_with(
+            &format!("use_type open import with a {label} argument"),
+            "an open import takes type and const arguments only, since a module type has no \
+             lifetime parameters and its alias no associated items",
+            || {
+                cgp_macro_lib::cgp_fn(
+                    quote!(),
+                    quote!(
+                        #[use_type(#spec)]
+                        pub fn tagged(&self) -> u8 {
+                            todo!()
+                        }
+                    ),
+                )
+            },
+        );
+    }
+}
+
 // Concern: a component's trait can hold a default method whose body names an opened struct, and
 //   `#[use_type]` runs no open rewrite on traits.
 // Handled: every trait host parses its attributes through `CgpComponentAttributes`, which rejects
