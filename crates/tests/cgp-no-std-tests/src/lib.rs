@@ -54,6 +54,31 @@ pub fn greet_nickname(&self, #[implicit] nickname: Option<&str>) -> Option<&str>
     nickname
 }
 
+/// A module, so the build exercises `#[cgp_module]`'s hidden items, aliases, and traits.
+#[cgp_module]
+#[use_type(HasErrorType.Error)]
+pub mod counts {
+    use cgp::prelude::HasErrorType;
+
+    /// A count and the error it failed with.
+    pub struct Failed {
+        /// The count.
+        pub count: u32,
+        /// The error.
+        pub error: Error,
+    }
+
+    /// Doubles the context's count.
+    pub fn doubled(&self, #[implicit] count: u32) -> u32 {
+        count * 2
+    }
+
+    /// Records a failed count.
+    pub fn failed(count: u32, error: Error) -> Failed {
+        Failed { count, error }
+    }
+}
+
 /// A context that wires the component.
 pub struct App;
 

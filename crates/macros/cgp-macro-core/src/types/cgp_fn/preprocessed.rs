@@ -1,13 +1,7 @@
-use syn::punctuated::Punctuated;
-use syn::token::Plus;
-use syn::{
-    Generics, Ident, Item, ItemFn, ItemImpl, ItemTrait, TraitItemFn, Type, TypeParamBound,
-    Visibility, WherePredicate, parse_quote,
-};
+use syn::{Generics, Ident, Item, ItemFn, TypeParamBound, Visibility, parse_quote};
 
-use crate::functions::parse_internal;
-use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::FunctionAttributes;
+use crate::types::blanket_trait::{BlanketTraitBuilder, LoweredMethod};
 use crate::types::implicits::ImplicitArgFields;
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
@@ -33,21 +27,24 @@ pub struct PreprocessedItemCgpFn {
 impl PreprocessedItemCgpFn {
     /// Generates the trait, the blanket impl, and the companion items.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
-        let item_trait = self.to_item_trait()?;
-        let item_impl = self.to_item_impl()?;
+        let builder = self.to_builder();
+        let item_trait = builder.to_item_trait()?;
+        let item_impl = builder.to_item_impl()?;
 
         Ok(vec![item_trait.into(), item_impl.into()])
     }
 
-    /// Generates the trait the function becomes.
-    pub fn to_item_trait(&self) -> syn::Result<ItemTrait> {
+    /// The builder of the trait and the blanket impl, with the function as their one method.
+    pub fn to_builder(&self) -> BlanketTraitBuilder<'_> {
         let Self {
             ident,
             item_fn,
+            implicit_args,
             attributes,
-            generics,
+            error_bounds,
+            log_bounds,
             visibility,
-            ..
+            generics,
         } = self;
 
         // The function's doc comment describes the operation, so it stays on the
@@ -60,152 +57,40 @@ impl PreprocessedItemCgpFn {
             .cloned()
             .partition(|attr| attr.path().is_ident("doc"));
 
+        let fn_ident = &item_fn.sig.ident;
+
         let mut method_attrs = item_fn.attrs.clone();
         method_attrs.extend(doc_attrs);
         if !method_attrs.iter().any(|attr| attr.path().is_ident("doc")) {
-            let fn_ident = &item_fn.sig.ident;
             let method_doc = format!("The `{fn_ident}` operation.");
             method_attrs.push(parse_quote!(#[doc = #method_doc]));
         }
 
-        let trait_item_fn = TraitItemFn {
-            attrs: method_attrs,
-            sig: item_fn.sig.clone(),
-            default: None,
-            semi_token: None,
-        };
-
-        let mut item_trait: ItemTrait = parse_internal! {
-            pub trait #ident {
-                #trait_item_fn
-            }
-        };
-
-        item_trait.generics = generics.clone();
-        item_trait.generics.where_clause = None;
-
-        item_trait.supertraits.extend(attributes.extend.clone());
-
-        if !attributes.extend_where.is_empty() {
-            item_trait
-                .generics
-                .make_where_clause()
-                .predicates
-                .extend(attributes.extend_where.clone());
-        }
-
-        attributes.use_type.transform_item_trait(&mut item_trait)?;
-
-        item_trait.attrs.extend(other_attrs);
-        let fn_ident = &item_fn.sig.ident;
+        let mut trait_attrs = other_attrs;
         let trait_doc = format!("The trait for the `{fn_ident}` operation.");
-        item_trait.attrs.push(parse_quote!(#[doc = #trait_doc]));
-        item_trait.vis = visibility.clone();
+        trait_attrs.push(parse_quote!(#[doc = #trait_doc]));
 
-        Ok(item_trait)
-    }
+        let method = LoweredMethod {
+            trait_attrs: method_attrs,
+            impl_attrs: item_fn.attrs.clone(),
+            sig: item_fn.sig.clone(),
+            block: (*item_fn.block).clone(),
+        };
 
-    /// Generates the blanket impl that calls the function.
-    pub fn to_item_impl(&self) -> syn::Result<ItemImpl> {
-        let Self {
+        BlanketTraitBuilder {
             ident,
-            item_fn,
-            implicit_args,
-            attributes,
+            vis: visibility,
             generics,
+            attributes,
+            trait_attrs,
+            impl_attrs: attributes.raw_attributes.clone(),
+            supertraits: Vec::new(),
+            methods: vec![method],
+            assoc_types: Vec::new(),
             error_bounds,
             log_bounds,
-            ..
-        } = self;
-
-        let log_predicate: Option<WherePredicate> = if log_bounds.is_empty() {
-            None
-        } else {
-            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(log_bounds.clone());
-            Some(parse_internal! { Self: #bounds })
-        };
-
-        let error_predicate: Option<WherePredicate> = if error_bounds.is_empty() {
-            None
-        } else {
-            let bounds = Punctuated::<TypeParamBound, Plus>::from_iter(error_bounds.clone());
-            Some(parse_internal! { Self: #bounds })
-        };
-
-        let type_generics = generics.split_for_impl().1;
-
-        let self_type: Type = parse_internal!(Self);
-
-        let mut item_impl: ItemImpl = parse_internal! {
-            impl #ident #type_generics for __Context__ {
-                #item_fn
-            }
-        };
-
-        item_impl.generics = generics.clone();
-        // Insert the context as the leading impl generic. Position 0 is safe with
-        // a lifetime present because `syn::Generics::to_tokens` emits lifetimes
-        // first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion
-        // and lifetime ordering".
-        item_impl
-            .generics
-            .params
-            .insert(0, parse_internal!(__Context__));
-
-        item_impl
-            .generics
-            .params
-            .extend(attributes.impl_generics.clone());
-
-        {
-            let mut bounds: Punctuated<TypeParamBound, Plus> = Punctuated::default();
-            bounds.extend(attributes.extend.clone());
-            bounds.extend(attributes.uses.iter().cloned());
-
-            if !bounds.is_empty() {
-                item_impl
-                    .generics
-                    .make_where_clause()
-                    .predicates
-                    .push(parse_internal! {
-                        Self: #bounds
-                    });
-            }
+            implicit_args,
+            extra_predicates: Vec::new(),
         }
-
-        if !attributes.extend_where.is_empty() {
-            item_impl
-                .generics
-                .make_where_clause()
-                .predicates
-                .extend(attributes.extend_where.clone());
-        }
-
-        if let Some(predicate) = error_predicate {
-            item_impl
-                .generics
-                .make_where_clause()
-                .predicates
-                .push(predicate);
-        }
-
-        if let Some(predicate) = log_predicate {
-            item_impl
-                .generics
-                .make_where_clause()
-                .predicates
-                .push(predicate);
-        }
-
-        implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;
-
-        attributes.use_type.transform_item_impl(&mut item_impl)?;
-        attributes
-            .use_provider
-            .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
-
-        item_impl.attrs.extend(attributes.raw_attributes.clone());
-
-        Ok(item_impl)
     }
 }

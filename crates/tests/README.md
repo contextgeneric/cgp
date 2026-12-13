@@ -49,22 +49,30 @@ implicit arguments, higher-order providers, generic components, abstract types,
 getters, field access, extensible records, extensible variants, the shape macros,
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
-(`error_handling`), and the logging components with `#[handle_log]` (`logging`). The error
-backends and their tests live in the [`cgp-crates`](https://github.com/contextgeneric/cgp-crates)
-repository.
+(`error_handling`), the logging components with `#[handle_log]` (`logging`), and CGP modules
+with `#[cgp_module]` (`cgp_modules`). The error backends and their tests live in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a
 generated item that loses its doc line fails the build. The `implicit_arguments` and
 `basic_delegation` targets pin where a user's own doc comment lands.
 
-The set grows and subdivides over time. `cgp-macro-tests` follows
-the same shape, with `ident_with_type_params` and `shape_macro_parsing` for parser corner cases,
-`companion_attrs` for the attributes the data derives copy onto their companion types,
-`span_helpers` for the helpers that re-span generated tokens, `error_handling_desugar` for how
-`#[handle_error]` rewrites each magic method, collects the bounds, adds the error import, and picks
-a provider's context type, `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
-bounds, and composes with `#[handle_error]`, and the failure-case targets
-`parser_rejections` and `invalid_expansion`.
+The set grows and subdivides over time. `cgp-macro-tests` follows the same shape, with one target
+per part of the macros it checks:
+
+- `ident_with_type_params` and `shape_macro_parsing` for parser corner cases.
+- `companion_attrs` for the attributes the data derives copy onto their companion types.
+- `span_helpers` for the helpers that re-span generated tokens.
+- `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
+  bounds, adds the error import, and picks a provider's context type.
+- `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
+  bounds, and composes with `#[handle_error]`.
+- `module_types` for how `#[cgp_module]` reads the names a module type's body mentions, infers each
+  module type's parameters, and rewrites the module types in its hidden items, aliases, functions,
+  and impl predicates.
+- `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
+  consumer's struct expressions and patterns.
+- `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests
 
