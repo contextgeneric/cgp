@@ -45,6 +45,10 @@ pub struct OpenModuleTypes {
 
 impl OpenModuleTypes {
     /// The visitor for the `open` imports among the grounded `specs`, or `None` when there is none.
+    ///
+    /// Precondition: `specs` are grounded, as `ground_specs` gives them, so a context that names
+    /// another import is its projection in the emitted alias path; and their aliases are unique, as
+    /// `forbid_duplicate_aliases` checks, since the map keeps one path per alias.
     pub fn new(specs: &[UseTypeAttribute]) -> Option<Self> {
         let opened: BTreeMap<String, Path> = specs
             .iter()

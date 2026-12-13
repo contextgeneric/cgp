@@ -80,8 +80,8 @@ fn find_type_equalities(
 /// The pin of an `open` import: the type equals the module's alias of the same name over the
 /// spec's context, as `Amount = Amount<Self>`.
 ///
-/// The spec is grounded, so its context is already a qualified projection wherever it named an
-/// import, and the alias's argument needs no further substitution.
+/// Precondition: `spec` is grounded, so its context is already a qualified projection wherever it
+/// named an import, and the alias's argument needs no further substitution.
 fn open_equality(spec: &UseTypeAttribute, type_ident: &UseTypeIdent) -> (Ident, Type) {
     let alias_path = spec.open_alias_path(type_ident, false);
 

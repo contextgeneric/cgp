@@ -107,7 +107,8 @@ fn open_import_leaves_other_forms_as_written() {
 
 // Property: for all open imports with a renamed alias or a trait named by a path, the rewrite
 //   names the module's alias by its own name at the trait's path, and with the import's context.
-// Inputs: a renamed import through a path, and an import `in` another context.
+// Inputs: a renamed import through a path, an import `in` another context, and one `in` another
+//   import's alias, which grounding qualifies.
 #[test]
 fn open_import_names_the_alias_at_the_trait_path() {
     let renamed = transform(
@@ -132,6 +133,22 @@ fn open_import_names_the_alias_at_the_trait_path() {
         body_text(&foreign),
         block_text(quote!({ Amount::<Bank> { quantity: 1 } })),
         "an import in another context takes that context"
+    );
+
+    // Concern: a context that names another import must reach the alias as its projection, or the
+    //   argument would name the bare alias, which resolves to nothing.
+    // Handled: the visitor takes the grounded specs, and `SubstituteAbstractTypes`, which runs
+    //   after it, would qualify a bare alias left in the argument as well.
+    let grounded = transform(
+        quote!(HasBank.Bank, Transfers.{open Amount} in Bank),
+        quote!({ Amount { quantity: 1 } }),
+    );
+    assert_eq!(
+        body_text(&grounded),
+        block_text(quote!({
+            Amount::<<Self as HasBank>::Bank> { quantity: 1 }
+        })),
+        "an import in another import's context takes its projection"
     );
 }
 

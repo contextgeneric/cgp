@@ -80,6 +80,10 @@ impl UseTypeAttribute {
     ///
     /// With `turbofish`, the argument takes the expression form, `ledger::Amount::<Self>`, which a
     /// struct expression, a pattern, and a variant path need.
+    ///
+    /// Postcondition: the result has the trait path's segments, without the last one's arguments,
+    /// with the last ident replaced by `type_ident.type_ident`, whatever its `as` alias, and the
+    /// spec's `context_type`, as given, for its one argument.
     pub fn open_alias_path(&self, type_ident: &UseTypeIdent, turbofish: bool) -> Path {
         let mut path = self.trait_path.path.clone();
         let last = path
