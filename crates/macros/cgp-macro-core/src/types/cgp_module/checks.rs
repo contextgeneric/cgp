@@ -179,7 +179,8 @@ impl ReservedNames<'_> {
 /// Postcondition: `Ok` exactly when no two module types and no two functions share a name; no
 /// module type is named `Context`, the trait's name, an imported alias, a `#[generics]`
 /// parameter, or the own name of an imported associated type; no module type's own type
-/// parameter takes an alias's or a `#[generics]` parameter's name; no item takes the hidden name
+/// parameter takes an alias's, a `#[generics]` parameter's, or a module type's name, which the
+/// rewrite of the type's body would read as that module type; no item takes the hidden name
 /// `__T` of a module type `T`; and no function's generic parameter takes a module type's name.
 pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> syn::Result<()> {
     reject_duplicates(items.types.iter().map(ModuleTypeItem::ident))?;
@@ -231,12 +232,23 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
         }
 
         for param in item.generics().type_params() {
-            if let Some(kind) = reserved.parameter_kind(&param.ident) {
-                let param_ident = &param.ident;
+            let param_ident = &param.ident;
+
+            if let Some(kind) = reserved.parameter_kind(param_ident) {
                 return Err(syn::Error::new_spanned(
                     param_ident,
                     format!(
                         "the type parameter `{param_ident}` takes the name of {kind}; rename it"
+                    ),
+                ));
+            }
+
+            if type_names.contains(&param_ident.to_string()) {
+                return Err(syn::Error::new_spanned(
+                    param_ident,
+                    format!(
+                        "the type parameter `{param_ident}` of `{ident}` takes the name of a \
+                         module type; rename it"
                     ),
                 ));
             }

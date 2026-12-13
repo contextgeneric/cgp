@@ -442,6 +442,19 @@ fn rejects_each_name_collision() {
              imports; rename it",
         ),
         (
+            "a type parameter named like a module type",
+            quote!(),
+            quote!(
+                pub mod transfers {
+                    pub struct Amount;
+                    pub struct Wrap<Amount> {
+                        pub inner: Amount,
+                    }
+                }
+            ),
+            "the type parameter `Amount` of `Wrap` takes the name of a module type; rename it",
+        ),
+        (
             "a struct named like a renamed import's own type",
             quote!(#[use_type(HasFooType.{Amount as FooAmount})]),
             quote!(
