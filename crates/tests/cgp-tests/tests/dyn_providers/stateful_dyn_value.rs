@@ -15,7 +15,7 @@ pub trait CanNotify {
     fn notify(&self, recipient: &str, message: &str);
 }
 
-/// Records each notification instead of sending it, as a test's stand-in would; the test keeps a
+/// Records each notification instead of sending it, as a test's stand-in would. The test keeps a
 /// handle to the same log.
 #[derive(Default)]
 pub struct RecordingNotifier {

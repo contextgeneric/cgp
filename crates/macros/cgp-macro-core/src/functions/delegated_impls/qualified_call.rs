@@ -6,8 +6,8 @@ use syn::{Expr, FnArg, ImplItemFn, Pat, Path, Signature, Type, Visibility};
 
 use crate::functions::parse_internal;
 
-/// Builds an impl method with `signature` whose body calls the method of the same name on
-/// `callee`, qualified by `trait_path`, with `args`, adding `.await` when the signature is
+/// Builds an impl method with `signature` whose body calls the same-named method on `callee`,
+/// qualified by `trait_path`. The call passes `args`, and adds `.await` when the signature is
 /// `async`.
 ///
 /// Postcondition: the body is `<callee as trait_path>::name(args)`, so the call names one trait
