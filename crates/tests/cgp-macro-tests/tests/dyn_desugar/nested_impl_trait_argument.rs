@@ -1,5 +1,5 @@
 //! An `impl Trait` nested inside an argument's type is a type parameter too, so it is rejected as a
-//! top-level one is.
+//! top-level one is, and so is one nested inside the return type.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md.
 

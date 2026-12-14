@@ -13,6 +13,8 @@ use super::accepts;
 // Inputs: every class of receiver, which form a small domain, each with and without `async`:
 //   none, `&self`, `&'a self`, `&mut self`, `self`, `mut self`, `self: &Self`, and
 //   `self: Box<Self>`.
+// Concern: a check that compared the receiver with the tokens `&self` would reject `&'a self`.
+// Handled: `check_dyn_method` reads only the receiver's reference and mutability.
 #[test]
 fn only_a_ref_self_receiver_passes_with_or_without_async() {
     let receivers = [

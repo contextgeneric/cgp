@@ -1,7 +1,6 @@
 pub mod associated_items;
 pub mod generic_parameters;
 pub mod impl_trait_positions;
-pub mod named_receiver_lifetime;
 pub mod nested_impl_trait_argument;
 pub mod receivers_by_async;
 pub mod typed_ref_receiver;

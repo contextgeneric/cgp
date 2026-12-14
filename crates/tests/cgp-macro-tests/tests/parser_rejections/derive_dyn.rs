@@ -1,9 +1,10 @@
 //! `#[derive_dyn]` on a `#[cgp_component]` trait rejects, with a message on the item, every form
 //! that its first version does not support: a method without a `&self` receiver, a method with a
 //! type or const parameter, an `impl Trait` argument or return type, `impl Future` with a message
-//! that names `async fn`, an associated const, a generic associated type, and a second
-//! `#[derive_dyn]` on one component, and the attribute on a `#[cgp_type]` or `#[cgp_getter]`
-//! trait. A component of the supported forms expands, without the attribute in its output.
+//! that names `async fn`, an associated const, a generic associated type, a second
+//! `#[derive_dyn]` on one component, a malformed attribute, and the attribute on a `#[cgp_type]`
+//! or `#[cgp_getter]` trait. A component of the supported forms expands, without the attribute
+//! in its output.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md (Tests) for these
 //! failure cases, and cgp-knowledge-base/cgp/reference/attributes/derive_dyn.md for the
@@ -164,6 +165,32 @@ fn rejects_a_repeated_attribute() {
             )
         },
     );
+}
+
+#[test]
+fn rejects_a_malformed_attribute() {
+    for (attribute, message) in [
+        (
+            quote!(#[derive_dyn(NotifierObject, Extra)]),
+            "unexpected token",
+        ),
+        (
+            quote!(#[derive_dyn = "NotifierObject"]),
+            "expected parentheses: #[derive_dyn(...)]",
+        ),
+    ] {
+        assert_macro_rejects_with("a malformed derive_dyn", message, || {
+            cgp_macro_lib::cgp_component(
+                quote!(Notifier),
+                quote! {
+                    #attribute
+                    pub trait CanNotify {
+                        fn notify(&self, message: &str);
+                    }
+                },
+            )
+        });
+    }
 }
 
 /// A component of every form the first version supports expands, so the rejections above fail for
