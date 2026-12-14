@@ -15,10 +15,11 @@ pub trait CanNotify {
     fn notify(&self, recipient: &str, message: &str);
 }
 
-/// Records each notification instead of sending it, as a test's stand-in would.
+/// Records each notification instead of sending it, as a test's stand-in would; the test keeps a
+/// handle to the same log.
 #[derive(Default)]
 pub struct RecordingNotifier {
-    pub sent: RefCell<Vec<(String, String)>>,
+    pub sent: Rc<RefCell<Vec<(String, String)>>>,
 }
 
 impl<Context> DynNotifier<Context> for RecordingNotifier {
@@ -40,15 +41,6 @@ delegate_components! {
     }
 }
 
-/// A recorder shared between the test and the context's `Box`.
-pub struct SharedRecorder(pub Rc<RecordingNotifier>);
-
-impl<Context> DynNotifier<Context> for SharedRecorder {
-    fn notify(&self, context: &Context, recipient: &str, message: &str) {
-        self.0.notify(context, recipient, message);
-    }
-}
-
 // Property: for all contexts c wired `UseDyn<Tag>` over a field holding a value v of a type that
 //   implements the dyn-compatible trait, `c.notify(r, m)` calls v's `notify` with c, r, and m.
 // Relies on: `Box`'s `Deref`.
@@ -56,16 +48,17 @@ impl<Context> DynNotifier<Context> for SharedRecorder {
 //   without auto traits, and two calls, whose order the recorder keeps.
 #[test]
 fn a_stateful_value_receives_every_call() {
-    let recorder = Rc::new(RecordingNotifier::default());
+    let recorder = RecordingNotifier::default();
+    let sent = recorder.sent.clone();
     let app = App {
-        notifier: Box::new(SharedRecorder(recorder.clone())),
+        notifier: Box::new(recorder),
     };
 
     app.notify("ada@example.com", "deployed");
     app.notify("bob@example.com", "rolled back");
 
     assert_eq!(
-        *recorder.sent.borrow(),
+        *sent.borrow(),
         [
             ("ada@example.com".to_owned(), "deployed".to_owned()),
             ("bob@example.com".to_owned(), "rolled back".to_owned()),
