@@ -1,6 +1,7 @@
-//! `check_components!` passes for a `UseDyn` entry, and `#[check_providers]` passes for each
-//! provider the context can choose at runtime, so a provider the context cannot satisfy fails at
-//! that check rather than at the conversion to the dyn type.
+//! `check_components!` passes for a `UseDyn` entry, which checks the field and its dyn type, and
+//! `#[check_providers]` passes for each provider the context can choose at runtime. These tests
+//! show the passing checks; a provider that the context cannot satisfy fails at compile time, which
+//! a runtime test cannot show.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md.
 
