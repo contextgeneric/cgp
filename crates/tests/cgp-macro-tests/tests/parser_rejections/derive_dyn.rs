@@ -167,6 +167,9 @@ fn rejects_a_repeated_attribute() {
     );
 }
 
+/// The attribute takes at most one identifier in parentheses, so trailing tokens and the name-value
+/// form are rejected while it is parsed; the messages are syn's, which `parse_args_with` gives for
+/// leftover tokens and for an attribute without parentheses.
 #[test]
 fn rejects_a_malformed_attribute() {
     for (attribute, message) in [
@@ -179,7 +182,7 @@ fn rejects_a_malformed_attribute() {
             "expected parentheses: #[derive_dyn(...)]",
         ),
     ] {
-        assert_macro_rejects_with("a malformed derive_dyn", message, || {
+        assert_macro_rejects_with(&attribute.to_string(), message, || {
             cgp_macro_lib::cgp_component(
                 quote!(Notifier),
                 quote! {
