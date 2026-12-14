@@ -5,8 +5,8 @@ use syn::parse::{Parse, ParseStream};
 /// `AsDyn` impl, and a `UseDyn` provider.
 #[derive(Clone, Default)]
 pub struct DeriveDynAttribute {
-    /// The dyn-compatible trait's name, when the attribute gives one, as in `#[derive_dyn(Name)]`;
-    /// otherwise the trait is named `Dyn` followed by the provider trait's name.
+    /// The dyn-compatible trait's name, when the attribute gives one, as in `#[derive_dyn(Name)]`.
+    /// Without one, the trait is named `Dyn` followed by the provider trait's name.
     pub dyn_trait_ident: Option<Ident>,
 }
 
