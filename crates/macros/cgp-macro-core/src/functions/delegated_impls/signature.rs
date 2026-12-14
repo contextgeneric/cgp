@@ -65,7 +65,7 @@ fn signature_to_idents(sig: &Signature) -> syn::Result<Punctuated<Ident, Comma>>
 /// The name an argument is forwarded by, a `mut value` parameter's included. A parameter without a
 /// name of its own (`_`, `ref value`, a destructuring pattern) has none, so it is rejected with a
 /// message saying what to write.
-fn arg_to_ident(arg: &FnArg) -> syn::Result<Ident> {
+pub fn arg_to_ident(arg: &FnArg) -> syn::Result<Ident> {
     match arg {
         FnArg::Receiver(_) => Ok(Ident::new("self", Span::call_site())),
         FnArg::Typed(arg) => match arg.pat.as_ref() {

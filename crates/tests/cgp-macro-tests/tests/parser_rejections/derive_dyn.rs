@@ -2,8 +2,8 @@
 //! that its first version does not support: a method without a `&self` receiver, a method with a
 //! type or const parameter, an `impl Trait` argument or return type, `impl Future` with a message
 //! that names `async fn`, an associated const, a generic associated type, and a second
-//! `#[derive_dyn]` on one component. A component of the supported forms expands, without the
-//! attribute in its output.
+//! `#[derive_dyn]` on one component, and the attribute on a `#[cgp_type]` or `#[cgp_getter]`
+//! trait. A component of the supported forms expands, without the attribute in its output.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md (Tests) for these
 //! failure cases, and cgp-knowledge-base/cgp/reference/attributes/derive_dyn.md for the
@@ -182,5 +182,45 @@ fn accepts_the_supported_forms_and_consumes_the_attribute() {
     assert!(
         !tokens.to_string().contains("derive_dyn"),
         "the expansion leaves `#[derive_dyn]` in place:\n{tokens}"
+    );
+}
+
+#[test]
+fn rejects_the_attribute_on_cgp_type() {
+    assert_macro_rejects_with(
+        "derive_dyn on a #[cgp_type] trait",
+        "`#[derive_dyn]` does not apply to a `#[cgp_type]` trait, which declares an abstract type \
+         and no method to call through a dyn value",
+        || {
+            cgp_macro_lib::cgp_type(
+                quote!(),
+                quote! {
+                    #[derive_dyn]
+                    pub trait HasNameType {
+                        type Name;
+                    }
+                },
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_the_attribute_on_cgp_getter() {
+    assert_macro_rejects_with(
+        "derive_dyn on a #[cgp_getter] trait",
+        "`#[derive_dyn]` does not apply to a `#[cgp_getter]` trait, whose getters read the \
+         context's fields, so a dyn value would have nothing to choose",
+        || {
+            cgp_macro_lib::cgp_getter(
+                quote!(),
+                quote! {
+                    #[derive_dyn]
+                    pub trait HasName {
+                        fn name(&self) -> &str;
+                    }
+                },
+            )
+        },
     );
 }
