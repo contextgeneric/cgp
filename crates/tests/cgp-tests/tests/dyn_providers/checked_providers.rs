@@ -1,13 +1,14 @@
 //! `check_components!` passes for a `UseDyn` entry, which checks the field and its dyn type, and
-//! `#[check_providers]` passes for each provider the context can choose at runtime. These tests
-//! show the passing checks; a provider that the context cannot satisfy fails at compile time, which
-//! a runtime test cannot show.
+//! `#[check_providers]` passes for each provider the context can choose at runtime. The file holds
+//! only the checks, which compile exactly when they pass; `configuration_selects_the_provider.rs`
+//! shows a stored provider answering, and a provider that the context cannot satisfy fails at
+//! compile time, which a test in this target cannot show.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md.
 
 use std::sync::Arc;
 
-use cgp::core::component::{AsDyn, UseDyn};
+use cgp::core::component::UseDyn;
 use cgp::prelude::*;
 
 #[cgp_component(Greeter)]
@@ -57,19 +58,4 @@ check_components! {
     App {
         GreeterComponent,
     }
-}
-
-// Property: each checked provider, stored in the field, answers the context's call.
-// Inputs: both providers the second check names, whose fields `App` carries.
-#[test]
-fn each_checked_provider_answers() {
-    let mut app = App {
-        title: "Dr.".to_owned(),
-        name: "Ada".to_owned(),
-        greeter: Arc::new(AsDyn::<GreetFormally>::new()),
-    };
-    assert_eq!(app.greet(), "Good morning, Dr. Ada.");
-
-    app.greeter = Arc::new(AsDyn::<GreetCasually>::new());
-    assert_eq!(app.greet(), "Hi, Ada!");
 }
