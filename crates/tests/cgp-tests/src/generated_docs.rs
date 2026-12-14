@@ -95,6 +95,14 @@ impl Failer {
     }
 }
 
+/// A component with `#[derive_dyn]`, whose dyn-compatible trait and methods the macro documents.
+#[cgp_component(Notifier)]
+#[derive_dyn]
+pub trait CanNotify {
+    /// Notifies.
+    fn notify(&self, message: &str) -> String;
+}
+
 /// An abstract type, whose marker struct the macro documents.
 #[cgp_type]
 pub trait HasProbeType {

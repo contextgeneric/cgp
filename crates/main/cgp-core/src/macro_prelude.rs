@@ -3,8 +3,8 @@ pub use core::marker::PhantomData;
 pub use cgp_async_macro::async_trait;
 pub use cgp_base::macro_prelude::{ConcatPath, FormattedArguments, PathCons};
 pub use cgp_component::{
-    CanUseComponent, DefaultNamespace, DelegateComponent, IsProviderFor, RedirectLookup,
-    UseContext, UseDelegate, UseFields, WithContext, WithProvider,
+    AsDyn, CanUseComponent, DefaultNamespace, DelegateComponent, IsProviderFor, RedirectLookup,
+    UseContext, UseDelegate, UseDyn, UseFields, WithContext, WithProvider,
 };
 pub use cgp_error::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext, HasErrorType,

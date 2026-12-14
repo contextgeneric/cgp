@@ -3,11 +3,11 @@ use core::mem;
 use syn::parse::Parse;
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
-use syn::{Attribute, ItemTrait, TypeParamBound};
+use syn::{Attribute, ItemTrait, Meta, TypeParamBound};
 
 use crate::types::attributes::{
-    DeriveDelegateAttribute, DeriveDelegateAttributes, PrefixAttribute, UseTypeAttribute,
-    UseTypeAttributes,
+    DeriveDelegateAttribute, DeriveDelegateAttributes, DeriveDynAttribute, PrefixAttribute,
+    UseTypeAttribute, UseTypeAttributes,
 };
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
@@ -21,6 +21,8 @@ pub struct CgpComponentAttributes {
     pub prefixes: Vec<PrefixAttribute>,
     /// The `#[derive_delegate]` tables.
     pub derive_delegate_attributes: DeriveDelegateAttributes,
+    /// The `#[derive_dyn]` attribute, which may appear once.
+    pub derive_dyn: Option<DeriveDynAttribute>,
 }
 
 impl CgpComponentAttributes {
@@ -105,6 +107,20 @@ impl CgpComponentAttributes {
                         .derive_delegate_attributes
                         .attributes
                         .push(derive_delegate_attribute);
+                } else if ident == "derive_dyn" {
+                    if parsed_attributes.derive_dyn.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "`#[derive_dyn]` may appear once on a component",
+                        ));
+                    }
+
+                    let derive_dyn = match &attribute.meta {
+                        Meta::Path(_) => DeriveDynAttribute::default(),
+                        _ => attribute.parse_args_with(DeriveDynAttribute::parse)?,
+                    };
+
+                    parsed_attributes.derive_dyn = Some(derive_dyn);
                 } else {
                     attributes.push(attribute);
                 }

@@ -20,6 +20,8 @@ export_constructs! {
     TypeProvider,
     WithProvider,
     UseFields,
+    UseDyn,
+    AsDyn,
     UseField,
     Life,
     MRef,

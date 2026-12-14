@@ -49,8 +49,9 @@ implicit arguments, higher-order providers, generic components, abstract types,
 getters, field access, extensible records, extensible variants, the shape macros,
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
-(`error_handling`), the logging components with `#[handle_log]` (`logging`), and CGP modules
-with `#[cgp_module]` (`cgp_modules`). The error backends and their tests live in the
+(`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
+with `#[cgp_module]` (`cgp_modules`), and providers chosen at runtime with `#[derive_dyn]`
+(`dyn_providers`). The error backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a
@@ -72,6 +73,8 @@ per part of the macros it checks:
   and impl predicates.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
+- `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
+  generic parameters, and `impl Trait` positions, and the trait's associated items.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests
