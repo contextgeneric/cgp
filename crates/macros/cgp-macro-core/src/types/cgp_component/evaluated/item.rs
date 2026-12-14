@@ -1,6 +1,6 @@
 use syn::{Item, ItemImpl, ItemTrait, Meta, parse_quote};
 
-use crate::types::attributes::CgpComponentAttributes;
+use crate::types::attributes::{CgpComponentAttributes, check_dyn_component};
 use crate::types::cgp_component::CgpComponentArgs;
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
@@ -30,6 +30,10 @@ impl EvaluatedCgpComponent {
     /// provider trait, provider impl, marker struct), then the provider impls.
     /// Emits the component's items.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
+        if self.attributes.derive_dyn.is_some() {
+            check_dyn_component(&self.consumer_trait)?;
+        }
+
         let mut items = vec![
             Item::Trait(self.consumer_trait.clone()),
             Item::Impl(self.consumer_impl.clone()),
