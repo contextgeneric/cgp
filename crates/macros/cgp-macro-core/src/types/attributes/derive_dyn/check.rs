@@ -6,8 +6,9 @@ use syn::{
 
 /// Rejects a component that `#[derive_dyn]` cannot serve, before anything is generated.
 ///
-/// Precondition: `consumer_trait` is the consumer trait as `#[cgp_component]` received it, before
-/// any attribute below `#[cgp_component]` runs.
+/// Precondition: each method of `consumer_trait` keeps the receiver, generics, and argument and
+/// return types the user wrote, before any attribute below `#[cgp_component]` desugars it, so an
+/// `async fn` is still an `async fn`; `#[extend]` and `#[use_type]` may have rewritten the trait.
 ///
 /// Postcondition: `Ok` exactly when every method passes [`check_dyn_method`] and the trait has no
 /// associated const and no generic associated type.
