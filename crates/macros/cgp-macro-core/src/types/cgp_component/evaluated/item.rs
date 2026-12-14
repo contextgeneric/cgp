@@ -7,7 +7,8 @@ use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
 /// Final pipeline stage: all derived items, plus the args and attributes needed
 /// to render the standard provider impls (`UseContext`, `RedirectLookup`, and the
-/// per-attribute `UseDelegate`/prefix impls).
+/// per-attribute `UseDelegate`, `UseDyn`, and prefix impls) and `#[derive_dyn]`'s
+/// dyn-compatible trait and `AsDyn` impl.
 pub struct EvaluatedCgpComponent {
     /// The component marker struct.
     pub component_struct: EmptyStruct,
@@ -83,8 +84,8 @@ impl EvaluatedCgpComponent {
     }
 
     /// The standard provider impls (`UseContext`, `RedirectLookup`, per-attribute
-    /// `UseDelegate`) followed by one namespace prefix impl per `#[prefix]`.
-    /// Emits the component's provider impls.
+    /// `UseDelegate`, and `#[derive_dyn]`'s `UseDyn`) followed by one namespace
+    /// prefix impl per `#[prefix]`.
     pub fn to_item_impls(&self) -> syn::Result<Vec<ItemImpl>> {
         let mut item_impls = self.to_provider_impls()?.to_item_impls()?;
 
