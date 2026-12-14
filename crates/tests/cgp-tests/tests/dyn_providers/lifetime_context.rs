@@ -44,6 +44,7 @@ delegate_components! {
 //   since it holds no borrow, and the `UseDyn` impl's bounds hold for every `'a`.
 // Property: for all lifetimes 'a, a context `App<'a>` wired to `UseDyn` over a field holding
 //   `AsDyn<P>` returns `P`'s answer, which reads the context's borrowed field.
+// Relies on: `AsDyn<P>`'s forwarding, which `configuration_selects_the_provider.rs` tests.
 // Inputs: a title that lives only inside the test, so `'a` is shorter than `'static`.
 #[test]
 fn a_context_that_borrows_reaches_its_dyn_value() {

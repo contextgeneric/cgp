@@ -45,6 +45,10 @@ check_components! {
 //   `App`.
 // Property: for all contexts c that wire `UseDyn<Tag>` at a namespace path over a field holding
 //   `AsDyn<P>`, `c.greet(n)` returns `P`'s greeting for n.
+// Relies on: the namespace's redirect to the entry at the component's path, which the `namespaces`
+//   target tests, and `AsDyn<P>`'s forwarding, which `configuration_selects_the_provider.rs` tests.
+// Reaches: the component is registered at `@app` and wired only there, so `greet` resolves through
+//   the redirect; wiring another path fails to compile.
 #[test]
 fn use_dyn_at_a_namespace_path_reaches_the_dyn_value() {
     let app = App {
