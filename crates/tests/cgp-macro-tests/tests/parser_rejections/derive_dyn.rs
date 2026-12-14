@@ -99,7 +99,7 @@ fn rejects_an_impl_trait_return() {
     );
 }
 
-/// The author's decision *`impl Future` returns* rejects `impl Future`, and the message names the
+/// `impl Future` is rejected like any other return-position `impl Trait`, and the message names the
 /// forms that pass: an `async fn` under `#[async_trait]` placed below `#[cgp_component]`, or the
 /// `async-trait` crate.
 #[test]

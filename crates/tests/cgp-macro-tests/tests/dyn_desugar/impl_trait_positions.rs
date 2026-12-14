@@ -11,7 +11,7 @@ use super::accepts;
 //   `check_dyn_component` exactly when no argument and not the return type of m holds
 //   `impl Trait`.
 // Inputs: an `impl Trait` argument at the top level, an `impl Iterator` return, and an
-//   `impl Future` return, which the author's decision *`impl Future` returns* rejects; then the
+//   `impl Future` return, rejected like any other return-position `impl Trait`; then the
 //   accepted forms at the same positions: a named argument type, a boxed `dyn` argument and
 //   return, and the boxed future that the `async-trait` crate writes, which is a type and not
 //   `impl Trait`.

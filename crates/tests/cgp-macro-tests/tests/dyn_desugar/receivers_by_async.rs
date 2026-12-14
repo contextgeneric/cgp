@@ -10,9 +10,9 @@ use super::accepts;
 // Property: for all receivers r and both values of `async`, a trait whose one method has receiver
 //   r passes `check_dyn_component` exactly when r is `&self` or `&'a self`; `async` changes no
 //   verdict.
-// Inputs: every receiver class of the design's *Receivers* table, which forms a small domain, each
-//   with and without `async`: none, `&self`, `&'a self`, `&mut self`, `self`, `mut self`,
-//   `self: &Self`, and `self: Box<Self>`.
+// Inputs: every class of receiver, which form a small domain, each with and without `async`:
+//   none, `&self`, `&'a self`, `&mut self`, `self`, `mut self`, `self: &Self`, and
+//   `self: Box<Self>`.
 #[test]
 fn only_a_ref_self_receiver_passes_with_or_without_async() {
     let receivers = [

@@ -8,7 +8,7 @@ use quote::quote;
 use syn::ItemTrait;
 
 // Concern: `self: &Self` has the same meaning as `&self`, so a user may expect it to pass, while
-//   the author's decision *Receivers* rejects every typed receiver.
+//   `#[derive_dyn]` rejects every typed receiver.
 // Handled: `check_dyn_method` rejects a receiver written with a type, and its message names
 //   `&self`, the form to write instead.
 // Property: the property of `check_dyn_component`, for the typed receiver `self: &Self`.
