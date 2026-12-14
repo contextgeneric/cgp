@@ -28,7 +28,8 @@ pub struct EvaluatedCgpComponent {
 impl EvaluatedCgpComponent {
     /// Emit the five core items in fixed order (consumer trait, consumer impl,
     /// provider trait, provider impl, marker struct), then the provider impls.
-    /// Emits the component's items.
+    /// A `#[derive_dyn]` component is checked first, so a trait that its
+    /// dyn-compatible trait cannot carry is rejected before anything is emitted.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         if self.attributes.derive_dyn.is_some() {
             check_dyn_component(&self.consumer_trait)?;

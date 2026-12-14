@@ -2,7 +2,8 @@
 //! that its first version does not support: a method without a `&self` receiver, a method with a
 //! type or const parameter, an `impl Trait` argument or return type, `impl Future` with a message
 //! that names `async fn`, an associated const, a generic associated type, and a second
-//! `#[derive_dyn]` on one component.
+//! `#[derive_dyn]` on one component. A component of the supported forms expands, without the
+//! attribute in its output.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md (Tests) for these
 //! failure cases, and cgp-knowledge-base/cgp/reference/attributes/derive_dyn.md for the
@@ -162,5 +163,24 @@ fn rejects_a_repeated_attribute() {
                 },
             )
         },
+    );
+}
+
+/// A component of every form the first version supports expands, so the rejections above fail for
+/// their own reason, and the expansion no longer carries `#[derive_dyn]`, which rustc would report
+/// as an unknown attribute.
+#[test]
+fn accepts_the_supported_forms_and_consumes_the_attribute() {
+    let tokens = expand_dyn_component(quote! {
+        type Receipt;
+        fn notify(&self, recipient: &str, message: &str) -> Self::Receipt;
+        fn label<'a>(&'a self, prefix: &'a str) -> &'a str;
+        async fn flush(&self);
+    })
+    .unwrap_or_else(|error| panic!("the supported forms are rejected: {error}"));
+
+    assert!(
+        !tokens.to_string().contains("derive_dyn"),
+        "the expansion leaves `#[derive_dyn]` in place:\n{tokens}"
     );
 }
