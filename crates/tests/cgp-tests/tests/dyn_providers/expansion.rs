@@ -9,8 +9,9 @@ use cgp_macro_test_util::snapshot_cgp_component;
 
 // Shows: the dyn trait has the provider trait's generics, `where` clause, and associated type, a
 // `&self` receiver before the context parameter, the method's `#[track_caller]`, its own doc line,
-// no default body, and no `IsProviderFor` supertrait; the `AsDyn` and `UseDyn` impls forward every
-// argument by qualified call; the `UseDyn` impl has an `IsProviderFor` pair with the same bounds.
+// and no `IsProviderFor` supertrait; the `AsDyn` and `UseDyn` impls forward every argument by
+// qualified call; the `UseDyn` impl has an `IsProviderFor` pair with the same bounds. The dropped
+// default body shows in `default_method_mut_parameter.rs`, since this trait has no default method.
 snapshot_cgp_component! {
     #[cgp_component(TemplateRenderer)]
     #[derive_dyn]
