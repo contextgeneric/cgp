@@ -168,7 +168,7 @@ fn rejects_a_repeated_attribute() {
 }
 
 /// The attribute takes at most one identifier in parentheses, so trailing tokens and the name-value
-/// form are rejected while it is parsed; the messages are syn's, which `parse_args_with` gives for
+/// form are rejected while it is parsed. The messages are syn's: `parse_args_with` gives them for
 /// leftover tokens and for an attribute without parentheses.
 #[test]
 fn rejects_a_malformed_attribute() {
