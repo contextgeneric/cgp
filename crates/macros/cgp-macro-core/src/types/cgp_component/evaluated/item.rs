@@ -96,7 +96,6 @@ impl EvaluatedCgpComponent {
     /// The `UseContext` and `RedirectLookup` impls always emitted for a component,
     /// plus one `UseDelegate` impl per `#[derive_delegate]` attribute, and the
     /// `UseDyn` impl of a `#[derive_dyn]` component.
-    /// Emits the standard provider impls.
     pub fn to_provider_impls(&self) -> syn::Result<ItemProviderImpls> {
         let mut provider_impls = ItemProviderImpls::default();
 
