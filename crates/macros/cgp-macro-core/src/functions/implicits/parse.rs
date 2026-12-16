@@ -151,22 +151,21 @@ pub fn parse_implicit_attr(attr: &Attribute) -> syn::Result<Option<ImplicitAttr>
         return Ok(None);
     }
 
+    let malformed = || {
+        syn::Error::new_spanned(
+            attr,
+            "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        )
+    };
+
     match &attr.meta {
         Meta::Path(_) => Ok(Some(ImplicitAttr::Bare)),
         Meta::List(list) if !list.tokens.is_empty() => match list.parse_args::<Type>() {
             Ok(getter) => Ok(Some(ImplicitAttr::WithGetter(getter))),
-            Err(_) => Err(malformed_implicit_attr(attr)),
+            Err(_) => Err(malformed()),
         },
-        _ => Err(malformed_implicit_attr(attr)),
+        _ => Err(malformed()),
     }
-}
-
-/// Builds the spanned error for an `#[implicit]` attribute that is neither bare nor one getter.
-fn malformed_implicit_attr(attr: &Attribute) -> syn::Error {
-    syn::Error::new_spanned(
-        attr,
-        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
-    )
 }
 
 /// Returns whether an attribute is an `#[implicit]` attribute with a well-formed form.

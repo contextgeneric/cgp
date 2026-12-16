@@ -161,8 +161,10 @@ fn rejects_implicit_attr_with_empty_arguments() {
 
 #[test]
 fn rejects_implicit_attr_with_multiple_getters() {
-    // `#[implicit]` takes at most one getter type; a second type is rejected with the
-    // same spanned message as the other malformed forms.
+    // Concern: two getter types fell through to syn's unexpected-token error instead of
+    // the malformed-attribute message.
+    // Handled: parse_implicit_attr maps a failed getter parse to the same spanned message
+    // as the other malformed forms.
     assert_macro_rejects_with(
         "cgp_fn with two getter types in `#[implicit(...)]`",
         "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
@@ -171,6 +173,28 @@ fn rejects_implicit_attr_with_multiple_getters() {
                 quote!(),
                 quote!(
                     pub fn greet(&self, #[implicit(CloneField, UseField)] name: String) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_implicit_attr_with_malformed_getter_type() {
+    // Concern: a syntactically invalid getter type could surface syn's parse error
+    // instead of the malformed-attribute message.
+    // Handled: parse_implicit_attr maps a failed getter parse to the same spanned message
+    // as the other malformed forms.
+    assert_macro_rejects_with(
+        "cgp_fn with a malformed getter type in `#[implicit(...)]`",
+        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(&self, #[implicit(CloneField<)] name: String) {
                         let _ = name;
                     }
                 ),
