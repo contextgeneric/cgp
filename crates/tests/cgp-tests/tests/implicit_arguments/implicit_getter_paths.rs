@@ -50,6 +50,9 @@ pub struct Server {
 
 // Property: for all contexts with a nested or differently named field of type T,
 // a getter that names its path binds that field.
+// Relies on: `UseField`'s and `ChainGetters`' `FieldGetter` impls and their tests.
+// Reaches: Person has no field named `name` and Server has no field named `host`,
+// so only the getter path supplies each value.
 #[test]
 fn named_getters_read_renamed_and_nested_fields() {
     let person = Person {

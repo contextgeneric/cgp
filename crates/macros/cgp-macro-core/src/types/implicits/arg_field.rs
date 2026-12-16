@@ -69,7 +69,7 @@ impl ImplicitArgField {
         let field_name = &self.field_name;
         let arg_type = &self.arg_type;
 
-        match &self.read {
+        let read = match &self.read {
             ImplicitRead::Field => {
                 let get_field_expr = GetFieldWithModeExpr {
                     field_mode: self.field_mode.clone(),
@@ -79,43 +79,32 @@ impl ImplicitArgField {
                         field_name: self.field_name.clone().into(),
                     },
                 };
-
-                let statement = parse_internal! {
-                    let #field_name: #arg_type = #get_field_expr;
-                };
-
-                Ok(statement)
+                quote!(#get_field_expr)
             }
             ImplicitRead::Value(getter) => {
                 let tag = self.tag_type();
-                let read = quote! {
+                quote! {
                     <#getter as #ValueGetter<Self, #tag>>::get_value(
                         self,
                         ::core::marker::PhantomData,
                     )
-                };
-
-                let statement = parse_internal! {
-                    let #field_name: #arg_type = #read;
-                };
-
-                Ok(statement)
+                }
             }
             ImplicitRead::Borrow(getter) => {
                 let tag = self.tag_type();
-                let read = quote! {
+                quote! {
                     <#getter as #FieldGetter<Self, #tag>>::get_field(
                         self,
                         ::core::marker::PhantomData,
                     )
-                };
-
-                let statement = parse_internal! {
-                    let #field_name: #arg_type = #read;
-                };
-
-                Ok(statement)
+                }
             }
-        }
+        };
+
+        let statement = parse_internal! {
+            let #field_name: #arg_type = #read;
+        };
+
+        Ok(statement)
     }
 }

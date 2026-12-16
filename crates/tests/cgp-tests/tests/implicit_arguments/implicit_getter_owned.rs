@@ -44,6 +44,9 @@ delegate_and_check_components! {
 // Property: for all contexts with a field `x: T` where `T: Clone`,
 // `#[implicit(CloneField)] x: T` binds a clone, and the field keeps its value
 // after the body changes the clone.
+// Relies on: `CloneField`'s `ValueGetter` impl over `UseContext`'s `FieldGetter`
+// impl.
+// Reaches: the context's field is named `name` and holds a `String`.
 #[test]
 fn clone_field_reads_a_clone_and_leaves_the_field_intact() {
     let person = Person {

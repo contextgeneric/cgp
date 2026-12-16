@@ -40,6 +40,8 @@ delegate_and_check_components! {
 // Property: for all generic providers whose owned implicit argument is a type
 // parameter `Scalar`, the provider applies to every context whose field type is
 // `Copy`, without `Scalar: Copy` among the provider's own bounds.
+// Relies on: `CopyField` checks `Copy` on the concrete field type at the use.
+// Reaches: Rectangle holds `f64` fields, which are `Copy`.
 #[test]
 fn generic_provider_needs_no_copy_bound() {
     let rectangle = Rectangle {

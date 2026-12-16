@@ -60,6 +60,9 @@ delegate_and_check_components! {
 // Property: for all contexts with a field `x: T` where `T: Copy`, a bare owned
 // `#[implicit] x: T` binds a value equal to the field, through `#[cgp_fn]` and
 // `#[cgp_impl]`, for an `f64` and a tuple field.
+// Relies on: `CopyField`'s `ValueGetter` impl over `UseContext`'s `FieldGetter`
+// impl and `copy_value`.
+// Reaches: each context holds the named field with the argument's type.
 #[test]
 fn bare_owned_implicits_copy_their_fields() {
     let rectangle = Rectangle {
