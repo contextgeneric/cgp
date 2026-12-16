@@ -143,22 +143,28 @@ pub enum ImplicitAttr {
 
 /// Parses an `#[implicit]` attribute, rejecting a malformed form.
 ///
-/// Postcondition: `Ok(None)` for another attribute, `Ok(Some(_))` for a bare or getter form, and
-/// `Err` with the message for an empty list or a name-value form.
+/// Postcondition: `Ok(None)` for another attribute, `Ok(Some(_))` for a bare or one well-formed
+/// getter form, and `Err` with the message for an empty list, a name-value form, or a malformed or
+/// multiple getter type.
 pub fn parse_implicit_attr(attr: &Attribute) -> syn::Result<Option<ImplicitAttr>> {
     if !attr.path().is_ident("implicit") {
         return Ok(None);
     }
 
-    match &attr.meta {
-        Meta::Path(_) => Ok(Some(ImplicitAttr::Bare)),
-        Meta::List(list) if !list.tokens.is_empty() => {
-            Ok(Some(ImplicitAttr::WithGetter(list.parse_args::<Type>()?)))
-        }
-        _ => Err(syn::Error::new_spanned(
+    let malformed = || {
+        syn::Error::new_spanned(
             attr,
             "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
-        )),
+        )
+    };
+
+    match &attr.meta {
+        Meta::Path(_) => Ok(Some(ImplicitAttr::Bare)),
+        Meta::List(list) if !list.tokens.is_empty() => match list.parse_args::<Type>() {
+            Ok(getter) => Ok(Some(ImplicitAttr::WithGetter(getter))),
+            Err(_) => Err(malformed()),
+        },
+        _ => Err(malformed()),
     }
 }
 
