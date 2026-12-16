@@ -6,7 +6,7 @@ use crate::exports::{CopyValue, MRef, OptionAsRef};
 
 /// The conversion a getter body applies to a raw field read, chosen from the
 /// getter method's return type by [`parse_field_type`](crate::functions::parse_field_type).
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FieldMode {
     /// Return the field by reference.
     Reference,

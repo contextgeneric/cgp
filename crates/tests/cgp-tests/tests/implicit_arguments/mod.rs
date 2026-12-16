@@ -41,3 +41,11 @@ pub mod cgp_fn_mut_self_owned;
 pub mod cgp_impl_implicit_generic_no_copy;
 pub mod owned_copy;
 pub mod owned_copy_clone_concern;
+
+// Getter arguments on `#[implicit]`: owned and borrowed forms, named and nested
+// paths, a `#[cgp_impl]` with de-duplicated predicates, and the new getter snapshots.
+pub mod cgp_fn_implicit_borrow;
+pub mod cgp_fn_implicit_getter;
+pub mod cgp_impl_implicit_getters;
+pub mod implicit_getter_owned;
+pub mod implicit_getter_paths;

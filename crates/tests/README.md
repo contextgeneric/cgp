@@ -73,6 +73,7 @@ per part of the macros it checks:
   and impl predicates.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
+- `implicit_read` for the getter table that the `#[implicit]` read decision follows.
 - `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
   generic parameters, and `impl Trait` positions, and the trait's associated items.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

@@ -3,7 +3,7 @@ use std::mem;
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
 use syn::visit::{self, Visit};
-use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Receiver};
+use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Receiver, Type};
 
 use crate::functions::parse_field_type_with;
 use crate::types::implicits::{ImplicitArgField, ImplicitArgFields, implicit_read};
@@ -64,6 +64,13 @@ pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<Imp
     }
 
     let arg_type = arg.ty.as_ref().clone();
+    let mut getter = None;
+
+    for attr in &arg.attrs {
+        if let Some(ImplicitAttr::WithGetter(parsed)) = parse_implicit_attr(attr)? {
+            getter = Some(parsed);
+        }
+    }
 
     // `parse_field_type` derives the field-access mutability from the reference in
     // the argument type — the outer `&mut` of a `&mut T`/`&mut [T]`, or the inner
@@ -72,7 +79,8 @@ pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<Imp
     // an immutably-typed argument.
     let (field_type, field_mode, field_mut) =
         parse_field_type_with(&arg_type, &receiver.mutability, true)?;
-    let read = implicit_read(&field_mode, field_mut);
+    let read = implicit_read(getter, &field_mode, field_mut)
+        .map_err(|rejection| syn::Error::new_spanned(&arg.ty, rejection.message()))?;
 
     let spec = ImplicitArgField {
         field_name: pat_ident.ident.clone(),
@@ -113,31 +121,56 @@ pub fn is_implicit_arg(arg: &mut PatType) -> syn::Result<bool> {
 
     let attrs = mem::take(&mut arg.attrs);
 
-    for attr in attrs {
-        if is_implicit_attr(&attr) {
+    for attr in &attrs {
+        if parse_implicit_attr(attr)?.is_some() {
             res = true;
-        } else if attr.path().is_ident("implicit") {
-            // `#[implicit]` is a bare marker; a list or name-value form such as
-            // `#[implicit(...)]` or `#[implicit = ...]` is a mistake. Reject it here
-            // rather than leaving the stray attribute on the parameter, where it
-            // would surface far downstream as an obscure "cannot find attribute
-            // `implicit`" error.
-            return Err(syn::Error::new_spanned(
-                &attr,
-                "`#[implicit]` does not take any arguments; write it as a bare `#[implicit]`",
-            ));
-        } else {
-            arg.attrs.push(attr);
         }
     }
+
+    arg.attrs = attrs;
 
     Ok(res)
 }
 
-/// Returns whether an attribute is the bare `#[implicit]` marker.
-pub fn is_implicit_attr(attr: &Attribute) -> bool {
+/// The form of an `#[implicit]` attribute.
+#[allow(clippy::large_enum_variant)]
+pub enum ImplicitAttr {
+    /// A bare `#[implicit]`.
+    Bare,
+    /// `#[implicit(G)]`, naming the argument's getter type.
+    WithGetter(Type),
+}
+
+/// Parses an `#[implicit]` attribute, rejecting a malformed form.
+///
+/// Postcondition: `Ok(None)` for another attribute, `Ok(Some(_))` for a bare or getter form, and
+/// `Err` with the message for an empty list or a name-value form.
+pub fn parse_implicit_attr(attr: &Attribute) -> syn::Result<Option<ImplicitAttr>> {
+    if !attr.path().is_ident("implicit") {
+        return Ok(None);
+    }
+
     match &attr.meta {
-        Meta::Path(path) => path.is_ident("implicit"),
+        Meta::Path(_) => Ok(Some(ImplicitAttr::Bare)),
+        Meta::List(list) if !list.tokens.is_empty() => {
+            Ok(Some(ImplicitAttr::WithGetter(list.parse_args::<Type>()?)))
+        }
+        _ => Err(syn::Error::new_spanned(
+            attr,
+            "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        )),
+    }
+}
+
+/// Returns whether an attribute is an `#[implicit]` attribute with a well-formed form.
+pub fn is_implicit_attr(attr: &Attribute) -> bool {
+    if !attr.path().is_ident("implicit") {
+        return false;
+    }
+
+    match &attr.meta {
+        Meta::Path(_) => true,
+        Meta::List(list) => !list.tokens.is_empty(),
         _ => false,
     }
 }

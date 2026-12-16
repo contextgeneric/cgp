@@ -2,7 +2,7 @@ use quote::quote;
 use syn::token::Mut;
 use syn::{Ident, Stmt, Type, WherePredicate, parse_quote};
 
-use crate::exports::ValueGetter;
+use crate::exports::{FieldGetter, ValueGetter};
 use crate::parse_internal;
 use crate::types::field::{FieldName, HasFieldBound};
 use crate::types::getter::{FieldMode, GetFieldExpr, GetFieldWithModeExpr};
@@ -41,7 +41,7 @@ impl ImplicitArgField {
                 field_mode: self.field_mode.clone(),
                 tag_type: self.tag_type(),
             }),
-            ImplicitRead::Value(_) => None,
+            ImplicitRead::Value(_) | ImplicitRead::Borrow(_) => None,
         }
     }
 
@@ -54,6 +54,12 @@ impl ImplicitArgField {
                 let field_type = &self.field_type;
 
                 Some(parse_quote!(#getter: #ValueGetter<Self, #tag, Value = #field_type>))
+            }
+            ImplicitRead::Borrow(getter) => {
+                let tag = self.tag_type();
+                let field_type = &self.field_type;
+
+                Some(parse_quote!(#getter: #FieldGetter<Self, #tag, Value = #field_type>))
             }
         }
     }
@@ -84,6 +90,21 @@ impl ImplicitArgField {
                 let tag = self.tag_type();
                 let read = quote! {
                     <#getter as #ValueGetter<Self, #tag>>::get_value(
+                        self,
+                        ::core::marker::PhantomData,
+                    )
+                };
+
+                let statement = parse_internal! {
+                    let #field_name: #arg_type = #read;
+                };
+
+                Ok(statement)
+            }
+            ImplicitRead::Borrow(getter) => {
+                let tag = self.tag_type();
+                let read = quote! {
+                    <#getter as #FieldGetter<Self, #tag>>::get_field(
                         self,
                         ::core::marker::PhantomData,
                     )
