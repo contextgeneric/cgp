@@ -9,12 +9,13 @@ pub use cgp_component::{
 pub use cgp_error::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext, HasErrorType,
 };
-pub use cgp_field::impls::{IsMut, IsNothing, IsPresent, IsRef, IsVoid, UseField};
+pub use cgp_field::functions::copy_value;
+pub use cgp_field::impls::{CopyField, IsMut, IsNothing, IsPresent, IsRef, IsVoid, UseField};
 pub use cgp_field::traits::{
     BuildField, ExtractField, FieldGetter, FinalizeBuild, FinalizeExtract, FromFields, FromVariant,
     HasBuilder, HasExtractor, HasExtractorMut, HasExtractorRef, HasField, HasFieldMut, HasFields,
     HasFieldsRef, IntoBuilder, MapType, MapTypeRef, MutFieldGetter, OptionAsRef, PartialData,
-    ToFields, ToFieldsRef, UpdateField,
+    ToFields, ToFieldsRef, UpdateField, ValueGetter,
 };
 pub use cgp_field::types::{Chars, Cons, Either, Field, Index, Life, MRef, Nil, Symbol, Void};
 pub use cgp_log::{
