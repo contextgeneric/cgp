@@ -1,7 +1,7 @@
 //! One unit test per file, each self-contained at module scope.
 
 // `#[cgp_fn]` expansion snapshots (this concept owns them): how `#[implicit]`
-// arguments become `HasField` bounds and field reads.
+// arguments become `HasField` or getter bounds and field reads.
 pub mod cgp_fn_calling_fn;
 pub mod cgp_fn_custom_trait_name;
 pub mod cgp_fn_greet;

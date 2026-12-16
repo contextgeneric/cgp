@@ -336,6 +336,31 @@ fn rejects_a_getter_that_names_a_method_generic() {
 }
 
 #[test]
+fn rejects_a_named_getter_that_disagrees_on_a_field_type() {
+    assert_macro_rejects_with(
+        "`name` through `CloneField` as `String` and `u32`",
+        "the implicit argument `name` reads its field as `u32` here and as `String` in another \
+         function; every function of a module must read a field as one type",
+        || {
+            cgp_module(
+                quote!(),
+                quote! {
+                    pub mod people {
+                        pub fn first(&self, #[implicit(CloneField)] name: String) -> String {
+                            name
+                        }
+
+                        pub fn second(&self, #[implicit(CloneField)] name: u32) -> u32 {
+                            name
+                        }
+                    }
+                },
+            )
+        },
+    );
+}
+
+#[test]
 fn accepts_two_getters_on_one_field() {
     // Property: two named getters on one field key their predicates by the getter's tokens and
     // the field's name, so predicates on different getters cannot contradict each other.

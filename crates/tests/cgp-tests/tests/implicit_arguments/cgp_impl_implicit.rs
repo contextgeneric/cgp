@@ -3,10 +3,9 @@
 //! A provider method can take `#[implicit]` args just like `#[cgp_fn]`; the
 //! provider then depends on the context's fields. `implicit_arguments` owns the
 //! `#[cgp_impl]`-with-`#[implicit]` snapshot: the expansion drops the implicit
-//! parameters from the signature, reads them from the context via
-//! `HasField`/`get_field`, and adds the field bounds to the provider's
-//! `IsProviderFor` impl. (The basic, no-implicit `#[cgp_impl]` snapshot lives in
-//! `basic_delegation`.)
+//! parameters from the signature, reads them from the context through the field or
+//! getter bounds, and adds those bounds to the provider's `IsProviderFor` impl.
+//! (The basic, no-implicit `#[cgp_impl]` snapshot lives in `basic_delegation`.)
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_impl.md and
 //! cgp-knowledge-base/cgp/reference/attributes/implicit.md.
