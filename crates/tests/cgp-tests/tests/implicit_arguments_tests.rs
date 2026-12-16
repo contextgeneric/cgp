@@ -1,6 +1,6 @@
 //! Entrypoint for the `implicit_arguments` concept.
 //!
-//! Covers `#[implicit]` arguments — parameters removed from a `#[cgp_fn]` or
+//! Covers `#[implicit]` arguments: parameters removed from a `#[cgp_fn]` or
 //! `#[cgp_impl]` signature and read from the context's fields through `HasField`
 //! or a getter provider, with `CopyField` the default for owned values. This
 //! concept owns the `#[cgp_fn]` expansion snapshots (showing the generated field

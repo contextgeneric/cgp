@@ -17,7 +17,7 @@ pub trait CanRead {
 
 // Shows: a block whose methods read one field bare, as `&T`, and through a getter
 // keeps one `HasField`, one `CopyField: ValueGetter`, and one `CloneField: ValueGetter`
-// predicate; a second identical bare owned read adds no predicate.
+// predicate; a second identical bare owned read does not add a predicate.
 snapshot_cgp_impl! {
     #[cgp_impl(new ReadFromFields)]
     impl Reader {

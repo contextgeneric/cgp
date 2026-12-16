@@ -401,11 +401,12 @@ fn reject_duplicates<'a>(idents: impl Iterator<Item = &'a Ident>) -> syn::Result
     Ok(())
 }
 
-/// Rejects an `#[implicit]` argument whose type names a generic parameter of its function: its
-/// `HasField` bound goes on the impl, where the method's parameters are not in scope.
+/// Rejects an `#[implicit]` argument whose type or getter names a generic parameter of its
+/// function: its field or getter bound goes on the impl, where the method's parameters are not in
+/// scope.
 ///
-/// Postcondition: `Ok` exactly when no `#[implicit]` argument's type has a path whose first
-/// segment is one of the function's type or const parameters.
+/// Postcondition: `Ok` exactly when neither an `#[implicit]` argument's type nor its getter has a
+/// path whose first segment is one of the function's type or const parameters.
 pub fn reject_implicit_method_generics(item_fn: &ItemFn) -> syn::Result<()> {
     let generics: BTreeSet<String> = item_fn
         .sig

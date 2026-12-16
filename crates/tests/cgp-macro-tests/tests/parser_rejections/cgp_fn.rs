@@ -1,5 +1,5 @@
 //! `#[cgp_fn]` rejects the implicit-argument shapes it cannot lower: an implicit
-//! argument on a function with no `self` receiver, a `mut` binding pattern on an
+//! argument on a function that lacks a `self` receiver, a `mut` binding pattern on an
 //! implicit argument, a `&mut` implicit argument that is not the sole implicit
 //! (its exclusive borrow of the context would conflict with reading any other
 //! field), a `&mut`-reference implicit under a `&self` receiver (a mutable field

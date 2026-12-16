@@ -1,7 +1,7 @@
 //! `#[cgp_fn]` with an owned, non-path `#[implicit]` argument (a tuple).
 //!
 //! Owned implicit arguments are read by value through `CopyField` and copied
-//! regardless of their shape — a tuple, an array, or a plain path type all name
+//! regardless of their shape: a tuple, an array, or a plain path type all name
 //! a `Value = T` field.
 //! This pins that a tuple field is accepted rather than rejected.
 //!
