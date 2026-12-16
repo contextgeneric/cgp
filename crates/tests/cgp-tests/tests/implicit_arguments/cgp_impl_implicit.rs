@@ -19,8 +19,7 @@ pub trait CanCalculateArea {
 }
 
 // Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
-// predicate and a `get_value` binding, and the bare reference arguments beside it keep
-// their joined `HasField` bound.
+// predicate and a `get_value` binding.
 snapshot_cgp_impl! {
     #[cgp_impl(new RectangleArea)]
     impl AreaCalculator {

@@ -22,8 +22,7 @@ pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) ->
 }
 
 // Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
-// predicate and a `get_value` binding, and the bare reference arguments beside it keep
-// their joined `HasField` bound.
+// predicate and a `get_value` binding.
 snapshot_cgp_fn! {
     #[cgp_fn]
     #[uses(RectangleArea)]
