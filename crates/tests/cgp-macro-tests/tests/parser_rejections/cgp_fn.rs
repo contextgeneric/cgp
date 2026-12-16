@@ -160,6 +160,26 @@ fn rejects_implicit_attr_with_empty_arguments() {
 }
 
 #[test]
+fn rejects_implicit_attr_with_multiple_getters() {
+    // `#[implicit]` takes at most one getter type; a second type is rejected with the
+    // same spanned message as the other malformed forms.
+    assert_macro_rejects_with(
+        "cgp_fn with two getter types in `#[implicit(...)]`",
+        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(&self, #[implicit(CloneField, UseField)] name: String) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
 fn rejects_implicit_attr_name_value() {
     // The name-value form `#[implicit = ...]` is likewise rejected: `#[implicit]`
     // takes either nothing or one getter type.
