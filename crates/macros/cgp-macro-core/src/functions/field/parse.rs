@@ -116,7 +116,7 @@ pub fn parse_field_type_with(
             }
         }
         // Any other owned type (a tuple, an array, and so on) is read by value and
-        // cloned, exactly like an owned path type.
+        // copied, exactly like an owned path type.
         _ => Ok((return_type.clone(), FieldMode::Copy, None)),
     }
 }

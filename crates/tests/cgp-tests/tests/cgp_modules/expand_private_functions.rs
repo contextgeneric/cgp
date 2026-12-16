@@ -25,8 +25,8 @@ snapshot_cgp_module! {
     }
 
     // Shows: `Counters` declares `count` and `base`; `__CountersPrivate: Counters` declares `step`;
-    //   both impls carry the same `HasField` bound on `start`, and neither carries
-    //   `Self: Counters`.
+    //   both impls carry the same `CopyField: ValueGetter<Self, Symbol!("start"), Value = u32>`
+    //   predicate, and neither carries `Self: Counters`.
     expand_module_private_functions(output) {
         insta::assert_snapshot!(output, @"
         mod counters {
@@ -39,26 +39,20 @@ snapshot_cgp_module! {
             }
             impl<__Context__> Counters for __Context__
             where
-                Self: HasField<
+                CopyField: ValueGetter<
+                    Self,
                     Symbol<5, Chars<'s', Chars<'t', Chars<'a', Chars<'r', Chars<'t', Nil>>>>>>,
                     Value = u32,
                 >,
             {
                 fn count(&self) -> u32 {
-                    let start: u32 = ::core::clone::Clone::clone(
-                        HasField::get_field(
-                            self,
-                            ::core::marker::PhantomData::<
-                                Symbol<
-                                    5,
-                                    Chars<
-                                        's',
-                                        Chars<'t', Chars<'a', Chars<'r', Chars<'t', Nil>>>>,
-                                    >,
-                                >,
-                            >,
-                        ),
-                    );
+                    let start: u32 = <CopyField as ValueGetter<
+                        Self,
+                        Symbol<
+                            5,
+                            Chars<'s', Chars<'t', Chars<'a', Chars<'r', Chars<'t', Nil>>>>>,
+                        >,
+                    >>::get_value(self, ::core::marker::PhantomData);
                     self.step(start)
                 }
                 fn base(&self) -> u32 {
@@ -72,7 +66,8 @@ snapshot_cgp_module! {
             }
             impl<__Context__> __CountersPrivate for __Context__
             where
-                Self: HasField<
+                CopyField: ValueGetter<
+                    Self,
                     Symbol<5, Chars<'s', Chars<'t', Chars<'a', Chars<'r', Chars<'t', Nil>>>>>>,
                     Value = u32,
                 >,

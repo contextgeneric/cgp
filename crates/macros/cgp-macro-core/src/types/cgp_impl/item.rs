@@ -32,7 +32,7 @@ impl ItemCgpImpl {
         let self_type: Type = parse_internal!(Self);
 
         let implicit_args = ImplicitArgFields::extract_from_impl_items(&mut item_impl.items)?;
-        implicit_args.add_type_param_bounds(&self_type, &mut item_impl.generics)?;
+        implicit_args.add_bounds(&self_type, &mut item_impl.generics)?;
         attributes
             .uses
             .add_type_param_bounds(&self_type, &mut item_impl.generics)?;

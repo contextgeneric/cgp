@@ -1,14 +1,15 @@
 //! `#[cgp_fn]` rejects the implicit-argument shapes it cannot lower: an implicit
-//! argument on a function with no `self` receiver, a `mut` binding pattern on an
+//! argument on a function that lacks a `self` receiver, a `mut` binding pattern on an
 //! implicit argument, a `&mut` implicit argument that is not the sole implicit
 //! (its exclusive borrow of the context would conflict with reading any other
 //! field), a `&mut`-reference implicit under a `&self` receiver (a mutable field
 //! read requires `&mut self`), an optional slice reference (the `Option<&T>` form
-//! would read an unsized `Option<[T]>` field), and a malformed `#[implicit]`
-//! attribute carrying arguments. Each is a rejection the macro makes during expansion (a returned
-//! `Err`), so it is pinned by driving the entrypoint directly here rather than by a
-//! `trybuild` compile-fail fixture, which is reserved for input the macro accepts
-//! but whose expansion then fails to compile. One case pins a Known issue instead:
+//! would read an unsized `Option<[T]>` field), a malformed `#[implicit]` attribute,
+//! and a getter on a form that cannot name one. Each is a rejection the macro makes
+//! during expansion (a returned `Err`), so it is pinned by driving the entrypoint
+//! directly here rather than by a `trybuild` compile-fail fixture, which is
+//! reserved for input the macro accepts but whose expansion then fails to compile.
+//! One case pins a Known issue instead:
 //! a function named with a raw identifier makes the macro panic.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Tests) for these failure cases,
@@ -139,37 +140,141 @@ fn rejects_optional_slice_implicit() {
 }
 
 #[test]
-fn rejects_implicit_attr_with_arguments() {
-    // `#[implicit]` is a bare marker attribute; a list form such as
-    // `#[implicit(foo)]` is a mistake and is rejected with a spanned error, rather
-    // than left on the parameter to surface downstream as an obscure "cannot find
-    // attribute `implicit`" error.
-    assert_macro_rejects("cgp_fn with a `#[implicit(...)]` attribute", || {
-        cgp_macro_lib::cgp_fn(
-            quote!(),
-            quote!(
-                pub fn greet(&self, #[implicit(foo)] name: &str) {
-                    let _ = name;
-                }
-            ),
-        )
-    });
+fn rejects_implicit_attr_with_empty_arguments() {
+    // `#[implicit]` takes either nothing or one getter type; an empty list is
+    // rejected with a spanned error rather than left on the parameter.
+    assert_macro_rejects_with(
+        "cgp_fn with a `#[implicit()]` attribute",
+        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(&self, #[implicit()] name: &str) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
 }
 
 #[test]
 fn rejects_implicit_attr_name_value() {
     // The name-value form `#[implicit = ...]` is likewise rejected: `#[implicit]`
-    // takes no arguments in any form.
-    assert_macro_rejects("cgp_fn with a `#[implicit = ...]` attribute", || {
-        cgp_macro_lib::cgp_fn(
-            quote!(),
-            quote!(
-                pub fn greet(&self, #[implicit = 1] name: &str) {
-                    let _ = name;
-                }
-            ),
-        )
-    });
+    // takes either nothing or one getter type.
+    assert_macro_rejects_with(
+        "cgp_fn with a `#[implicit = ...]` attribute",
+        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(&self, #[implicit = 1] name: &str) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_getter_on_mutable_implicit() {
+    assert_macro_rejects_with(
+        "cgp_fn with a getter on a `&mut` implicit",
+        "`#[implicit(...)]` cannot name a getter on a mutable implicit argument; a getter \
+         would need `MutFieldGetter`, which `ChainGetters` lacks; read the field with a \
+         bare `#[implicit]`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn set(&mut self, #[implicit(CloneField)] value: &mut u8) {
+                        *value = 1;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_getter_on_str_implicit() {
+    assert_macro_rejects_with(
+        "cgp_fn with a getter on a `&str` implicit",
+        "`#[implicit(...)]` cannot name a getter on a `&str` argument; a `FieldGetter`'s \
+         `Value` is `Sized`, so `Value = str` cannot hold; read a `&String` argument instead",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(&self, #[implicit(CloneField)] name: &str) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_getter_on_slice_implicit() {
+    assert_macro_rejects_with(
+        "cgp_fn with a getter on a `&[T]` implicit",
+        "`#[implicit(...)]` cannot name a getter on a `&[T]` argument; a `FieldGetter`'s \
+         `Value` is `Sized`, so `Value = [T]` cannot hold; read a `&Vec<T>` argument instead",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn count(&self, #[implicit(CloneField)] items: &[u8]) {
+                        let _ = items;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_getter_on_option_ref_implicit() {
+    assert_macro_rejects_with(
+        "cgp_fn with a getter on an `Option<&T>` implicit",
+        "`#[implicit(...)]` cannot name a getter on an `Option<&...>` argument; without a \
+         conversion the read would be an owned value that borrows from the context, and a \
+         `ValueGetter`'s value cannot borrow; read `&Option<T>` instead",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn slot(&self, #[implicit(CloneField)] slot: Option<&u8>) {
+                        let _ = slot;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_getter_on_mref_implicit() {
+    assert_macro_rejects_with(
+        "cgp_fn with a getter on an `MRef` implicit",
+        "`#[implicit(...)]` cannot name a getter on an `MRef` argument; without a \
+         conversion the read would be an owned value that borrows from the context, and a \
+         `ValueGetter`'s value cannot borrow; read `&T` instead",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn borrowed(&self, #[implicit(CloneField)] name: MRef<'_, String>) {
+                        let _ = name;
+                    }
+                ),
+            )
+        },
+    );
 }
 
 #[test]

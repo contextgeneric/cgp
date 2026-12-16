@@ -1,6 +1,6 @@
 //! `#[cgp_auto_getter]` returning an owned `Self::Name` where the associated type
-//! is `Copy`: the blanket impl reads the field named after the method and
-//! `.clone()`s it out by value. The abstract `HasNameType` and the
+//! is `Copy`: the blanket impl reads the field named after the method and copies
+//! it out by value through `copy_value`. The abstract `HasNameType` and the
 //! `delegate_components!` wiring are written plainly here (their expansions are
 //! owned by the `abstract_types` and `basic_delegation` concepts).
 //!
@@ -14,6 +14,7 @@ pub trait HasNameType {
     type Name;
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_auto_getter! {
     #[cgp_auto_getter]
     pub trait HasName: HasNameType<Name: Copy> {
@@ -34,7 +35,7 @@ snapshot_cgp_auto_getter! {
             >,
         {
             fn name(&self) -> __Context__::Name {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         self,
                         ::core::marker::PhantomData::<
@@ -60,7 +61,7 @@ delegate_components! {
 }
 
 #[test]
-pub fn test_clone_auto_getter() {
+pub fn test_copy_auto_getter() {
     let context = App { name: "Alice" };
 
     assert_eq!(context.name(), "Alice");

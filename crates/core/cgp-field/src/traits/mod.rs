@@ -19,6 +19,7 @@ mod take_field;
 mod to_fields;
 mod transform_map;
 mod update_field;
+mod value_getter;
 
 pub use append_product::*;
 pub use build_field::*;
@@ -41,3 +42,4 @@ pub use take_field::*;
 pub use to_fields::*;
 pub use transform_map::*;
 pub use update_field::*;
+pub use value_getter::*;

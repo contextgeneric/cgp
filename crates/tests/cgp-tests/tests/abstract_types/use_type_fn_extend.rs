@@ -23,6 +23,8 @@ pub trait HasScalarType {
     type Scalar: Mul<Output = Self::Scalar> + Copy;
 }
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding.
 snapshot_cgp_fn! {
     #[cgp_fn]
     #[extend(HasScalarType)]
@@ -44,11 +46,27 @@ snapshot_cgp_fn! {
         impl<__Context__> RectangleArea for __Context__
         where
             Self: HasScalarType,
-            Self: HasField<
+            CopyField: ValueGetter<
+                Self,
+                Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
+                Value = Self::Scalar,
+            >,
+            CopyField: ValueGetter<
+                Self,
+                Symbol<
+                    6,
+                    Chars<'h', Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>>,
+                >,
+                Value = Self::Scalar,
+            >,
+        {
+            fn rectangle_area(&self) -> Self::Scalar {
+                let width: Self::Scalar = <CopyField as ValueGetter<
+                    Self,
                     Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
-                    Value = Self::Scalar,
-                >
-                + HasField<
+                >>::get_value(self, ::core::marker::PhantomData);
+                let height: Self::Scalar = <CopyField as ValueGetter<
+                    Self,
                     Symbol<
                         6,
                         Chars<
@@ -56,38 +74,7 @@ snapshot_cgp_fn! {
                             Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>,
                         >,
                     >,
-                    Value = Self::Scalar,
-                >,
-        {
-            fn rectangle_area(&self) -> Self::Scalar {
-                let width: Self::Scalar = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                5,
-                                Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>,
-                            >,
-                        >,
-                    ),
-                );
-                let height: Self::Scalar = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                6,
-                                Chars<
-                                    'h',
-                                    Chars<
-                                        'e',
-                                        Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>,
-                                    >,
-                                >,
-                            >,
-                        >,
-                    ),
-                );
+                >>::get_value(self, ::core::marker::PhantomData);
                 width * height
             }
         }

@@ -1,16 +1,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use quote::ToTokens;
+use quote::{ToTokens, quote};
 use syn::visit::{self, Visit};
 use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Lifetime, Type, TypePath, Visibility};
 
-use crate::functions::is_implicit_attr;
+use crate::exports::CopyField;
+use crate::functions::{ImplicitAttr, is_implicit_attr, parse_implicit_attr};
 use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
-use crate::types::implicits::ImplicitArgField;
+use crate::types::implicits::{ImplicitArgField, ImplicitRead};
 
 /// Rejects a function or a module type whose visibility is neither `pub` nor private.
 ///
@@ -400,11 +401,12 @@ fn reject_duplicates<'a>(idents: impl Iterator<Item = &'a Ident>) -> syn::Result
     Ok(())
 }
 
-/// Rejects an `#[implicit]` argument whose type names a generic parameter of its function: its
-/// `HasField` bound goes on the impl, where the method's parameters are not in scope.
+/// Rejects an `#[implicit]` argument whose type or getter names a generic parameter of its
+/// function: its field or getter bound goes on the impl, where the method's parameters are not in
+/// scope.
 ///
-/// Postcondition: `Ok` exactly when no `#[implicit]` argument's type has a path whose first
-/// segment is one of the function's type or const parameters.
+/// Postcondition: `Ok` exactly when neither an `#[implicit]` argument's type nor its getter has a
+/// path whose first segment is one of the function's type or const parameters.
 pub fn reject_implicit_method_generics(item_fn: &ItemFn) -> syn::Result<()> {
     let generics: BTreeSet<String> = item_fn
         .sig
@@ -435,6 +437,11 @@ pub fn reject_implicit_method_generics(item_fn: &ItemFn) -> syn::Result<()> {
             generics: &generics,
             found: None,
         };
+        for attr in &arg.attrs {
+            if let Some(ImplicitAttr::WithGetter(getter)) = parse_implicit_attr(attr)? {
+                finder.visit_type(&getter);
+            }
+        }
         finder.visit_type(&arg.ty);
 
         if let Some(generic) = finder.found {
@@ -492,8 +499,24 @@ pub fn pinned_field_type(field: &ImplicitArgField) -> Option<&Type> {
 /// to different types, which would give the shared `where` clause two equality bounds on the
 /// field (`E0284`).
 ///
-/// Postcondition: `Ok` exactly when, for each field name, every `pinned_field_type` among
-/// `fields` with that name is the same type, compared by its tokens.
+/// The key under which the conflict check compares an argument's pinned field type: bare
+/// arguments are keyed by the field name, and named getters by the getter's tokens and the name.
+fn implicit_field_key(field: &ImplicitArgField) -> String {
+    match &field.read {
+        ImplicitRead::Field => field.field_name.to_string(),
+        ImplicitRead::Value(getter)
+            if getter.to_token_stream().to_string() == quote!(#CopyField).to_string() =>
+        {
+            field.field_name.to_string()
+        }
+        ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) => {
+            format!("{}::{}", getter.to_token_stream(), field.field_name)
+        }
+    }
+}
+
+/// Postcondition: `Ok` exactly when, for each key, every `pinned_field_type` among `fields` with
+/// that key is the same type, compared by its tokens.
 pub fn reject_conflicting_implicit_fields(fields: &[ImplicitArgField]) -> syn::Result<()> {
     let mut pinned: BTreeMap<String, String> = BTreeMap::new();
 
@@ -502,7 +525,7 @@ pub fn reject_conflicting_implicit_fields(fields: &[ImplicitArgField]) -> syn::R
             continue;
         };
 
-        let name = field.field_name.to_string();
+        let name = implicit_field_key(field);
         let tokens = field_type.to_token_stream().to_string();
 
         match pinned.get(&name) {

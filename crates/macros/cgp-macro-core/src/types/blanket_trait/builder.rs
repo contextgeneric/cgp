@@ -236,7 +236,7 @@ impl BlanketTraitBuilder<'_> {
         }
 
         self.implicit_args
-            .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
+            .add_bounds(&self_type, &mut item_impl.generics)?;
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
         attributes
