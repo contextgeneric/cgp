@@ -7,7 +7,7 @@
 pub mod assoc_type_auto_getter;
 pub mod assoc_type_self_referential_auto;
 pub mod auto_getter_generic;
-pub mod clone_auto;
+pub mod copy_auto;
 pub mod mref_auto;
 pub mod mut_option_auto;
 pub mod mut_option_str_auto;
@@ -24,7 +24,8 @@ pub mod string_auto;
 // getter component, its return-type shapes, and its `provider`/`name` overrides.
 pub mod assoc_type_getter;
 pub mod assoc_type_self_referential;
-pub mod clone;
+pub mod copy;
+pub mod copy_concern;
 pub mod mref;
 pub mod mut_getter;
 pub mod mut_slice;

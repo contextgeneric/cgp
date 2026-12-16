@@ -1,8 +1,8 @@
 //! `#[cgp_getter]` returning an owned `Self::Name` where the associated type is
-//! `Copy`: the getter reads the field and `.clone()`s it out by value. The
-//! abstract `HasNameType` and the `delegate_components!` wiring are written
-//! plainly here (their expansions are owned by the `abstract_types` and
-//! `basic_delegation` concepts).
+//! `Copy`: the getter reads the field and copies it out by value through
+//! `copy_value`. The abstract `HasNameType` and the `delegate_components!`
+//! wiring are written plainly here (their expansions are owned by the
+//! `abstract_types` and `basic_delegation` concepts).
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_getter.md and
 //! cgp-knowledge-base/cgp/reference/providers/use_field.md.
@@ -16,6 +16,7 @@ pub trait HasNameType {
     type Name;
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_getter! {
     #[cgp_getter]
     pub trait HasName: HasNameType<Name: Copy> {
@@ -108,7 +109,7 @@ snapshot_cgp_getter! {
             >,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         __context__,
                         ::core::marker::PhantomData::<
@@ -132,7 +133,7 @@ snapshot_cgp_getter! {
             __Context__: HasField<__Tag__, Value = __Context__::Name>,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(__context__, ::core::marker::PhantomData::<__Tag__>),
                 )
             }
@@ -153,7 +154,7 @@ snapshot_cgp_getter! {
             >,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                ::core::clone::Clone::clone(
+                copy_value(
                     __Provider__::get_field(
                         __context__,
                         ::core::marker::PhantomData::<NameGetterComponent>,
@@ -188,7 +189,7 @@ delegate_components! {
 }
 
 #[test]
-pub fn test_clone_getter() {
+pub fn test_copy_getter() {
     let context = App { name: "Alice" };
 
     assert_eq!(context.name(), "Alice");

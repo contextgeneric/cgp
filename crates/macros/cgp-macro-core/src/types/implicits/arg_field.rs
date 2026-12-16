@@ -1,6 +1,8 @@
+use quote::quote;
 use syn::token::Mut;
-use syn::{Ident, Stmt, Type};
+use syn::{Ident, Stmt, Type, WherePredicate, parse_quote};
 
+use crate::exports::ValueGetter;
 use crate::parse_internal;
 use crate::types::field::{FieldName, HasFieldBound};
 use crate::types::getter::{FieldMode, GetFieldExpr, GetFieldWithModeExpr};
@@ -24,18 +26,35 @@ pub struct ImplicitArgField {
 }
 
 impl ImplicitArgField {
-    /// Builds the `HasField` bound the argument requires.
-    pub fn to_has_field_bound(&self) -> syn::Result<HasFieldBound> {
+    /// The argument's field tag type.
+    fn tag_type(&self) -> Type {
         let field_name = FieldName::from(self.field_name.clone());
-        let tag_type = parse_internal!(#field_name);
+        parse_quote!(#field_name)
+    }
 
+    /// Builds the `HasField` bound a bare field read requires.
+    pub fn to_has_field_bound(&self) -> Option<HasFieldBound> {
         match &self.read {
-            ImplicitRead::Field => Ok(HasFieldBound {
+            ImplicitRead::Field => Some(HasFieldBound {
                 field_type: self.field_type.clone(),
                 field_mut: self.field_mut,
                 field_mode: self.field_mode.clone(),
-                tag_type,
+                tag_type: self.tag_type(),
             }),
+            ImplicitRead::Value(_) => None,
+        }
+    }
+
+    /// Builds the predicate of a read through a getter; `None` for a bare reference.
+    pub fn to_getter_predicate(&self) -> Option<WherePredicate> {
+        match &self.read {
+            ImplicitRead::Field => None,
+            ImplicitRead::Value(getter) => {
+                let tag = self.tag_type();
+                let field_type = &self.field_type;
+
+                Some(parse_quote!(#getter: #ValueGetter<Self, #tag, Value = #field_type>))
+            }
         }
     }
 
@@ -57,6 +76,21 @@ impl ImplicitArgField {
 
                 let statement = parse_internal! {
                     let #field_name: #arg_type = #get_field_expr;
+                };
+
+                Ok(statement)
+            }
+            ImplicitRead::Value(getter) => {
+                let tag = self.tag_type();
+                let read = quote! {
+                    <#getter as #ValueGetter<Self, #tag>>::get_value(
+                        self,
+                        ::core::marker::PhantomData,
+                    )
+                };
+
+                let statement = parse_internal! {
+                    let #field_name: #arg_type = #read;
                 };
 
                 Ok(statement)

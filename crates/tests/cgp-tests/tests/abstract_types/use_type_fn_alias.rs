@@ -21,6 +21,9 @@ pub trait HasScalarType {
     type Scalar;
 }
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding, and the bare reference arguments beside it keep
+// their joined `HasField` bound.
 snapshot_cgp_fn! {
     #[cgp_fn]
     #[use_type(HasScalarType.{Scalar as S})]
@@ -43,11 +46,28 @@ snapshot_cgp_fn! {
         where
             <Self as HasScalarType>::Scalar: Mul<Output = <Self as HasScalarType>::Scalar>
                 + Copy,
-            Self: HasField<
+            CopyField: ValueGetter<
+                Self,
+                Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
+                Value = <Self as HasScalarType>::Scalar,
+            >,
+            CopyField: ValueGetter<
+                Self,
+                Symbol<
+                    6,
+                    Chars<'h', Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>>,
+                >,
+                Value = <Self as HasScalarType>::Scalar,
+            >,
+            Self: HasScalarType,
+        {
+            fn rectangle_area(&self) -> <Self as HasScalarType>::Scalar {
+                let width: <Self as HasScalarType>::Scalar = <CopyField as ValueGetter<
+                    Self,
                     Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
-                    Value = <Self as HasScalarType>::Scalar,
-                >
-                + HasField<
+                >>::get_value(self, ::core::marker::PhantomData);
+                let height: <Self as HasScalarType>::Scalar = <CopyField as ValueGetter<
+                    Self,
                     Symbol<
                         6,
                         Chars<
@@ -55,39 +75,7 @@ snapshot_cgp_fn! {
                             Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>,
                         >,
                     >,
-                    Value = <Self as HasScalarType>::Scalar,
-                >,
-            Self: HasScalarType,
-        {
-            fn rectangle_area(&self) -> <Self as HasScalarType>::Scalar {
-                let width: <Self as HasScalarType>::Scalar = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                5,
-                                Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>,
-                            >,
-                        >,
-                    ),
-                );
-                let height: <Self as HasScalarType>::Scalar = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                6,
-                                Chars<
-                                    'h',
-                                    Chars<
-                                        'e',
-                                        Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>,
-                                    >,
-                                >,
-                            >,
-                        >,
-                    ),
-                );
+                >>::get_value(self, ::core::marker::PhantomData);
                 let res: <Self as HasScalarType>::Scalar = width * height;
                 res
             }

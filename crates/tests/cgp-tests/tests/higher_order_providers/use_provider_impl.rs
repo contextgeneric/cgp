@@ -29,6 +29,9 @@ impl AreaCalculator {
     }
 }
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding, and the bare reference arguments beside it keep
+// their joined `HasField` bound.
 snapshot_cgp_impl! {
     #[cgp_impl(new ScaledArea<Inner>)]
     #[use_provider(Inner: AreaCalculator)]
@@ -42,7 +45,8 @@ snapshot_cgp_impl! {
         insta::assert_snapshot!(output, @"
         impl<__Context__, Inner> AreaCalculator<__Context__> for ScaledArea<Inner>
         where
-            __Context__: HasField<
+            CopyField: ValueGetter<
+                __Context__,
                 Symbol<
                     12,
                     Chars<
@@ -76,31 +80,27 @@ snapshot_cgp_impl! {
             Inner: AreaCalculator<__Context__>,
         {
             fn area(__context__: &__Context__) -> f64 {
-                let scale_factor: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        __context__,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                12,
+                let scale_factor: f64 = <CopyField as ValueGetter<
+                    __Context__,
+                    Symbol<
+                        12,
+                        Chars<
+                            's',
+                            Chars<
+                                'c',
                                 Chars<
-                                    's',
+                                    'a',
                                     Chars<
-                                        'c',
+                                        'l',
                                         Chars<
-                                            'a',
+                                            'e',
                                             Chars<
-                                                'l',
+                                                '_',
                                                 Chars<
-                                                    'e',
+                                                    'f',
                                                     Chars<
-                                                        '_',
-                                                        Chars<
-                                                            'f',
-                                                            Chars<
-                                                                'a',
-                                                                Chars<'c', Chars<'t', Chars<'o', Chars<'r', Nil>>>>,
-                                                            >,
-                                                        >,
+                                                        'a',
+                                                        Chars<'c', Chars<'t', Chars<'o', Chars<'r', Nil>>>>,
                                                     >,
                                                 >,
                                             >,
@@ -109,15 +109,16 @@ snapshot_cgp_impl! {
                                 >,
                             >,
                         >,
-                    ),
-                );
+                    >,
+                >>::get_value(__context__, ::core::marker::PhantomData);
                 Inner::area(__context__) * scale_factor * scale_factor
             }
         }
         impl<__Context__, Inner> IsProviderFor<AreaCalculatorComponent, __Context__, ()>
         for ScaledArea<Inner>
         where
-            __Context__: HasField<
+            CopyField: ValueGetter<
+                __Context__,
                 Symbol<
                     12,
                     Chars<

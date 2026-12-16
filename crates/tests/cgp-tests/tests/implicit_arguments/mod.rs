@@ -34,3 +34,10 @@ pub mod str_field_probe;
 pub mod cgp_impl_implicit_option_str;
 pub mod cgp_impl_implicit_str;
 pub mod cgp_impl_implicit_str_fields;
+
+// Bare owned reads copy through `CopyField`, including under `&mut self`, with a
+// generic provider that needs no `Copy` bound and a custom `Clone` impl ignored.
+pub mod cgp_fn_mut_self_owned;
+pub mod cgp_impl_implicit_generic_no_copy;
+pub mod owned_copy;
+pub mod owned_copy_clone_concern;
