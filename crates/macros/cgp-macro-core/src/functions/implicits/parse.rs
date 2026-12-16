@@ -6,7 +6,7 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Receiver};
 
 use crate::functions::parse_field_type_with;
-use crate::types::implicits::{ImplicitArgField, ImplicitArgFields};
+use crate::types::implicits::{ImplicitArgField, ImplicitArgFields, implicit_read};
 
 /// Extracts the `#[implicit]` arguments and parses them into fields.
 pub fn extract_and_parse_implicit_args(
@@ -72,12 +72,14 @@ pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<Imp
     // an immutably-typed argument.
     let (field_type, field_mode, field_mut) =
         parse_field_type_with(&arg_type, &receiver.mutability, true)?;
+    let read = implicit_read(&field_mode, field_mut);
 
     let spec = ImplicitArgField {
         field_name: pat_ident.ident.clone(),
         field_type,
         field_mut,
         field_mode,
+        read,
         arg_type,
     };
 
