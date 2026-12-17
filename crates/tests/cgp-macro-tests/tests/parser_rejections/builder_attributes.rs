@@ -193,6 +193,57 @@ fn rejects_each_builder_attribute_on_cgp_impl() {
 }
 
 #[test]
+fn rejects_each_excluded_step_source() {
+    assert_macro_rejects_with(
+        "cgp_fn #[builder] on a source that takes self",
+        "a builder step's source takes `&self` or `&mut self`, since a source that takes `self` \
+         would consume the partial record before the step inserts its value",
+        || {
+            cgp_fn(quote! {
+                #[builder(config => build_config)]
+                pub fn load_config(self) -> u32 { 1 }
+            })
+        },
+    );
+
+    assert_macro_rejects_with(
+        "cgp_fn #[builder] on a one-argument Result",
+        "a builder step reads a `Result` return type as `Result<T, E>`; write both type \
+         arguments, since an alias such as `anyhow::Result<T>` hides the error type",
+        || {
+            cgp_fn(quote! {
+                #[builder(config => build_config)]
+                pub fn load_config(&self) -> anyhow::Result<u32> { Ok(1) }
+            })
+        },
+    );
+
+    assert_macro_rejects_with(
+        "cgp_fn #[builder] naming the source function",
+        "the builder method `load_config` takes the name of its source function, which would \
+         make a call to `load_config` ambiguous; name the builder method differently, as in \
+         `build_load_config`",
+        || {
+            cgp_fn(quote! {
+                #[builder(config => load_config)]
+                pub fn load_config(&self) -> u32 { 1 }
+            })
+        },
+    );
+
+    assert_macro_rejects_with(
+        "cgp_fn #[builder] on a source without a return type",
+        "a builder step needs a return type, the value it inserts into the record",
+        || {
+            cgp_fn(quote! {
+                #[builder(config => build_config)]
+                pub fn load_config(&self) {}
+            })
+        },
+    );
+}
+
+#[test]
 fn accepts_the_near_miss_of_each_rejection() {
     // Near misses: one `#[builder]` of each target form on `#[cgp_fn]`, a raw field name, and
     // `#[builder]` on a public module function.

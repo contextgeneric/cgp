@@ -1,7 +1,8 @@
-use syn::{Generics, Ident, Item, ItemFn, TypeParamBound, Visibility, parse_quote};
+use syn::{Generics, Ident, Item, ItemFn, Type, TypeParamBound, Visibility, parse_quote};
 
 use crate::types::attributes::FunctionAttributes;
 use crate::types::blanket_trait::{BlanketTraitBuilder, LoweredMethod};
+use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
 use crate::types::implicits::ImplicitArgFields;
 
 /// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
@@ -31,7 +32,33 @@ impl PreprocessedItemCgpFn {
         let item_trait = builder.to_item_trait()?;
         let item_impl = builder.to_item_impl()?;
 
-        Ok(vec![item_trait.into(), item_impl.into()])
+        let mut items = vec![item_trait.into(), item_impl.into()];
+
+        if let Some(builder_attribute) = &self.attributes.builder {
+            let ident = &self.ident;
+            let type_generics = self.generics.split_for_impl().1;
+            let source_trait: Type = parse_quote!(#ident #type_generics);
+
+            let passthrough_attrs = self
+                .attributes
+                .raw_attributes
+                .iter()
+                .filter(|attr| !attr.path().is_ident("doc"))
+                .cloned()
+                .collect();
+
+            items.extend(to_builder_items(&BuilderStepSource {
+                builder: builder_attribute,
+                source_sig: &self.item_fn.sig,
+                source_trait,
+                generics: &self.generics,
+                vis: &self.visibility,
+                use_type: &self.attributes.use_type,
+                passthrough_attrs,
+            })?);
+        }
+
+        Ok(items)
     }
 
     /// The builder of the trait and the blanket impl, with the function as their one method.

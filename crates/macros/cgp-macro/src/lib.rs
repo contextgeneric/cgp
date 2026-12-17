@@ -204,6 +204,10 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
 
 /// Turn a plain Rust function into a trait with a single blanket implementation, so it runs on any context that supplies the fields it needs.
 ///
+/// With `#[builder(field => method)]`, the function also becomes a builder step, which inserts its
+/// value into a record under construction; see
+/// [`builder`](https://contextgeneric.dev/docs/reference/attributes/builder).
+///
 /// See [`cgp_fn`](https://contextgeneric.dev/docs/reference/macros/cgp_fn).
 #[proc_macro_attribute]
 pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {

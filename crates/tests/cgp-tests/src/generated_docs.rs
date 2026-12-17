@@ -46,6 +46,14 @@ pub fn greet_fn(&self, #[implicit] name: &str) -> String {
     name.to_owned()
 }
 
+/// A builder step's source, whose trait, and whose step's trait, `Output` type, and method, the
+/// macro documents.
+#[cgp_fn]
+#[builder(count => build_count)]
+pub fn count_fn(&self) -> u32 {
+    1
+}
+
 /// A `#[handle_error]` function, whose trait and method the macro documents.
 #[cgp_fn]
 #[handle_error]

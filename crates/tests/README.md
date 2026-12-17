@@ -50,8 +50,9 @@ getters, field access, extensible records, extensible variants, the shape macros
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
-with `#[cgp_module]` (`cgp_modules`), and providers chosen at runtime with `#[derive_dyn]`
-(`dyn_providers`). The error backends and their tests live in the
+with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
+(`dyn_providers`), and builder steps with `#[builder]` (`builder_functions`). The error
+backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a

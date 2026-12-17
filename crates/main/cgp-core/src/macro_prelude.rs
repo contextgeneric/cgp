@@ -10,7 +10,9 @@ pub use cgp_error::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext, HasErrorType,
 };
 pub use cgp_field::functions::copy_value;
-pub use cgp_field::impls::{CopyField, IsMut, IsNothing, IsPresent, IsRef, IsVoid, UseField};
+pub use cgp_field::impls::{
+    CanBuildFrom, CopyField, IsMut, IsNothing, IsPresent, IsRef, IsVoid, UseField,
+};
 pub use cgp_field::traits::{
     BuildField, ExtractField, FieldGetter, FinalizeBuild, FinalizeExtract, FromFields, FromVariant,
     HasBuilder, HasExtractor, HasExtractorMut, HasExtractorRef, HasField, HasFieldMut, HasFields,
