@@ -69,7 +69,8 @@ check_components! {
 // Handled: in part. rustc proves the `for<'__a__>` bound only for an enum that outlives every
 //   lifetime, so a borrowing enum dispatches by `&self` or `&mut self` only as
 //   `Borrowed<'static>`, as under `#[cgp_auto_dispatch]`, whose bound has the same form. An
-//   outlives marker in the walk's parameters does not remove the limit.
+//   outlives marker in the walk's parameters does not remove the limit. A receiver borrowed for a
+//   trait lifetime parameter, `&'a self`, has no such bound, as `marked_lifetimes.rs` shows.
 // Property: for all variants `V(p)` of `Borrowed<'static>`, `Borrowed::V(p).length()` equals
 //   `p.length()`.
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it

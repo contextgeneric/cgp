@@ -184,3 +184,133 @@ fn the_either_impl_requires_each_payload_to_share_the_imported_type() {
         "`UseDispatch` passes the context's `Error` to the walks: {bounds}"
     );
 }
+
+/// The `dispatch` method of the walk `walk_ident` in the expansion of `item`.
+fn walk_dispatch(item: proc_macro2::TokenStream, walk_ident: &str) -> syn::TraitItemFn {
+    let tokens = cgp_macro_lib::cgp_component(quote!(Caller), item).unwrap();
+    let file: File = syn::parse2(tokens).unwrap();
+
+    file.items
+        .iter()
+        .find_map(|item| match item {
+            Item::Trait(item_trait) if item_trait.ident == walk_ident => {
+                match item_trait.items.first() {
+                    Some(TraitItem::Fn(dispatch)) => Some(dispatch.clone()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("the expansion defines `{walk_ident}`"))
+}
+
+// Property: under a borrowed receiver, the walk's `dispatch` returns its borrow for `'__a__`, the
+//   lifetime of the extractor that replaces the receiver: a method lifetime that the receiver
+//   names leaves the method's generics and becomes `'__a__`, and an elided return lifetime, which
+//   the receiver's elision gives the receiver's, becomes `'__a__` too.
+// Inputs: a named `&'a self` with `-> &'a str`, and an elided `&self` with `-> &str`, the two
+//   forms whose walk would otherwise return a lifetime the extractor does not carry.
+#[test]
+fn the_walk_returns_the_receivers_borrow_for_its_own_lifetime() {
+    let named = walk_dispatch(
+        quote! {
+            #[derive_dispatch]
+            pub trait CanCall {
+                fn call<'a>(#[dispatch] &'a self) -> &'a str;
+            }
+        },
+        "__Caller__method__call",
+    );
+    assert!(
+        named.sig.generics.params.is_empty(),
+        "the named receiver lifetime leaves the walk's generics: {}",
+        named.sig.generics.to_token_stream()
+    );
+    assert_eq!(
+        named.sig.output.to_token_stream().to_string(),
+        "-> & '__a__ str"
+    );
+
+    let elided = walk_dispatch(
+        quote! {
+            #[derive_dispatch]
+            pub trait CanCall {
+                fn call(#[dispatch] &self) -> &str;
+            }
+        },
+        "__Caller__method__call",
+    );
+    assert_eq!(
+        elided.sig.output.to_token_stream().to_string(),
+        "-> & '__a__ str"
+    );
+}
+
+// Property: a marked borrow that names a lifetime the method does not declare, here the trait's
+//   `'a` in `&'a self`, keeps that lifetime: the walk takes no `'__a__`, its `dispatch` returns
+//   `&'a str`, and the `UseDispatch` impl bounds the walk at `'a`, with `__Context__: 'a`, and
+//   without a `for<'__a__>` bound.
+// Inputs: a trait lifetime parameter on the receiver, the one form whose lifetime the walk must
+//   not quantify.
+#[test]
+fn a_trait_lifetime_on_the_receiver_stays_fixed() {
+    let tokens = cgp_macro_lib::cgp_component(
+        quote!(Caller),
+        quote! {
+            #[derive_dispatch]
+            pub trait CanCall<'a> {
+                fn call(#[dispatch] &'a self) -> &'a str;
+            }
+        },
+    )
+    .unwrap();
+    let file: File = syn::parse2(tokens).unwrap();
+
+    let dispatch = walk_dispatch(
+        quote! {
+            #[derive_dispatch]
+            pub trait CanCall<'a> {
+                fn call(#[dispatch] &'a self) -> &'a str;
+            }
+        },
+        "__Caller__method__call",
+    );
+    assert_eq!(
+        dispatch.sig.output.to_token_stream().to_string(),
+        "-> & 'a str"
+    );
+
+    let walk = walk_traits_named(&file, "__Caller__method__call");
+    let lifetimes: Vec<String> = walk
+        .generics
+        .lifetimes()
+        .map(|param| param.lifetime.to_string())
+        .collect();
+    assert_eq!(
+        lifetimes,
+        ["'a"],
+        "the walk takes the trait's lifetime only"
+    );
+
+    let use_dispatch = impls_of(&file, "Caller", "UseDispatch");
+    assert_eq!(use_dispatch.len(), 1, "the `UseDispatch` impl");
+    let bounds = where_clause_text(use_dispatch[0]);
+    assert!(
+        bounds.contains("__Context__ : 'a"),
+        "`UseDispatch` requires the context to outlive `'a`: {bounds}"
+    );
+    assert!(
+        !bounds.contains("for <"),
+        "`UseDispatch` quantifies no lifetime: {bounds}"
+    );
+}
+
+fn walk_traits_named<'a>(file: &'a File, ident: &str) -> &'a ItemTrait {
+    file.items
+        .iter()
+        .find_map(|item| match item {
+            Item::Trait(item_trait) if item_trait.ident == ident => Some(item_trait),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("the expansion defines `{ident}`"))
+}

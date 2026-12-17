@@ -1,5 +1,5 @@
-//! Canonical expansion of `#[derive_dispatch]` on a `#[cgp_component]` trait that dispatches on an
-//! argument.
+//! Canonical expansions of `#[derive_dispatch]` on a `#[cgp_component]` trait, one that dispatches
+//! on an argument and one that dispatches on the receiver.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for the index
 //! of `#[cgp_component]` expansion snapshots, and the knowledge base's
@@ -228,6 +228,173 @@ snapshot_cgp_component! {
                 __Context__,
                 __Inner__,
                 <T as HasExtractorRef>::ExtractorRef<'__a__>,
+            >,
+        {}
+        ");
+    }
+}
+
+// Shows: for `HasArea` with `#[dispatch] &self`, a walk without a context argument whose `Either`
+// impl calls `Inner` with the payload as the context, and a `UseDispatch` impl that reads the
+// extractor from the context.
+snapshot_cgp_component! {
+    #[cgp_component(AreaCalculator)]
+    #[derive_dispatch]
+    pub trait HasArea {
+        fn area(#[dispatch] &self) -> f64;
+    }
+
+    expand_area_calculator(output) {
+        insta::assert_snapshot!(output, @"
+        pub trait HasArea {
+            fn area(&self) -> f64;
+        }
+        impl<__Context__> HasArea for __Context__
+        where
+            __Context__: AreaCalculator<__Context__>,
+        {
+            fn area(&self) -> f64 {
+                __Context__::area(self)
+            }
+        }
+        ///Provider trait for [`HasArea`]. A provider imports this trait's component key, [`AreaCalculatorComponent`], beside it.
+        pub trait AreaCalculator<
+            __Context__,
+        >: IsProviderFor<AreaCalculatorComponent, __Context__, ()> {
+            fn area(__context__: &__Context__) -> f64;
+        }
+        impl<__Provider__, __Context__> AreaCalculator<__Context__> for __Provider__
+        where
+            __Provider__: DelegateComponent<AreaCalculatorComponent>
+                + IsProviderFor<AreaCalculatorComponent, __Context__, ()>,
+            <__Provider__ as DelegateComponent<
+                AreaCalculatorComponent,
+            >>::Delegate: AreaCalculator<__Context__>,
+        {
+            fn area(__context__: &__Context__) -> f64 {
+                <__Provider__ as DelegateComponent<
+                    AreaCalculatorComponent,
+                >>::Delegate::area(__context__)
+            }
+        }
+        ///Component marker for [`HasArea`].
+        pub struct AreaCalculatorComponent;
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__> {
+            fn dispatch(__arg_0__: __Extractor__) -> f64;
+        }
+        impl<
+            '__a__,
+            __Inner__,
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Value__: '__a__,
+            __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
+            __Inner__: AreaCalculator<__Value__>,
+            __Rest__: __AreaCalculator__method__area<
+                '__a__,
+                __Inner__,
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(__arg_0__: __Extractor__) -> f64 {
+                match ExtractField::extract_field(
+                    __arg_0__,
+                    ::core::marker::PhantomData::<__Tag__>,
+                ) {
+                    ::core::result::Result::Ok(__value__) => {
+                        <__Inner__ as AreaCalculator<__Value__>>::area(__value__)
+                    }
+                    ::core::result::Result::Err(__remainder__) => {
+                        <__Rest__ as __AreaCalculator__method__area<
+                            '__a__,
+                            __Inner__,
+                            <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                        >>::dispatch(__remainder__)
+                    }
+                }
+            }
+        }
+        impl<
+            '__a__,
+            __Inner__,
+            __Extractor__,
+        > __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__> for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(__arg_0__: __Extractor__) -> f64 {
+                FinalizeExtract::finalize_extract(__arg_0__)
+            }
+        }
+        impl<__Context__> AreaCalculator<__Context__> for UseContext
+        where
+            __Context__: HasArea,
+        {
+            fn area(__context__: &__Context__) -> f64 {
+                __Context__::area(__context__)
+            }
+        }
+        impl<__Context__> IsProviderFor<AreaCalculatorComponent, __Context__, ()> for UseContext
+        where
+            __Context__: HasArea,
+        {}
+        impl<__Context__, __Components__, __Path__> AreaCalculator<__Context__>
+        for RedirectLookup<__Components__, __Path__>
+        where
+            __Components__: DelegateComponent<__Path__>,
+            <__Components__ as DelegateComponent<
+                __Path__,
+            >>::Delegate: AreaCalculator<__Context__>,
+        {
+            fn area(__context__: &__Context__) -> f64 {
+                <__Components__ as DelegateComponent<__Path__>>::Delegate::area(__context__)
+            }
+        }
+        impl<
+            __Context__,
+            __Components__,
+            __Path__,
+        > IsProviderFor<AreaCalculatorComponent, __Context__, ()>
+        for RedirectLookup<__Components__, __Path__>
+        where
+            __Components__: DelegateComponent<__Path__>,
+            <__Components__ as DelegateComponent<
+                __Path__,
+            >>::Delegate: IsProviderFor<AreaCalculatorComponent, __Context__, ()>
+                + AreaCalculator<__Context__>,
+        {}
+        impl<__Context__, __Inner__> AreaCalculator<__Context__> for UseDispatch<__Inner__>
+        where
+            __Context__: HasFields + HasExtractorRef,
+            for<'__a__> <__Context__ as HasFields>::Fields: __AreaCalculator__method__area<
+                '__a__,
+                __Inner__,
+                <__Context__ as HasExtractorRef>::ExtractorRef<'__a__>,
+            >,
+        {
+            fn area(__arg_0__: &__Context__) -> f64 {
+                <<__Context__ as HasFields>::Fields as __AreaCalculator__method__area<
+                    '_,
+                    __Inner__,
+                    _,
+                >>::dispatch(HasExtractorRef::extractor_ref(__arg_0__))
+            }
+        }
+        impl<__Context__, __Inner__> IsProviderFor<AreaCalculatorComponent, __Context__, ()>
+        for UseDispatch<__Inner__>
+        where
+            __Context__: HasFields + HasExtractorRef,
+            for<'__a__> <__Context__ as HasFields>::Fields: __AreaCalculator__method__area<
+                '__a__,
+                __Inner__,
+                <__Context__ as HasExtractorRef>::ExtractorRef<'__a__>,
             >,
         {}
         ");

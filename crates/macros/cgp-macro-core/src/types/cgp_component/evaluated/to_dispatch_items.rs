@@ -573,7 +573,7 @@ impl TraitShape {
         }
 
         for walk in walks {
-            predicates.push(walk.to_use_dispatch_predicate(self)?);
+            predicates.extend(walk.to_use_dispatch_predicates(self)?);
         }
 
         generics.make_where_clause().predicates.extend(predicates);
@@ -637,6 +637,10 @@ struct MethodWalk {
     /// The method's output: `Some(ty)` for an `async fn` or a method that returns
     /// `impl Future<Output = ty>`, whose walk returns a future.
     future_output: Option<Type>,
+    /// The lifetime of a marked borrow that names a lifetime the method does not declare, such
+    /// as a trait's `'a` in `&'a self` or `'static`, which the walk takes as it is instead of
+    /// quantifying `'__a__`.
+    fixed_lifetime: Option<syn::Lifetime>,
 }
 
 impl MethodWalk {
@@ -683,6 +687,27 @@ impl MethodWalk {
         }
         .visit_signature_mut(&mut signature);
 
+        let fixed_lifetime = fixed_lifetime(&provider_method.sig, &record.form);
+        let walk_lifetime = fixed_lifetime
+            .clone()
+            .unwrap_or_else(|| syn::parse_quote!('__a__));
+
+        // A named lifetime that is not fixed is the method's own, which the walk replaces.
+        let method_lifetime = match (&record.form, &fixed_lifetime) {
+            (DispatchForm::Ref(Some(lifetime)) | DispatchForm::Mut(Some(lifetime)), None) => {
+                Some(lifetime)
+            }
+            _ => None,
+        };
+
+        tie_walk_lifetime(
+            &mut signature,
+            method_lifetime,
+            &record.form,
+            &record.position,
+            &walk_lifetime,
+        );
+
         let future_output = future_output(&signature);
 
         Ok(Self {
@@ -693,7 +718,20 @@ impl MethodWalk {
             signature,
             impl_signature,
             future_output,
+            fixed_lifetime,
         })
+    }
+
+    /// Whether the walk quantifies its own `'__a__`: a borrowed form without a fixed lifetime.
+    fn is_quantified(&self) -> bool {
+        self.form.is_borrowed() && self.fixed_lifetime.is_none()
+    }
+
+    /// The lifetime of the marked borrow in the walk: the fixed one, or `'__a__`.
+    fn walk_lifetime(&self) -> syn::Lifetime {
+        self.fixed_lifetime
+            .clone()
+            .unwrap_or_else(|| syn::parse_quote!('__a__))
     }
 
     /// The walk trait's own parameters: `'__a__` for a borrowed form, the provider trait's other
@@ -702,7 +740,7 @@ impl MethodWalk {
     fn trait_params(&self, shape: &TraitShape) -> Vec<GenericParam> {
         let mut params: Vec<GenericParam> = Vec::new();
 
-        if self.form.is_borrowed() {
+        if self.is_quantified() {
             params.push(syn::parse_quote!('__a__));
         }
 
@@ -733,7 +771,7 @@ impl MethodWalk {
     ) -> Vec<GenericArgument> {
         let mut args: Vec<GenericArgument> = Vec::new();
 
-        if self.form.is_borrowed() {
+        if self.is_quantified() {
             args.push(syn::parse_quote!('__a__));
         }
 
@@ -856,14 +894,16 @@ impl MethodWalk {
             }
         });
 
+        let walk_lifetime = self.walk_lifetime();
+
         let value_type: Type = match &self.form {
             DispatchForm::Owned => parse_internal!(__Value__),
-            DispatchForm::Ref(_) => parse_internal!(&'__a__ __Value__),
-            DispatchForm::Mut(_) => parse_internal!(&'__a__ mut __Value__),
+            DispatchForm::Ref(_) => parse_internal!(&#walk_lifetime __Value__),
+            DispatchForm::Mut(_) => parse_internal!(&#walk_lifetime mut __Value__),
         };
 
         let lifetime_bound: Vec<WherePredicate> = if self.form.is_borrowed() {
-            vec![parse_internal!(__Value__: '__a__)]
+            vec![parse_internal!(__Value__: #walk_lifetime)]
         } else {
             Vec::new()
         };
@@ -914,31 +954,41 @@ impl MethodWalk {
         ])
     }
 
-    /// The bound on `P::Fields` that the `UseDispatch` impl needs for this walk.
-    fn to_use_dispatch_predicate(&self, shape: &TraitShape) -> syn::Result<WherePredicate> {
+    /// The bounds on `P::Fields` that the `UseDispatch` impl needs for this walk: `for<'__a__>`
+    /// over the extractor for a quantified walk, or, for a fixed lifetime `'l`, the bound at
+    /// `'l` with `P: 'l`, which the extractor's type requires.
+    fn to_use_dispatch_predicates(&self, shape: &TraitShape) -> syn::Result<Vec<WherePredicate>> {
         let param = &shape.param;
         let walk_ident = &self.walk_ident;
+        let walk_lifetime = self.walk_lifetime();
 
         let extractor: Type = match &self.form {
             DispatchForm::Owned => parse_internal!(<#param as #HasExtractor>::Extractor),
             DispatchForm::Ref(_) => {
-                parse_internal!(<#param as #HasExtractorRef>::ExtractorRef<'__a__>)
+                parse_internal!(<#param as #HasExtractorRef>::ExtractorRef<#walk_lifetime>)
             }
             DispatchForm::Mut(_) => {
-                parse_internal!(<#param as #HasExtractorMut>::ExtractorMut<'__a__>)
+                parse_internal!(<#param as #HasExtractorMut>::ExtractorMut<#walk_lifetime>)
             }
         };
 
         let args = self.trait_args(shape, &extractor, true);
 
-        if self.form.is_borrowed() {
-            Ok(parse_internal! {
+        if self.is_quantified() {
+            Ok(vec![parse_internal! {
                 for<'__a__> <#param as #HasFields>::Fields: #walk_ident < #(#args),* >
-            })
+            }])
+        } else if self.form.is_borrowed() {
+            Ok(vec![
+                parse_internal!(#param: #walk_lifetime),
+                parse_internal! {
+                    <#param as #HasFields>::Fields: #walk_ident < #(#args),* >
+                },
+            ])
         } else {
-            Ok(parse_internal! {
+            Ok(vec![parse_internal! {
                 <#param as #HasFields>::Fields: #walk_ident < #(#args),* >
-            })
+            }])
         }
     }
 
@@ -958,7 +1008,7 @@ impl MethodWalk {
         let infer: Type = parse_internal!(_);
         let mut args = self.trait_args(shape, &infer, true);
 
-        if self.form.is_borrowed() {
+        if self.is_quantified() {
             args[0] = parse_internal!('_);
         }
 
@@ -984,6 +1034,109 @@ impl MethodWalk {
             block,
         })
     }
+}
+
+/// The lifetime that a marked borrow names when the method does not declare it, such as a
+/// trait's lifetime parameter or `'static`, or `None` for an owned form, an elided borrow, or a
+/// method lifetime.
+fn fixed_lifetime(provider_sig: &Signature, form: &DispatchForm) -> Option<syn::Lifetime> {
+    let (DispatchForm::Ref(Some(lifetime)) | DispatchForm::Mut(Some(lifetime))) = form else {
+        return None;
+    };
+
+    let declared =
+        provider_sig.generics.params.iter().any(
+            |param| matches!(param, GenericParam::Lifetime(param) if &param.lifetime == lifetime),
+        );
+
+    (!declared).then(|| lifetime.clone())
+}
+
+/// Makes `walk_lifetime` the lifetime of the marked borrow in the walk's signature.
+///
+/// Precondition: `method_lifetime` is the method's own lifetime parameter that the marked borrow
+/// names, as `'a` in `fn f<'a>(&'a self)`, or `None`.
+///
+/// Postcondition: `method_lifetime`, when given, is removed from the signature's generics and
+/// replaced by `walk_lifetime` throughout; and under a borrowed receiver, named or not, each
+/// elided lifetime in the output, which the receiver's elision gives the receiver's lifetime,
+/// becomes `walk_lifetime`. Other signatures are unchanged.
+fn tie_walk_lifetime(
+    signature: &mut Signature,
+    method_lifetime: Option<&syn::Lifetime>,
+    form: &DispatchForm,
+    position: &DispatchPosition,
+    walk_lifetime: &syn::Lifetime,
+) {
+    if !form.is_borrowed() {
+        return;
+    }
+
+    if let Some(lifetime) = method_lifetime {
+        signature.generics.params = signature
+            .generics
+            .params
+            .iter()
+            .filter(|param| {
+                !matches!(param, GenericParam::Lifetime(param) if &param.lifetime == lifetime)
+            })
+            .cloned()
+            .collect();
+
+        RenameLifetime {
+            from: lifetime,
+            to: walk_lifetime,
+        }
+        .visit_signature_mut(signature);
+    }
+
+    if *position == DispatchPosition::Receiver {
+        NameElidedLifetimes { to: walk_lifetime }.visit_return_type_mut(&mut signature.output);
+    }
+}
+
+/// Replaces one lifetime with another.
+struct RenameLifetime<'a> {
+    from: &'a syn::Lifetime,
+    to: &'a syn::Lifetime,
+}
+
+impl VisitMut for RenameLifetime<'_> {
+    fn visit_lifetime_mut(&mut self, lifetime: &mut syn::Lifetime) {
+        if lifetime == self.from {
+            *lifetime = self.to.clone();
+        }
+    }
+}
+
+/// Names each elided reference lifetime and each `'_`, except inside the arguments of an `Fn`-style
+/// bound or a bare `fn` type, whose elided lifetimes those types bind themselves.
+struct NameElidedLifetimes<'a> {
+    to: &'a syn::Lifetime,
+}
+
+impl VisitMut for NameElidedLifetimes<'_> {
+    fn visit_type_reference_mut(&mut self, reference: &mut syn::TypeReference) {
+        if reference.lifetime.is_none() {
+            reference.lifetime = Some(self.to.clone());
+        }
+
+        visit_mut::visit_type_reference_mut(self, reference);
+    }
+
+    fn visit_lifetime_mut(&mut self, lifetime: &mut syn::Lifetime) {
+        if lifetime.ident == "_" {
+            *lifetime = self.to.clone();
+        }
+    }
+
+    fn visit_parenthesized_generic_arguments_mut(
+        &mut self,
+        _arguments: &mut syn::ParenthesizedGenericArguments,
+    ) {
+    }
+
+    fn visit_type_bare_fn_mut(&mut self, _bare_fn: &mut syn::TypeBareFn) {}
 }
 
 fn positional_ident(index: usize) -> Ident {
