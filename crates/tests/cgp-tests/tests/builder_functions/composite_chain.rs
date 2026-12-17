@@ -258,3 +258,69 @@ fn concrete_error_composite_needs_no_bound() {
         "x fails to parse"
     );
 }
+
+// A generic step and a generic composite: the composite's parameter reaches the step's trait in
+// `#[use_builder]`, and the step's own arguments take the `Output` binding.
+#[cgp_fn]
+#[builder(label => build_label)]
+pub fn make_label<T: Default + ToString>(&self) -> String {
+    T::default().to_string()
+}
+
+#[derive(Debug, PartialEq, CgpData)]
+pub struct Labelled {
+    pub label: String,
+}
+
+#[cgp_builder]
+#[use_builder(BuildLabel<T> => Built)]
+pub fn build_label_from<T: Default + ToString>(self) -> Built {
+    BuildLabel::<T>::build_label(self)
+}
+
+// Property: a generic composite passes its parameter to a generic step, and returns what the
+//   step called by hand returns. The function's parameter becomes the trait's, as `#[cgp_fn]`
+//   gives it, so the calls name it through the trait.
+// Reaches: `u32` and `bool` give the step two different default values.
+#[test]
+fn generic_composite_passes_its_parameter_to_the_step() {
+    assert_eq!(
+        BuildLabelFrom::<u32>::build_label_from(Labelled::builder()).finalize_build(),
+        BuildLabel::<u32>::build_label(Labelled::builder()).finalize_build(),
+    );
+    assert_eq!(
+        BuildLabelFrom::<bool>::build_label_from(Labelled::builder())
+            .finalize_build()
+            .label,
+        "false",
+    );
+}
+
+// A composite whose success type is concrete: the body finishes the last named output under its
+// own `where` bound, and `Output` is the success type.
+#[cgp_builder]
+#[use_type(HasErrorType.Error)]
+#[use_builder(BuildConfigAndDatabase => WithDatabase, BuildCache => WithCache)]
+pub fn build_whole_app(self, text: &str) -> Result<App, Error>
+where
+    WithCache: FinalizeBuild<Target = App>,
+{
+    Ok(self
+        .build_config_and_database(text)?
+        .build_cache()
+        .finalize_build())
+}
+
+// Property: a composite with a concrete success type returns what its steps called by hand and
+//   `finalize_build` return.
+// Reaches: "main, 4" passes every step, and "main, x" fails in build_config.
+#[test]
+fn concrete_success_type_finishes_under_a_where_bound() {
+    for text in ["main, 4", "main, x"] {
+        assert_eq!(
+            App::builder().build_whole_app(text),
+            by_hand(text),
+            "for {text:?}"
+        );
+    }
+}

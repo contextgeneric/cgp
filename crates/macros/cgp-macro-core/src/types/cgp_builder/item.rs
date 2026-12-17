@@ -71,7 +71,7 @@ impl ItemCgpBuilder {
             )
         });
 
-        reject_composite_attributes(&item_fn.attrs)?;
+        reject_excluded_attributes(&item_fn.attrs)?;
         reject_implicit_arguments(&item_fn.sig)?;
         reject_borrowing_receiver(&item_fn.sig)?;
 
@@ -174,10 +174,11 @@ impl ItemCgpBuilder {
     }
 }
 
-/// Rejects each CGP attribute that a composite does not take, at the attribute.
+/// Rejects each CGP attribute that a composite does not take, at the attribute. The hosts that
+/// reject a composite's own attributes use `reject_composite_attributes` instead.
 ///
 /// Postcondition: `Ok` exactly when no attribute in `attrs` is named in `REJECTED_ATTRIBUTES`.
-pub fn reject_composite_attributes(attrs: &[Attribute]) -> syn::Result<()> {
+pub fn reject_excluded_attributes(attrs: &[Attribute]) -> syn::Result<()> {
     for attribute in attrs {
         for (name, reason) in REJECTED_ATTRIBUTES {
             if attribute.path().is_ident(name) {

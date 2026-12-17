@@ -269,3 +269,79 @@ pub mod generic_async {
         assert_eq!(counter, Counter { value: 0, count: 1 });
     }
 }
+
+// A `#[handle_error]` module, whose error import reaches the step, and a step under `#[cfg]`.
+pub mod error_and_cfg {
+    use cgp::core::error::{
+        ErrorRaiserComponent, ErrorRaiserWithContextComponent, RaiseErrorWithoutContext,
+    };
+    use cgp::core::field::traits::BuildField;
+    use cgp::extra::error::RaiseFrom;
+
+    use super::*;
+
+    #[cgp_module]
+    #[handle_error]
+    #[uses(CanRaiseError<String>)]
+    pub mod checked_setup {
+        use cgp::prelude::CanRaiseError;
+
+        use super::{Cache, Config};
+
+        #[builder(cache => build_checked_cache)]
+        pub fn checked_cache(&self, #[implicit] config: &Config) -> Result<Cache, Error> {
+            if config.size == 0 {
+                return Err(Self::raise_error("an empty cache".to_owned()));
+            }
+
+            Ok(Cache {
+                capacity: config.size,
+            })
+        }
+
+        // Concern: a step that missed the function's `#[cfg]` would call `missing_cache`, which
+        //   the module trait then lacks, and the module would fail to compile.
+        // Handled: the step's trait and impl take the function's `#[cfg]`.
+        #[cfg(any())]
+        #[builder(cache => build_missing_cache)]
+        pub fn missing_cache(&self) -> Cache {
+            Cache { capacity: 0 }
+        }
+    }
+
+    #[derive(Debug, PartialEq, CgpData)]
+    pub struct Checked {
+        pub config: Config,
+        pub cache: Cache,
+    }
+
+    delegate_components! {
+        Checked {
+            ErrorTypeProviderComponent: UseType<String>,
+            ErrorRaiserComponent: RaiseFrom,
+            ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        }
+    }
+
+    // Property: a step of a `#[handle_error]` module inserts its source's value, or returns its
+    //   source's error unchanged; the `Error` that `#[handle_error]` imports reaches the step's
+    //   trait.
+    // Reaches: size 2 passes the check; size 0 raises the source's error.
+    #[test]
+    fn handle_error_module_step_returns_the_source_error() {
+        let built = Checked::builder()
+            .build_field(PhantomData::<Symbol!("config")>, Config { size: 2 })
+            .build_checked_cache()
+            .map(FinalizeBuild::finalize_build);
+        assert_eq!(
+            built.map(|checked| checked.cache),
+            Ok(Cache { capacity: 2 })
+        );
+
+        let error = Checked::builder()
+            .build_field(PhantomData::<Symbol!("config")>, Config { size: 0 })
+            .build_checked_cache()
+            .err();
+        assert_eq!(error, Some("an empty cache".to_owned()));
+    }
+}
