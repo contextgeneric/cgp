@@ -235,6 +235,26 @@ snapshot_derive_cgp_data! {
                 &self.2
             }
         }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__> for __PartialContext<__F0__, __F1__, __F2__> {
+            type Delegate = Context;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialContext<__F0__, __F1__, __F2__>
+        where
+            Context: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

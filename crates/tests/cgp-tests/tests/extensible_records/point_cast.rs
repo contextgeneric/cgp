@@ -187,6 +187,21 @@ snapshot_derive_cgp_data! {
                 &self.y
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialPoint2d<__F0__, __F1__> {
+            type Delegate = Point2d;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialPoint2d<__F0__, __F1__>
+        where
+            Point2d: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

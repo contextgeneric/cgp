@@ -2,7 +2,9 @@
 //! the `HasFields` field list, the derive emits the `FromVariant` constructors,
 //! the `__Partial*` extractor enums, and the `HasExtractor`/`ExtractField`/
 //! `FinalizeExtract` impls that deconstruct a value one variant at a time,
-//! narrowing the remainder's type as each present variant is removed.
+//! narrowing the remainder's type as each present variant is removed, and the
+//! `DelegateComponent` and `IsProviderFor` impls that forward the enum's wiring
+//! to both extractors.
 //!
 //! This concept owns the variant expansion of `#[derive(CgpData)]`; this file
 //! is the canonical snapshot for a concrete (non-generic) enum. It also
@@ -21,6 +23,11 @@ use cgp::core::field::traits::{ExtractField, FinalizeExtract, HasExtractorRef};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to both extractors:
+//   `DelegateComponent<__Component__>` with `type Delegate = FooBarBaz`, and
+//   `IsProviderFor<__Component__, __Context__, __Params__>` required of `FooBarBaz`, for
+//   `__PartialFooBarBaz<__F0__, __F1__, __F2__>` and for
+//   `__PartialRefFooBarBaz<'__a__, __R__, __F0__, __F1__, __F2__>`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Eq, PartialEq)]
@@ -421,6 +428,51 @@ snapshot_derive_cgp_data! {
                     }
                 }
             }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+            > DelegateComponent<__Component__> for __PartialFooBarBaz<__F0__, __F1__, __F2__> {
+                type Delegate = FooBarBaz;
+            }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+                __Context__,
+                __Params__: ?Sized,
+            > IsProviderFor<__Component__, __Context__, __Params__>
+            for __PartialFooBarBaz<__F0__, __F1__, __F2__>
+            where
+                FooBarBaz: IsProviderFor<__Component__, __Context__, __Params__>,
+            {}
+            impl<
+                '__a__,
+                __R__: MapTypeRef,
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+            > DelegateComponent<__Component__>
+            for __PartialRefFooBarBaz<'__a__, __R__, __F0__, __F1__, __F2__> {
+                type Delegate = FooBarBaz;
+            }
+            impl<
+                '__a__,
+                __R__: MapTypeRef,
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+                __Context__,
+                __Params__: ?Sized,
+            > IsProviderFor<__Component__, __Context__, __Params__>
+            for __PartialRefFooBarBaz<'__a__, __R__, __F0__, __F1__, __F2__>
+            where
+                FooBarBaz: IsProviderFor<__Component__, __Context__, __Params__>,
+            {}
             ")
     }
 }

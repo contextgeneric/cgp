@@ -29,6 +29,10 @@ pub mod derive_cgp_data_shape;
 pub mod extract_field_derive;
 pub mod from_variant_derive;
 
+// The extractors' wiring: every provider wired on a `CgpData` or `CgpVariant`
+// enum serves both of its extractors, through the forwarding impls the derives emit.
+pub mod partial_extractor_wiring;
+
 // Regression: `#[derive(CgpData)]` on an enum whose own lifetime is named `'a`,
 // which the borrowed extractor's reserved `'__a__` lifetime must not collide
 // with. A plain behavioral test — the expansion shape is pinned above.

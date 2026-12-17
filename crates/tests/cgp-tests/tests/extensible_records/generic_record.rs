@@ -1,7 +1,8 @@
 //! `#[derive(CgpData)]` on a *generic* record with a `where` clause.
 //!
 //! Every generated impl (field access, field lists, the `__Partial…` builder,
-//! and its `UpdateField`/`HasField` impls) carries the struct's generic
+//! its `UpdateField`/`HasField` impls, and the impls that forward the record's
+//! wiring to it) carries the struct's generic
 //! parameters and forwards its `where Foo: Clone` bound, so the derive works on
 //! parameterized records just as on concrete ones.
 //!
@@ -9,6 +10,8 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the forwarding impls take `Foo, Bar, Baz` before the markers, keep `where Foo: Clone`,
+//   and name `Context<Foo, Bar, Baz>` as the `Delegate` and in the `IsProviderFor` bound.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Context<Foo, Bar, Baz>
@@ -405,6 +408,37 @@ snapshot_derive_cgp_data! {
                 &self.baz
             }
         }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialContext<Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            Foo: Clone,
+        {
+            type Delegate = Context<Foo, Bar, Baz>;
+        }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialContext<Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            Foo: Clone,
+            Context<Foo, Bar, Baz>: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

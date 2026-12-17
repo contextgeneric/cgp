@@ -16,6 +16,9 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialNever` and to `__PartialRefNever`
+//   with `type Delegate = Never` and an `IsProviderFor` required of `Never`, and neither pair
+//   takes `'__a__` or `__R__`, which the borrowed extractor lacks.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub enum Never {}
@@ -91,6 +94,28 @@ snapshot_derive_cgp_data! {
                 match self {}
             }
         }
+        impl<__Component__> DelegateComponent<__Component__> for __PartialNever {
+            type Delegate = Never;
+        }
+        impl<
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__> for __PartialNever
+        where
+            Never: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
+        impl<__Component__> DelegateComponent<__Component__> for __PartialRefNever {
+            type Delegate = Never;
+        }
+        impl<
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__> for __PartialRefNever
+        where
+            Never: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

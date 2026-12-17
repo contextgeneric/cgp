@@ -5,8 +5,10 @@
 //! the type-level field list, the `FromFields`/`ToFields`/`ToFieldsRef`
 //! conversions, and a generated `__Partial…` builder type that powers the
 //! extensible builder pattern (`HasBuilder`/`IntoBuilder`, `FinalizeBuild`,
-//! `UpdateField`). This is the reference snapshot for that expansion; other
-//! record tests reuse `#[derive(CgpData)]` without re-snapshotting it.
+//! `UpdateField`), and two impls that forward the record's wiring to the builder
+//! type (`DelegateComponent` and `IsProviderFor`). This is the reference snapshot
+//! for that expansion; other record tests reuse `#[derive(CgpData)]` without
+//! re-snapshotting it.
 //!
 //! The runtime test exercises the builder: start from `builder()`, set each
 //! field with `build_field`, then `finalize_build` once every field is present.
@@ -20,6 +22,10 @@ use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last two impls forward the wiring: `DelegateComponent<__Component__>` for
+//   `__PartialFooBarBaz<__F0__, __F1__, __F2__>` with `type Delegate = FooBarBaz`, and
+//   `IsProviderFor<__Component__, __Context__, __Params__>` for the same type, required of
+//   `FooBarBaz`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Eq, PartialEq)]
@@ -316,6 +322,26 @@ snapshot_derive_cgp_data! {
                     &self.baz
                 }
             }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+            > DelegateComponent<__Component__> for __PartialFooBarBaz<__F0__, __F1__, __F2__> {
+                type Delegate = FooBarBaz;
+            }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+                __Context__,
+                __Params__: ?Sized,
+            > IsProviderFor<__Component__, __Context__, __Params__>
+            for __PartialFooBarBaz<__F0__, __F1__, __F2__>
+            where
+                FooBarBaz: IsProviderFor<__Component__, __Context__, __Params__>,
+            {}
             ")
     }
 }

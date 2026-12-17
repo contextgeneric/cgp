@@ -637,6 +637,21 @@ snapshot_derive_cgp_data! {
                 &self.last_name
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialPerson<__F0__, __F1__> {
+            type Delegate = Person;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialPerson<__F0__, __F1__>
+        where
+            Person: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

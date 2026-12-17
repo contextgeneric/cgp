@@ -977,7 +977,8 @@ pub fn derive_from_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate a structural representation, constructors, and an extractor for an enum, as the variant half of the extensible-data derives.
+/// Generate a structural representation, constructors, and an extractor for an enum, whose
+/// extractors use the enum's wiring, as the variant half of the extensible-data derives.
 ///
 /// See [`derive_cgp_variant`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant).
 #[proc_macro_derive(CgpVariant)]
@@ -987,7 +988,8 @@ pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate field access, a structural representation, and a builder for a struct, as the record half of the extensible-data derives.
+/// Generate field access, a structural representation, and a builder for a struct, whose partial
+/// records use the struct's wiring, as the record half of the extensible-data derives.
 ///
 /// See [`derive_cgp_record`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_record).
 #[proc_macro_derive(CgpRecord)]
@@ -997,7 +999,8 @@ pub fn derive_cgp_record(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate structural access and the incremental building and extraction operations for a struct or enum, as the umbrella over the narrower derives.
+/// Generate structural access and the incremental building and extraction operations for a struct
+/// or enum, whose partial types use its wiring, as the umbrella over the narrower derives.
 ///
 /// See [`derive_cgp_data`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_data).
 #[proc_macro_derive(CgpData)]

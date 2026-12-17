@@ -71,6 +71,17 @@ snapshot_derive_cgp_data! {
                 NoConfig {}
             }
         }
+        impl<__Component__> DelegateComponent<__Component__> for __PartialNoConfig {
+            type Delegate = NoConfig;
+        }
+        impl<
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__> for __PartialNoConfig
+        where
+            NoConfig: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }
