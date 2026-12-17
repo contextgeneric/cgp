@@ -29,8 +29,9 @@ pub fn step_name(chain_index: usize, step_index: usize, step: &UseBuilderStep) -
 /// name, so the passes end.
 ///
 /// Postcondition: the result has one name per step of each chain; every chain's last step is
-/// `chains.last()`; a named step keeps its name; and no two steps with the same input and trait
-/// keep different names unless both names are named.
+/// `chains.last()`; a named step keeps its name; and steps with the same input and trait keep
+/// different names only when two or more named outputs share that input and trait, in which case
+/// each named step keeps its name and the hidden ones take one hidden name.
 pub fn chain_step_names(chains: &BuilderChains) -> Vec<Vec<Ident>> {
     let initial: Vec<Vec<Ident>> = chains
         .chains()

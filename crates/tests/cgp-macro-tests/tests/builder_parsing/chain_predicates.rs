@@ -340,9 +340,8 @@ fn a_merge_cascades_through_the_steps_after_it() {
     );
 }
 
-// Property: steps that share a trait but not an input do not merge, and only a shared unnamed
-//   step merges with the step that matches it.
-// Inputs: the second steps follow different first steps, so they stay apart.
+// Property: steps with the same trait but different inputs keep their own names.
+// Inputs: the first steps differ, so the second and third steps start from different inputs.
 #[test]
 fn steps_after_different_inputs_stay_apart() {
     assert_eq!(
@@ -354,6 +353,43 @@ fn steps_after_different_inputs_stay_apart() {
             ["__Chain0Step0__", "__Chain0Step1__", "Built"],
             ["__Chain1Step0__", "__Chain1Step1__", "Built"],
         ],
+    );
+}
+
+// Concern: a step that three chains share could pick one of two names for its hidden member, or
+//   could leave two hidden members apart.
+// Handled: with two named outputs on one input and trait, the named steps keep their names and the
+//   hidden steps take the first hidden name; with one named output, every step takes it.
+// Property: the postcondition of chain_step_names on steps that more than two chains share.
+#[test]
+fn a_step_that_three_chains_share_merges_by_its_named_outputs() {
+    assert_eq!(
+        step_names(&[
+            "BuildConfig => Own0, BuildDatabase => Built",
+            "BuildConfig => Own1, BuildReplica => Built",
+            "BuildConfig, BuildCache => Built",
+            "BuildConfig, BuildStorage => Built",
+        ]),
+        [
+            ["Own0", "Built"],
+            ["Own1", "Built"],
+            ["__Chain2Step0__", "Built"],
+            ["__Chain2Step0__", "Built"],
+        ],
+        "two named outputs on one step",
+    );
+    assert_eq!(
+        step_names(&[
+            "BuildConfig, BuildDatabase => Built",
+            "BuildConfig => WithConfig, BuildReplica => Built",
+            "BuildConfig, BuildCache => Built",
+        ]),
+        [
+            ["WithConfig", "Built"],
+            ["WithConfig", "Built"],
+            ["WithConfig", "Built"],
+        ],
+        "one named output on one step",
     );
 }
 
