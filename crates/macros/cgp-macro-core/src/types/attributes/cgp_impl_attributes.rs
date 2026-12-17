@@ -75,6 +75,16 @@ impl CgpImplAttributes {
                             attribute,
                         )?;
                     }
+                    name @ ("builder" | "use_builder" | "finalize") => {
+                        return Err(syn::Error::new_spanned(
+                            attribute,
+                            format!(
+                                "`#[{name}]` does not apply to a `#[cgp_impl]` provider; a builder \
+                                 step comes from a `#[cgp_fn]` or a `pub` `#[cgp_module]` function, \
+                                 and a composite from `#[cgp_builder]`"
+                            ),
+                        ));
+                    }
                     "handle_log" => {
                         HandleLogAttribute::parse_into(
                             &mut parsed_attributes.handle_log,

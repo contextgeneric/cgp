@@ -6,7 +6,9 @@ use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Lifetime, Type, TypePat
 
 use crate::exports::CopyField;
 use crate::functions::{ImplicitAttr, is_implicit_attr, parse_implicit_attr};
-use crate::types::attributes::UseTypeAttributes;
+use crate::types::attributes::{
+    FunctionAttributes, UseTypeAttributes, reject_composite_attributes,
+};
 use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
@@ -37,15 +39,60 @@ pub fn reject_restricted_visibility(items: &ModuleItems) -> syn::Result<()> {
     Ok(())
 }
 
-/// Rejects the companion attributes on an item inside the module, `#[bounds]` on a function, and
-/// `#[bounds]` on a private module type.
+/// Rejects the builder attributes on the module itself: `#[builder]`, which goes on a public
+/// function, and the composite's `#[use_builder]` and `#[finalize]`.
+///
+/// Postcondition: `Ok` exactly when the module's attributes hold no `#[builder]`,
+/// `#[use_builder]`, or `#[finalize]`.
+pub fn reject_module_builder_attributes(attributes: &FunctionAttributes) -> syn::Result<()> {
+    if let Some(builder) = &attributes.builder {
+        return Err(syn::Error::new_spanned(
+            &builder.attribute,
+            "`#[builder]` makes one function a builder step, so it goes on a `pub` function of \
+             the module, not on the module",
+        ));
+    }
+
+    reject_composite_attributes(
+        &attributes.use_builder,
+        attributes.finalize.as_ref(),
+        "`#[cgp_module]`",
+    )
+}
+
+/// Rejects the companion attributes on an item inside the module, `#[bounds]` on a function,
+/// `#[bounds]` on a private module type, `#[builder]` on a private function, and the composite's
+/// `#[use_builder]` and `#[finalize]` on a function.
 ///
 /// Postcondition: `Ok` exactly when no function or module type carries an attribute of
-/// `MODULE_LEVEL_ATTRIBUTES`, no function carries `#[bounds]`, and every module type with
+/// `MODULE_LEVEL_ATTRIBUTES`, no function carries `#[bounds]`, `#[use_builder]`, or
+/// `#[finalize]`, every function with `#[builder]` is `pub`, and every module type with
 /// `#[bounds]` is `pub`.
 pub fn reject_item_attributes(items: &ModuleItems) -> syn::Result<()> {
     for item in &items.functions {
         reject_module_level_attributes(&item.attrs)?;
+
+        if let Some(attribute) = find_attribute(&item.attrs, "builder")
+            && !matches!(item.vis, Visibility::Public(_))
+        {
+            return Err(syn::Error::new_spanned(
+                attribute,
+                "`#[builder]` generates a public builder trait, so it goes on a `pub` function of \
+                 the module; a private function belongs to the module's private trait",
+            ));
+        }
+
+        for name in ["use_builder", "finalize"] {
+            if let Some(attribute) = find_attribute(&item.attrs, name) {
+                return Err(syn::Error::new_spanned(
+                    attribute,
+                    format!(
+                        "`#[{name}]` belongs to a `#[cgp_builder]` function; a `#[cgp_module]` \
+                         function does not take it"
+                    ),
+                ));
+            }
+        }
 
         if let Some(attribute) = find_attribute(&item.attrs, "bounds") {
             return Err(syn::Error::new_spanned(

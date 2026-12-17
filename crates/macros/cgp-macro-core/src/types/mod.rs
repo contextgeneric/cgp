@@ -2,6 +2,8 @@
 pub mod attributes;
 /// The AST for `#[blanket_trait]`, and the builder of a blanket trait and its impl.
 pub mod blanket_trait;
+/// The parts that builder steps and composite builders share.
+pub mod builder;
 /// The AST for `#[cgp_auto_getter]`.
 pub mod cgp_auto_getter;
 /// The AST for `#[cgp_component]`.

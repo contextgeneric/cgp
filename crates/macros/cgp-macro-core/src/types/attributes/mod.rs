@@ -1,3 +1,4 @@
+mod builder;
 mod cgp_component_attributes;
 mod cgp_impl_attributes;
 mod default_impl;
@@ -11,6 +12,7 @@ mod use_provider;
 mod use_type;
 mod uses;
 
+pub use builder::*;
 pub use cgp_component_attributes::*;
 pub use cgp_impl_attributes::*;
 pub use default_impl::*;

@@ -16,7 +16,8 @@ use crate::types::cgp_module::{
     capture_module_generics, collect_type_mentions, context_alias, hidden_item,
     infer_module_type_params, module_type_in_impls, parse_type_bounds,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
-    reject_name_collisions, reject_public_lifetimes, reject_restricted_visibility,
+    reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
+    reject_restricted_visibility,
 };
 use crate::types::implicits::ImplicitArgFields;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -46,6 +47,7 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
+        reject_module_builder_attributes(&attributes.function)?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }

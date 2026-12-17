@@ -1,8 +1,8 @@
 use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{
-    Attribute, Block, Generics, Ident, ImplItemFn, ImplItemType, ItemImpl, ItemTrait, Signature,
-    TraitItemFn, TraitItemType, Type, TypeParamBound, Visibility, WherePredicate,
+    Attribute, Block, FnArg, Generics, Ident, ImplItemFn, ImplItemType, ItemImpl, ItemTrait, Pat,
+    Signature, TraitItemFn, TraitItemType, Type, TypeParamBound, Visibility, WherePredicate,
 };
 
 use crate::functions::parse_internal;
@@ -75,10 +75,14 @@ pub struct AssocType {
 
 impl LoweredMethod {
     /// The method as the trait declares it.
+    ///
+    /// Postcondition: the signature is `self.sig` without `mut` on a by-value receiver or on an
+    /// argument's identifier pattern, which Rust denies in a method without a body
+    /// (`patterns_in_fns_without_body`); the impl's method keeps them.
     pub fn to_trait_item(&self) -> TraitItemFn {
         TraitItemFn {
             attrs: self.trait_attrs.clone(),
-            sig: self.sig.clone(),
+            sig: strip_mut_patterns(&self.sig),
             default: None,
             semi_token: None,
         }
@@ -94,6 +98,31 @@ impl LoweredMethod {
             block: self.block.clone(),
         }
     }
+}
+
+/// The signature with `mut` removed from a by-value receiver and from each argument's identifier
+/// pattern.
+///
+/// Postcondition: equal to `sig` apart from those `mut` tokens; `&mut self` and `&mut T`
+/// arguments keep theirs, since they are part of the type.
+pub fn strip_mut_patterns(sig: &Signature) -> Signature {
+    let mut sig = sig.clone();
+
+    for input in sig.inputs.iter_mut() {
+        match input {
+            FnArg::Receiver(receiver) if receiver.reference.is_none() => {
+                receiver.mutability = None;
+            }
+            FnArg::Typed(arg) => {
+                if let Pat::Ident(pat_ident) = arg.pat.as_mut() {
+                    pat_ident.mutability = None;
+                }
+            }
+            FnArg::Receiver(_) => {}
+        }
+    }
+
+    sig
 }
 
 impl AssocType {

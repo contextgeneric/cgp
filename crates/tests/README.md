@@ -63,6 +63,9 @@ per part of the macros it checks:
 
 - `ident_with_type_params` and `shape_macro_parsing` for parser corner cases.
 - `companion_attrs` for the attributes the data derives copy onto their companion types.
+- `builder_parsing` for the parsing that builder steps and composite builders share: a source
+  function's return shape, `#[builder]`, the `#[use_builder]` chains, and the trait declaration of a
+  method with `mut` patterns.
 - `span_helpers` for the helpers that re-span generated tokens.
 - `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
   bounds, adds the error import, and picks a provider's context type.
