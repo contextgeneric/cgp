@@ -1,7 +1,7 @@
 //! `BuilderChain::parse_attribute` reads one `#[use_builder]` attribute as one chain, and
 //! `BuilderChains::new` checks that a composite's chains end at one output.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_builder.md.
 
 use cgp_macro_core::types::attributes::{BuilderChain, BuilderChains};
 use quote::ToTokens;
