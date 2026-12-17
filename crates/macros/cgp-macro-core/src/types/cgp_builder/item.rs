@@ -60,7 +60,8 @@ impl ItemCgpBuilder {
     /// argument, a borrowing or typed receiver, invalid chains, and a last step without a name in
     /// a composite without `#[finalize]`. Otherwise the trait declares `type Output` and the
     /// method with its success type replaced by `Self::Output`, and the impl takes one type
-    /// parameter per step output, the chains' predicates, and the shared-type bounds.
+    /// parameter per distinct step output, after `chain_step_names` merges the steps that chains
+    /// share, the chains' predicates, and the shared-type bounds.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let mut item_fn = self.item_fn.clone();
 

@@ -297,18 +297,65 @@ pub fn connect_replica(&self, #[implicit] config: &Config) -> Database {
     }
 }
 
-// Two chains that start with the same unnamed step, `BuildConfig`, which merges into one output.
-#[cgp_builder]
-#[use_type(HasErrorType.Error)]
-#[use_builder(BuildConfig, BuildDatabase => Built)]
-#[use_builder(BuildConfig, BuildReplica => Built)]
-pub fn build_either_way(self, text: &str, primary: bool) -> Result<Built, Error> {
-    let with_config = self.build_config(text)?;
+// Shows: two chains that start with the same unnamed step, `BuildConfig`, share its output: the
+//   impl's parameters are `__Chain0Step0__` and `Built`, each once, without `__Chain1Step0__`; the
+//   predicate `Self: BuildConfig<Output = __Chain0Step0__>` appears once, and both
+//   `__Chain0Step0__: BuildDatabase<Output = Built>` and
+//   `__Chain0Step0__: BuildReplica<Output = Built>` start from it; and one
+//   `HasErrorType<Error = ...>` bound per parameter.
+snapshot_cgp_builder! {
+    #[cgp_builder]
+    #[use_type(HasErrorType.Error)]
+    #[use_builder(BuildConfig, BuildDatabase => Built)]
+    #[use_builder(BuildConfig, BuildReplica => Built)]
+    pub fn build_either_way(self, text: &str, primary: bool) -> Result<Built, Error> {
+        let with_config = self.build_config(text)?;
 
-    if primary {
-        Ok(with_config.build_database())
-    } else {
-        Ok(with_config.build_replica())
+        if primary {
+            Ok(with_config.build_database())
+        } else {
+            Ok(with_config.build_replica())
+        }
+    }
+
+    expand_build_either_way(output) {
+        insta::assert_snapshot!(output, @"
+        ///The composite builder `build_either_way`, which chains builder steps.
+        pub trait BuildEitherWay: HasErrorType {
+            ///The record after the composite's steps.
+            type Output;
+            ///The `build_either_way` composite builder step.
+            fn build_either_way(
+                self,
+                text: &str,
+                primary: bool,
+            ) -> Result<Self::Output, <Self as HasErrorType>::Error>;
+        }
+        impl<__Context__, __Chain0Step0__, Built> BuildEitherWay for __Context__
+        where
+            Self: HasErrorType,
+            Self: BuildConfig<Output = __Chain0Step0__>,
+            __Chain0Step0__: BuildDatabase<Output = Built>,
+            __Chain0Step0__: BuildReplica<Output = Built>,
+            __Chain0Step0__: HasErrorType<Error = <Self as HasErrorType>::Error>,
+            Built: HasErrorType<Error = <Self as HasErrorType>::Error>,
+        {
+            ///The record after the composite's steps.
+            type Output = Built;
+            fn build_either_way(
+                self,
+                text: &str,
+                primary: bool,
+            ) -> Result<Self::Output, <Self as HasErrorType>::Error> {
+                let with_config = self.build_config(text)?;
+                if primary {
+                    Ok(with_config.build_database())
+                } else {
+                    Ok(with_config.build_replica())
+                }
+            }
+        }
+        ");
     }
 }
 
