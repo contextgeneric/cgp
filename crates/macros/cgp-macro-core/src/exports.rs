@@ -39,6 +39,8 @@ export_constructs! {
     FromFields,
     FromVariant,
     HasBuilder,
+    BuildField,
+    CanBuildFrom,
     HasExtractor,
     HasExtractorRef,
     HasExtractorMut,

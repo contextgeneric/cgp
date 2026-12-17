@@ -15,6 +15,10 @@ use cgp::core::field::impls::{CanDowncast, CanUpcast};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialFooBarBazGeneric` and
+//   `__PartialRefFooBarBazGeneric`, each with `Foo, Bar, Baz` before its markers:
+//   `type Delegate = FooBarBazGeneric<Foo, Bar, Baz>`, and an `IsProviderFor` impl required of
+//   `FooBarBazGeneric<Foo, Bar, Baz>`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Eq, PartialEq)]
@@ -542,6 +546,72 @@ snapshot_derive_cgp_data! {
                 }
             }
         }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialFooBarBazGeneric<Foo, Bar, Baz, __F0__, __F1__, __F2__> {
+            type Delegate = FooBarBazGeneric<Foo, Bar, Baz>;
+        }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialFooBarBazGeneric<Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            FooBarBazGeneric<
+                Foo,
+                Bar,
+                Baz,
+            >: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            Foo: '__a__,
+            Bar: '__a__,
+            Baz: '__a__,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialRefFooBarBazGeneric<'__a__, __R__, Foo, Bar, Baz, __F0__, __F1__, __F2__> {
+            type Delegate = FooBarBazGeneric<Foo, Bar, Baz>;
+        }
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            Foo: '__a__,
+            Bar: '__a__,
+            Baz: '__a__,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialRefFooBarBazGeneric<'__a__, __R__, Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            FooBarBazGeneric<
+                Foo,
+                Bar,
+                Baz,
+            >: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

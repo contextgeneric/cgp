@@ -1,7 +1,7 @@
 use syn::{Ident, ItemFn, Visibility};
 
 use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
-use crate::types::attributes::{FunctionAttributes, add_error_import};
+use crate::types::attributes::{FunctionAttributes, add_error_import, reject_composite_attributes};
 use crate::types::cgp_fn::PreprocessedItemCgpFn;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
@@ -32,6 +32,11 @@ impl ItemCgpFn {
         implicit_args.prepend_to_block(&mut item_fn.block)?;
 
         let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
+        reject_composite_attributes(
+            &attributes.use_builder,
+            attributes.finalize.as_ref(),
+            "`#[cgp_fn]`",
+        )?;
 
         // `#[handle_log]` is lowered first, so `#[handle_error]` then rewrites the magic methods in
         // the log calls' fields and messages, whichever order the attributes are written in.

@@ -49,7 +49,9 @@ pub fn assert_macro_rejects_with(
 }
 
 pub mod blanket_trait;
+pub mod builder_attributes;
 pub mod cgp_auto_dispatch;
+pub mod cgp_builder;
 pub mod cgp_component;
 pub mod cgp_computer;
 pub mod cgp_fn;

@@ -13,6 +13,7 @@ pub mod cgp_fn_option_mut;
 pub mod cgp_fn_option_mut_str;
 pub mod cgp_fn_option_str;
 pub mod cgp_fn_owned_tuple;
+pub mod cgp_fn_pattern_arguments;
 pub mod cgp_fn_slice;
 
 // `#[implicit]` arguments inside `#[cgp_impl]` providers, and the implicit

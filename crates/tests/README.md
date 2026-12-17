@@ -50,8 +50,9 @@ getters, field access, extensible records, extensible variants, the shape macros
 checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
-with `#[cgp_module]` (`cgp_modules`), and providers chosen at runtime with `#[derive_dyn]`
-(`dyn_providers`). The error backends and their tests live in the
+with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
+(`dyn_providers`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
+(`builder_functions`). The error backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a
@@ -63,6 +64,10 @@ per part of the macros it checks:
 
 - `ident_with_type_params` and `shape_macro_parsing` for parser corner cases.
 - `companion_attrs` for the attributes the data derives copy onto their companion types.
+- `builder_parsing` for the parsing that builder steps and composite builders share: a source
+  function's return shape, `#[builder]`, the `#[use_builder]` chains with the predicates and
+  shared-type bounds they give a composite, and the trait declaration of a method with `mut`
+  patterns.
 - `span_helpers` for the helpers that re-span generated tokens.
 - `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
   bounds, adds the error import, and picks a provider's context type.
@@ -70,10 +75,12 @@ per part of the macros it checks:
   bounds, and composes with `#[handle_error]`.
 - `module_types` for how `#[cgp_module]` reads the names a module type's body mentions, infers each
   module type's parameters, and rewrites the module types in its hidden items, aliases, functions,
-  and impl predicates.
+  impl predicates, and builder steps' signatures.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
 - `implicit_read` for the getter table that the `#[implicit]` read decision follows.
+- `partial_delegation` for the impls that forward a record's or an enum's wiring to its builder and
+  extractors.
 - `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
   generic parameters, and `impl Trait` positions, and the trait's associated items.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

@@ -1,8 +1,9 @@
 use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{
-    Attribute, Block, Generics, Ident, ImplItemFn, ImplItemType, ItemImpl, ItemTrait, Signature,
-    TraitItemFn, TraitItemType, Type, TypeParamBound, Visibility, WherePredicate,
+    Attribute, Block, FnArg, Generics, Ident, ImplItemFn, ImplItemType, ItemImpl, ItemTrait, Pat,
+    PatWild, Signature, TraitItemFn, TraitItemType, Type, TypeParamBound, Visibility,
+    WherePredicate,
 };
 
 use crate::functions::parse_internal;
@@ -75,10 +76,14 @@ pub struct AssocType {
 
 impl LoweredMethod {
     /// The method as the trait declares it.
+    ///
+    /// Postcondition: the signature is `self.sig` with the argument patterns that Rust denies in a
+    /// method without a body (`patterns_in_fns_without_body`, `E0642`) replaced, as
+    /// [`strip_patterns`] gives; the impl's method keeps them.
     pub fn to_trait_item(&self) -> TraitItemFn {
         TraitItemFn {
             attrs: self.trait_attrs.clone(),
-            sig: self.sig.clone(),
+            sig: strip_patterns(&self.sig),
             default: None,
             semi_token: None,
         }
@@ -94,6 +99,43 @@ impl LoweredMethod {
             block: self.block.clone(),
         }
     }
+}
+
+/// The signature as a method without a body may declare it.
+///
+/// Postcondition: equal to `sig`, with these changes:
+/// - a by-value receiver loses its `mut`;
+/// - an argument's identifier pattern loses its `mut`, `ref`, and `@` subpattern;
+/// - every other argument pattern, such as `(a, b)`, becomes `_`.
+///
+/// `&mut self` and `&mut T` arguments keep their `mut`, which belongs to the type.
+pub fn strip_patterns(sig: &Signature) -> Signature {
+    let mut sig = sig.clone();
+
+    for input in sig.inputs.iter_mut() {
+        match input {
+            FnArg::Receiver(receiver) if receiver.reference.is_none() => {
+                receiver.mutability = None;
+            }
+            FnArg::Typed(arg) => match arg.pat.as_mut() {
+                Pat::Ident(pat_ident) => {
+                    pat_ident.mutability = None;
+                    pat_ident.by_ref = None;
+                    pat_ident.subpat = None;
+                }
+                Pat::Wild(_) => {}
+                pattern => {
+                    *pattern = Pat::Wild(PatWild {
+                        attrs: Vec::new(),
+                        underscore_token: Default::default(),
+                    });
+                }
+            },
+            FnArg::Receiver(_) => {}
+        }
+    }
+
+    sig
 }
 
 impl AssocType {

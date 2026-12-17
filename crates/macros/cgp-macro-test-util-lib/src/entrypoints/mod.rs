@@ -1,6 +1,7 @@
 mod snapshot_blanket_trait;
 mod snapshot_cgp_auto_dispatch;
 mod snapshot_cgp_auto_getter;
+mod snapshot_cgp_builder;
 mod snapshot_cgp_component;
 mod snapshot_cgp_computer;
 mod snapshot_cgp_fn;
@@ -25,6 +26,7 @@ mod snapshot_derive_has_fields;
 pub use snapshot_blanket_trait::*;
 pub use snapshot_cgp_auto_dispatch::*;
 pub use snapshot_cgp_auto_getter::*;
+pub use snapshot_cgp_builder::*;
 pub use snapshot_cgp_component::*;
 pub use snapshot_cgp_computer::*;
 pub use snapshot_cgp_fn::*;

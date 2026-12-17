@@ -79,6 +79,37 @@ pub mod counts {
     }
 }
 
+/// A builder step, so the build exercises `#[builder]` and the record derive's forwarded wiring.
+#[cgp_fn]
+#[builder(count => build_count)]
+pub fn initial_count(&self) -> u32 {
+    1
+}
+
+/// A record that the builder step builds.
+#[derive(CgpData)]
+pub struct Counter {
+    /// The count.
+    pub count: u32,
+}
+
+/// A finalizing composite builder, which finishes the build of any record whose steps it chains.
+#[cgp_builder]
+#[finalize]
+#[use_builder(BuildCount)]
+pub fn finish_counter(self) -> Self::Target {
+    self.build_count()
+}
+
+/// Builds a counter through the builder step, and again through the composite.
+pub fn new_counter() -> Counter {
+    use cgp::core::field::traits::{FinalizeBuild, HasBuilder};
+
+    let counter = Counter::builder().build_count().finalize_build();
+    debug_assert_eq!(counter.count, Counter::builder().finish_counter().count);
+    counter
+}
+
 /// A context that wires the component.
 pub struct App;
 

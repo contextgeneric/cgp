@@ -261,6 +261,41 @@ pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTy
     ToAlias(names).visit_where_predicate_mut(predicate);
 }
 
+/// Qualifies each projection of a `pub` module type in a builder step's signature with the module
+/// trait. [`RewriteInFunctions`] writes such a projection as `Self::Amount`, and this visitor
+/// turns it into `<Self as Transfers>::Amount`. The step's trait declares only its own `Output`,
+/// so an unqualified projection there would name a missing item.
+///
+/// Postcondition: no projection `Self::T` of a `pub` module type remains in what the visitor
+/// visits, every other type is as written, and `qualified` is `true` once the visitor has
+/// rewritten a projection.
+pub struct QualifyModuleProjections<'a> {
+    /// The module's types.
+    pub names: &'a ModuleTypeNames,
+    /// The module trait with its generics, as `Transfers` or `Transfers<T>`.
+    pub module_trait: &'a Type,
+    /// Whether a projection was rewritten.
+    pub qualified: bool,
+}
+
+impl VisitMut for QualifyModuleProjections<'_> {
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        let Some((ident, mut args)) = self_projection(ty, self.names) else {
+            visit_mut::visit_type_mut(self, ty);
+            return;
+        };
+
+        for arg in args.iter_mut() {
+            self.visit_generic_argument_mut(arg);
+        }
+
+        let module_trait = self.module_trait;
+        let args = angle_bracketed(args);
+        *ty = parse_quote!(<Self as #module_trait>::#ident #args);
+        self.qualified = true;
+    }
+}
+
 /// The name and arguments of an unqualified, single-segment type path that names a module type,
 /// as `Amount` or `Tagged<u8>`.
 fn module_type_path(ty: &Type, names: &ModuleTypeNames) -> Option<(Ident, Vec<GenericArgument>)> {

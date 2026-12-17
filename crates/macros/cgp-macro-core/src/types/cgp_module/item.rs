@@ -8,15 +8,16 @@ use syn::{
 };
 
 use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
-use crate::types::attributes::{FunctionAttributes, add_error_import};
+use crate::types::attributes::{BuilderAttribute, FunctionAttributes, add_error_import};
 use crate::types::blanket_trait::{AssocType, LoweredMethod};
 use crate::types::cgp_module::{
-    CONTEXT_MENTION, ModuleAttributes, ModuleItems, ModuleTypeItem, ModuleTypeNames,
-    PreprocessedItemCgpModule, ReservedNames, RewriteInFunctions, RewriteInImplPredicates,
-    capture_module_generics, collect_type_mentions, context_alias, hidden_item,
-    infer_module_type_params, module_type_in_impls, parse_type_bounds,
+    CONTEXT_MENTION, ModuleAttributes, ModuleBuilderStep, ModuleItems, ModuleTypeItem,
+    ModuleTypeNames, PreprocessedItemCgpModule, ReservedNames, RewriteInFunctions,
+    RewriteInImplPredicates, capture_module_generics, collect_type_mentions, context_alias,
+    hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
-    reject_name_collisions, reject_public_lifetimes, reject_restricted_visibility,
+    reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
+    reject_restricted_visibility,
 };
 use crate::types::implicits::ImplicitArgFields;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -46,6 +47,11 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
+        reject_module_builder_attributes(
+            attributes.function.builder.as_ref(),
+            &attributes.function.use_builder,
+            attributes.function.finalize.as_ref(),
+        )?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }
@@ -151,6 +157,7 @@ impl ItemCgpModule {
             implicit_args: ImplicitArgFields::new(lowered.implicit_args),
             error_bounds: lowered.error_bounds,
             log_bounds: lowered.log_bounds,
+            builder_steps: lowered.builder_steps,
             names,
         })
     }
@@ -249,6 +256,7 @@ struct LoweredFunctions {
     implicit_args: Vec<crate::types::implicits::ImplicitArgField>,
     error_bounds: Vec<TypeParamBound>,
     log_bounds: Vec<TypeParamBound>,
+    builder_steps: Vec<ModuleBuilderStep>,
 }
 
 impl LoweredFunctions {
@@ -261,6 +269,7 @@ impl LoweredFunctions {
         names: &ModuleTypeNames,
     ) -> syn::Result<()> {
         let mut item_fn = item_fn.clone();
+        let builder = take_builder_attribute(&mut item_fn.attrs)?;
         RewriteInFunctions { names }.visit_item_fn_mut(&mut item_fn);
 
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
@@ -269,6 +278,19 @@ impl LoweredFunctions {
             if !self.implicit_args.contains(&field) {
                 self.implicit_args.push(field);
             }
+        }
+
+        if let Some(builder) = builder {
+            self.builder_steps.push(ModuleBuilderStep {
+                builder,
+                source_sig: item_fn.sig.clone(),
+                cfg_attrs: item_fn
+                    .attrs
+                    .iter()
+                    .filter(|attr| attr.path().is_ident("cfg"))
+                    .cloned()
+                    .collect(),
+            });
         }
 
         let receiver = item_fn.sig.receiver().cloned();
@@ -325,6 +347,27 @@ impl LoweredFunctions {
         }
 
         Ok(())
+    }
+}
+
+/// Takes the `#[builder]` attribute out of a module function's attributes, so it reaches neither
+/// the method nor rustc, and parses it.
+///
+/// Postcondition: `attrs` holds no `#[builder]` afterwards; `Ok(None)` when it held none, and
+/// `Err` when it held two or the one it held does not parse.
+fn take_builder_attribute(attrs: &mut Vec<Attribute>) -> syn::Result<Option<BuilderAttribute>> {
+    let (builders, rest): (Vec<Attribute>, Vec<Attribute>) = core::mem::take(attrs)
+        .into_iter()
+        .partition(|attr| attr.path().is_ident("builder"));
+    *attrs = rest;
+
+    match builders.as_slice() {
+        [] => Ok(None),
+        [attribute] => BuilderAttribute::parse_attribute(attribute).map(Some),
+        [_, second, ..] => Err(syn::Error::new_spanned(
+            second,
+            "a function takes one `#[builder]`, which names one builder step",
+        )),
     }
 }
 
