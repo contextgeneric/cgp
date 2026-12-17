@@ -23,6 +23,9 @@ use cgp::extra::handler::Computer;
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialPerson<__F0__, __F1__>` with `type Delegate = Person`, and an `IsProviderFor` impl
+//   required of `Person`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Person {

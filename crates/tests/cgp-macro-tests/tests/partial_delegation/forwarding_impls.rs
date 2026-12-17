@@ -200,3 +200,28 @@ fn variantless_enum_extractors_forward_without_parameters() {
         "Never",
     );
 }
+
+// Property: `#[derive(BuildField)]` and `#[derive(ExtractField)]` alone emit no forwarding impl, so
+//   only the record and variant derives make a partial type use the data type's wiring.
+// Reaches: each entry point expands a valid struct or enum, so its output is the derive's whole
+//   expansion.
+#[test]
+fn build_field_and_extract_field_alone_do_not_forward() {
+    let builder = cgp_macro_lib::derive_build_field(quote::quote! {
+        pub struct App { pub name: String }
+    })
+    .unwrap()
+    .to_string();
+    let extractor = cgp_macro_lib::derive_extract_field(quote::quote! {
+        pub enum Shape { Circle(u32) }
+    })
+    .unwrap()
+    .to_string();
+
+    for (derive, output) in [("BuildField", builder), ("ExtractField", extractor)] {
+        assert!(
+            !output.contains("DelegateComponent") && !output.contains("IsProviderFor"),
+            "`#[derive({derive})]` emits a forwarding impl:\n{output}",
+        );
+    }
+}

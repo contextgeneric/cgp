@@ -13,6 +13,9 @@ use cgp::extra::field::impls::CanBuildWithDefault;
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialPoint2d<__F0__, __F1__>` with `type Delegate = Point2d`, and an `IsProviderFor` impl
+//   required of `Point2d`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Clone, Eq, PartialEq)]

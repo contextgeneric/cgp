@@ -9,6 +9,9 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialContext<__F0__, __F1__, __F2__>` with `type Delegate = Context`, and an
+//   `IsProviderFor` impl required of `Context`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Context(pub u64, pub String, pub bool);

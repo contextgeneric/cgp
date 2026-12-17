@@ -7,7 +7,7 @@ use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Lifetime, Type, TypePat
 use crate::exports::CopyField;
 use crate::functions::{ImplicitAttr, is_implicit_attr, parse_implicit_attr};
 use crate::types::attributes::{
-    FunctionAttributes, UseTypeAttributes, reject_composite_attributes,
+    BuilderAttribute, BuilderChain, UseTypeAttributes, reject_composite_attributes,
 };
 use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
@@ -42,10 +42,14 @@ pub fn reject_restricted_visibility(items: &ModuleItems) -> syn::Result<()> {
 /// Rejects the builder attributes on the module itself: `#[builder]`, which goes on a public
 /// function, and the composite's `#[use_builder]` and `#[finalize]`.
 ///
-/// Postcondition: `Ok` exactly when the module's attributes hold no `#[builder]`,
-/// `#[use_builder]`, or `#[finalize]`.
-pub fn reject_module_builder_attributes(attributes: &FunctionAttributes) -> syn::Result<()> {
-    if let Some(builder) = &attributes.builder {
+/// Postcondition: `Ok` exactly when `builder` and `finalize` are `None` and `use_builder` is
+/// empty.
+pub fn reject_module_builder_attributes(
+    builder: Option<&BuilderAttribute>,
+    use_builder: &[BuilderChain],
+    finalize: Option<&Attribute>,
+) -> syn::Result<()> {
+    if let Some(builder) = builder {
         return Err(syn::Error::new_spanned(
             &builder.attribute,
             "`#[builder]` makes one function a builder step, so it goes on a `pub` function of \
@@ -53,11 +57,7 @@ pub fn reject_module_builder_attributes(attributes: &FunctionAttributes) -> syn:
         ));
     }
 
-    reject_composite_attributes(
-        &attributes.use_builder,
-        attributes.finalize.as_ref(),
-        "`#[cgp_module]`",
-    )
+    reject_composite_attributes(use_builder, finalize, "`#[cgp_module]`")
 }
 
 /// Rejects the companion attributes on an item inside the module, `#[bounds]` on a function,

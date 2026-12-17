@@ -15,6 +15,10 @@ use cgp::core::field::impls::{CanDowncast, CanUpcast};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialFooBarBazGeneric` and
+//   `__PartialRefFooBarBazGeneric`, each with `Foo, Bar, Baz` before its markers:
+//   `type Delegate = FooBarBazGeneric<Foo, Bar, Baz>`, and an `IsProviderFor` impl required of
+//   `FooBarBazGeneric<Foo, Bar, Baz>`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Eq, PartialEq)]

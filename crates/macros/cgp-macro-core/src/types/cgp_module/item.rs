@@ -47,7 +47,11 @@ impl ItemCgpModule {
         });
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
-        reject_module_builder_attributes(&attributes.function)?;
+        reject_module_builder_attributes(
+            attributes.function.builder.as_ref(),
+            &attributes.function.use_builder,
+            attributes.function.finalize.as_ref(),
+        )?;
         if attributes.function.handle_error.is_some() {
             add_error_import(&mut attributes.function.use_type)?;
         }

@@ -15,6 +15,9 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialStatus` and `__PartialRefStatus`, the
+//   borrowed one after `'__a__` and `__R__`: `type Delegate = Status`, and an `IsProviderFor` impl
+//   required of `Status`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub enum Status {

@@ -160,8 +160,8 @@ delegate_components! {
 //   trait.
 // Handled: the step copies the source's imports after `#[handle_error]` adds its own, and calls
 //   the source through the trait that `#[cgp_fn(ReadPort)]` names.
-// Property: the step inserts the parsed port, and returns the raised error for text that fails
-//   to parse.
+// Property: the step inserts the parsed port, and returns the error that the context's raiser
+//   builds for text that fails to parse.
 // Reaches: " 8080" parses, and "port" does not.
 #[test]
 fn handle_error_source_with_a_custom_trait_name() {
@@ -171,8 +171,11 @@ fn handle_error_source_with_a_custom_trait_name() {
             .map(FinalizeBuild::finalize_build),
         Ok(Port { port: 8080 }),
     );
-    assert!(
-        Port::builder().build_port("port").is_err(),
+    // DisplayError raises the `ParseIntError`'s `Display` text, which the standard library
+    // gives for a non-digit as "invalid digit found in string".
+    assert_eq!(
+        Port::builder().build_port("port").err(),
+        Some("invalid digit found in string".to_owned()),
         "the step returns the raised error",
     );
 }

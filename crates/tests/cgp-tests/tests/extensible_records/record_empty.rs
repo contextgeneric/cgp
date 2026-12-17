@@ -18,6 +18,9 @@ use cgp::core::field::traits::{FinalizeBuild, FromFields, HasBuilder, ToFields};
 use cgp::core::field::types::Nil;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialNoConfig` with `type Delegate = NoConfig`, and an `IsProviderFor` impl required of
+//   `NoConfig`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Clone, Debug, Eq, PartialEq)]

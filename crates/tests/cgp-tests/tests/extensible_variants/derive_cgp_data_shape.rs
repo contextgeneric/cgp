@@ -20,6 +20,9 @@ use cgp::core::field::traits::{ExtractField, FinalizeExtractResult, HasExtractor
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialShape` and `__PartialRefShape`, the
+//   borrowed one after `'__a__` and `__R__`: `type Delegate = Shape`, and an `IsProviderFor` impl
+//   required of `Shape`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, PartialEq)]
