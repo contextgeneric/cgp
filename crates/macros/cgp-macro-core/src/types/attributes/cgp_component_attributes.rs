@@ -45,7 +45,9 @@ impl CgpComponentAttributes {
                     .attributes
                     .iter()
                     .flat_map(|spec| spec.type_idents.iter())
-                    .map(|type_ident| type_ident.alias_ident().clone())
+                    // The provider trait's projection names the associated type by its own name,
+                    // whatever alias the trait writes it as, so the step records that name.
+                    .map(|type_ident| type_ident.type_ident.clone())
                     .collect();
 
                 let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;

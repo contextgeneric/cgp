@@ -314,3 +314,50 @@ fn walk_traits_named<'a>(file: &'a File, ident: &str) -> &'a ItemTrait {
         })
         .unwrap_or_else(|| panic!("the expansion defines `{ident}`"))
 }
+
+// Property: the postcondition of `imported_projections`: each imported type's walk parameter is
+//   `__X__` for its associated type `X`, whatever alias the trait writes it as, in the order the
+//   signature first names them, and a second import of another `X` takes `__X1__`; each `Either`
+//   impl requires the payload to share each one through its own trait.
+// Inputs: an import renamed with `as` beside a second trait's type of the same name, the two
+//   inputs where naming the parameter from the written name or the bare associated name fails.
+#[test]
+fn imported_types_take_distinct_parameters_named_by_their_associated_type() {
+    let tokens = cgp_macro_lib::cgp_component(
+        quote!(Annotator),
+        quote! {
+            #[derive_dispatch]
+            #[use_type(HasErrorType.{Error as Failure}, HasNoteType.{Error as Note})]
+            pub trait CanAnnotate {
+                fn annotate(#[dispatch] &self) -> Result<Note, Failure>;
+            }
+        },
+    )
+    .unwrap();
+    let file: File = syn::parse2(tokens).unwrap();
+
+    let walk = walk_traits_named(&file, "__Annotator__method__annotate");
+    let params: Vec<String> = walk
+        .generics
+        .type_params()
+        .map(|param| param.ident.to_string())
+        .collect();
+    assert_eq!(
+        params,
+        ["__Inner__", "__Extractor__", "__Error__", "__Error1__"]
+    );
+
+    let either = impls_of(&file, "__Annotator__method__annotate", "Either");
+    assert_eq!(either.len(), 1, "the walk's `Either` impl");
+    let bounds = where_clause_text(either[0]);
+    for bound in [
+        // `Note` comes first in `Result<Note, Failure>`.
+        "__Value__ : HasNoteType < Error = __Error__ >",
+        "__Value__ : HasErrorType < Error = __Error1__ >",
+    ] {
+        assert!(
+            bounds.contains(bound),
+            "the `Either` impl requires `{bound}`: {bounds}"
+        );
+    }
+}

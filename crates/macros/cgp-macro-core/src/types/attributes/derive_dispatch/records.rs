@@ -57,8 +57,8 @@ pub struct DispatchRecords {
     pub methods: Vec<DispatchMethodRecord>,
     /// The trait's own associated types, which every variant's provider must agree on.
     pub associated_types: Vec<Ident>,
-    /// Under receiver dispatch, the names of the types the trait imports with `#[use_type]`, as
-    /// the trait writes them, each of which the walk requires every payload to share with the
-    /// enum; empty under argument dispatch.
+    /// Under receiver dispatch, the own name of each associated type that the trait imports with
+    /// `#[use_type]`, whatever alias the trait writes it as. The walk requires every payload to
+    /// share each of these types with the enum. Empty under argument dispatch.
     pub imported_types: Vec<Ident>,
 }

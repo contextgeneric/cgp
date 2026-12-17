@@ -11,6 +11,7 @@ pub mod marked_lifetimes;
 pub mod ported;
 pub mod receiver_concerns;
 pub mod receiver_forms;
+pub mod receiver_imports;
 pub mod receiver_shapes;
 pub mod trait_shapes;
 pub mod variant_position;

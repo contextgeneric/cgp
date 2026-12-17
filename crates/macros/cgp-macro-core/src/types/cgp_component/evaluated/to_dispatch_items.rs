@@ -212,6 +212,9 @@ struct Projection {
 
 /// The projections on `context_ident` of the types in `imported_types` that the provider
 /// trait's methods name, each once, in the order of first use.
+///
+/// Postcondition: each projection's parameter is `__X__` for its associated type `X`, or
+/// `__Xn__` with the least `n` that keeps the parameters distinct.
 fn imported_projections(
     provider_trait: &ItemTrait,
     context_ident: &Ident,
@@ -265,11 +268,21 @@ impl<'ast> syn::visit::Visit<'ast> for ProjectionCollector<'_> {
                         .collect(),
                 };
 
+                // Two imports may share an associated type's name, as `Error` from two traits,
+                // so a later one takes a numbered parameter.
+                let taken = |param: &Ident| self.projections.iter().any(|p| &p.param == param);
+                let mut param = format_ident!("__{}__", assoc.ident);
+                let mut index: usize = 1;
+                while taken(&param) {
+                    param = format_ident!("__{}{}__", assoc.ident, index);
+                    index += 1;
+                }
+
                 self.projections.push(Projection {
                     ty,
                     trait_path,
                     assoc_ident: assoc.ident.clone(),
-                    param: format_ident!("__{}__", assoc.ident),
+                    param,
                 });
             }
 

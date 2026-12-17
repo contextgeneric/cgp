@@ -15,7 +15,8 @@ use crate::types::attributes::{
 ///
 /// Precondition: `item_trait` is the trait as the user wrote it, after its own CGP attributes are
 /// parsed off and before `#[use_type]` rewrites it, so each error points at the user's source;
-/// `imported_types` holds the names the trait's `#[use_type]` imports are written as.
+/// `imported_types` holds the own name of each associated type that the trait imports with
+/// `#[use_type]`, such as `Error` for `HasErrorType.{Error as Failure}`.
 ///
 /// Postcondition: on `Ok((stripped, records))`, `stripped` is `item_trait` with every
 /// `#[dispatch]` attribute removed and nothing else changed, and `records` satisfies the
