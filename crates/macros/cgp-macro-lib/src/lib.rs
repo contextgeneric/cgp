@@ -5,6 +5,7 @@
 
 mod blanket_trait;
 mod cgp_auto_getter;
+mod cgp_builder;
 mod cgp_component;
 mod cgp_data;
 mod cgp_fn;
@@ -34,6 +35,7 @@ mod symbol;
 
 pub use blanket_trait::*;
 pub use cgp_auto_getter::*;
+pub use cgp_builder::*;
 pub use cgp_component::*;
 pub use cgp_data::*;
 pub use cgp_fn::*;

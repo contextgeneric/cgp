@@ -48,6 +48,7 @@ copy of it, so a snapshot shows what the production macros generate.
 | `snapshot_cgp_auto_getter!` | `#[cgp_auto_getter]`  |
 | `snapshot_cgp_getter!`      | `#[cgp_getter]`       |
 | `snapshot_cgp_fn!`          | `#[cgp_fn]`           |
+| `snapshot_cgp_builder!`     | `#[cgp_builder]`      |
 | `snapshot_cgp_module!`      | `#[cgp_module]`       |
 | `snapshot_cgp_type!`        | `#[cgp_type]`         |
 | `snapshot_derive_has_field!`| `#[derive(HasField)]` |

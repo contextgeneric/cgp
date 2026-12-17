@@ -93,11 +93,21 @@ pub struct Counter {
     pub count: u32,
 }
 
-/// Builds a counter through the builder step.
+/// A finalizing composite builder, which finishes the build of any record whose steps it chains.
+#[cgp_builder]
+#[finalize]
+#[use_builder(BuildCount)]
+pub fn finish_counter(self) -> Self::Target {
+    self.build_count()
+}
+
+/// Builds a counter through the builder step, and again through the composite.
 pub fn new_counter() -> Counter {
     use cgp::core::field::traits::{FinalizeBuild, HasBuilder};
 
-    Counter::builder().build_count().finalize_build()
+    let counter = Counter::builder().build_count().finalize_build();
+    debug_assert_eq!(counter.count, Counter::builder().finish_counter().count);
+    counter
 }
 
 /// A context that wires the component.

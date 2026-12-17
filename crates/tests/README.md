@@ -51,7 +51,8 @@ checking, dispatching, automatic dispatch, namespaces, handlers, monadic handler
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
 with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
-(`dyn_providers`), and builder steps with `#[builder]` (`builder_functions`). The error
+(`dyn_providers`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
+(`builder_functions`). The error
 backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
@@ -65,8 +66,9 @@ per part of the macros it checks:
 - `ident_with_type_params` and `shape_macro_parsing` for parser corner cases.
 - `companion_attrs` for the attributes the data derives copy onto their companion types.
 - `builder_parsing` for the parsing that builder steps and composite builders share: a source
-  function's return shape, `#[builder]`, the `#[use_builder]` chains, and the trait declaration of a
-  method with `mut` patterns.
+  function's return shape, `#[builder]`, the `#[use_builder]` chains with the predicates and
+  shared-type bounds they give a composite, and the trait declaration of a method with `mut`
+  patterns.
 - `span_helpers` for the helpers that re-span generated tokens.
 - `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
   bounds, adds the error import, and picks a provider's context type.

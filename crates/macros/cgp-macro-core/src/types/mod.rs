@@ -6,6 +6,8 @@ pub mod blanket_trait;
 pub mod builder;
 /// The AST for `#[cgp_auto_getter]`.
 pub mod cgp_auto_getter;
+/// The AST for `#[cgp_builder]`, the composite builders.
+pub mod cgp_builder;
 /// The AST for `#[cgp_component]`.
 pub mod cgp_component;
 /// The AST for the extensible-data derives.

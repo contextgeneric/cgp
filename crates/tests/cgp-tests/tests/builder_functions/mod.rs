@@ -7,6 +7,11 @@ pub mod initializer_step;
 pub mod module_step;
 pub mod record_step;
 
+// Composite builders, with their expansion snapshots.
+pub mod composite_branches;
+pub mod composite_chain;
+pub mod composite_finalize;
+
 // The source function forms: sync and async, plain and `Result`, and `&mut self`.
 pub mod function_forms;
 

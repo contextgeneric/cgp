@@ -202,6 +202,17 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
+/// Turn a function that calls builder steps into a composite builder step, which chains the steps
+/// its `#[use_builder]` attributes declare, and with `#[finalize]` finishes the build.
+///
+/// See [`cgp_builder`](https://contextgeneric.dev/docs/reference/macros/cgp_builder).
+#[proc_macro_attribute]
+pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_builder(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /// Turn a plain Rust function into a trait with a single blanket implementation, so it runs on any context that supplies the fields it needs.
 ///
 /// With `#[builder(field => method)]`, the function also becomes a builder step, which inserts its

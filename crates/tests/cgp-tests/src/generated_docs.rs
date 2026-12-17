@@ -54,6 +54,13 @@ pub fn count_fn(&self) -> u32 {
     1
 }
 
+/// A composite builder: the macro documents its trait, its `Output` type, and its method.
+#[cgp_builder]
+#[use_builder(BuildCount => Counted)]
+pub fn count_twice(self) -> Counted {
+    self.build_count()
+}
+
 /// A `#[handle_error]` function, whose trait and method the macro documents.
 #[cgp_fn]
 #[handle_error]

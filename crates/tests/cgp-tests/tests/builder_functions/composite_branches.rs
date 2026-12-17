@@ -1,0 +1,263 @@
+//! A branching composite: each `#[use_builder]` declares one chain, every chain's last output binds
+//! the one `Output` parameter, and the body chooses a chain at runtime. Chains may differ in length
+//! and in their intermediate outputs when they build the same fields.
+//!
+//! See cgp-knowledge-base/cgp/reference/macros/cgp_builder.md.
+
+use cgp::core::error::{ErrorRaiserComponent, ErrorTypeProviderComponent};
+use cgp::core::field::traits::{FinalizeBuild, HasBuilder};
+use cgp::extra::error::RaiseFrom;
+use cgp::prelude::*;
+use cgp_macro_test_util::snapshot_cgp_builder;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Config {
+    pub name: String,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Database {
+    pub url: String,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Cache {
+    pub name: String,
+}
+
+#[derive(Debug, PartialEq, CgpData)]
+pub struct Storage {
+    pub config: Config,
+    pub database: Database,
+}
+
+#[cgp_fn]
+#[use_type(HasErrorType.Error)]
+#[uses(CanRaiseError<String>)]
+#[builder(config => build_config)]
+pub fn load_config(&self, text: &str) -> Result<Config, Error> {
+    if text.is_empty() {
+        return Err(Self::raise_error("an empty config".to_owned()));
+    }
+
+    Ok(Config {
+        name: text.to_owned(),
+    })
+}
+
+#[cgp_fn]
+#[builder(config => build_default_config)]
+pub fn default_config(&self) -> Config {
+    Config {
+        name: "default".to_owned(),
+    }
+}
+
+#[cgp_fn]
+#[builder(database => build_database)]
+pub fn connect_database(&self, #[implicit] config: &Config) -> Database {
+    Database {
+        url: format!("db://{}", config.name),
+    }
+}
+
+#[cgp_fn]
+#[builder(cache => build_cache)]
+pub fn open_cache(&self, #[implicit] config: &Config) -> Cache {
+    Cache {
+        name: format!("cache-{}", config.name),
+    }
+}
+
+#[cgp_fn]
+#[builder(.. => build_storage)]
+pub fn open_storage(&self, name: &str) -> Storage {
+    Storage {
+        config: Config {
+            name: name.to_owned(),
+        },
+        database: Database {
+            url: format!("db://{name}"),
+        },
+    }
+}
+
+// Shows: an impl whose parameters are `WithConfig`, `__Chain0Step1__`, `Built`, and
+//   `__Chain1Step1__`, each once; the predicates `Self: BuildConfig<Output = WithConfig>` once for
+//   the two chains, then `WithConfig: BuildDatabase<Output = __Chain0Step1__>`,
+//   `__Chain0Step1__: BuildCache<Output = Built>`,
+//   `WithConfig: BuildCache<Output = __Chain1Step1__>`, and
+//   `__Chain1Step1__: BuildDatabase<Output = Built>`; one `HasErrorType<Error = ...>` bound per
+//   parameter; and `type Output = Built`.
+snapshot_cgp_builder! {
+    #[cgp_builder]
+    #[use_type(HasErrorType.Error)]
+    #[use_builder(BuildConfig => WithConfig, BuildDatabase, BuildCache => Built)]
+    #[use_builder(BuildConfig => WithConfig, BuildCache, BuildDatabase => Built)]
+    pub fn build_in_either_order(self, text: &str, database_first: bool) -> Result<Built, Error> {
+        let with_config: WithConfig = self.build_config(text)?;
+
+        if database_first {
+            Ok(with_config.build_database().build_cache())
+        } else {
+            Ok(with_config.build_cache().build_database())
+        }
+    }
+
+    expand_build_in_either_order(output) {
+        insta::assert_snapshot!(output, @"
+        ///The composite builder `build_in_either_order`, which chains builder steps.
+        pub trait BuildInEitherOrder: HasErrorType {
+            ///The record after the composite's steps.
+            type Output;
+            ///The `build_in_either_order` composite builder step.
+            fn build_in_either_order(
+                self,
+                text: &str,
+                database_first: bool,
+            ) -> Result<Self::Output, <Self as HasErrorType>::Error>;
+        }
+        impl<__Context__, WithConfig, __Chain0Step1__, Built, __Chain1Step1__> BuildInEitherOrder
+        for __Context__
+        where
+            Self: HasErrorType,
+            Self: BuildConfig<Output = WithConfig>,
+            WithConfig: BuildDatabase<Output = __Chain0Step1__>,
+            __Chain0Step1__: BuildCache<Output = Built>,
+            WithConfig: BuildCache<Output = __Chain1Step1__>,
+            __Chain1Step1__: BuildDatabase<Output = Built>,
+            WithConfig: HasErrorType<Error = <Self as HasErrorType>::Error>,
+            __Chain0Step1__: HasErrorType<Error = <Self as HasErrorType>::Error>,
+            Built: HasErrorType<Error = <Self as HasErrorType>::Error>,
+            __Chain1Step1__: HasErrorType<Error = <Self as HasErrorType>::Error>,
+        {
+            ///The record after the composite's steps.
+            type Output = Built;
+            fn build_in_either_order(
+                self,
+                text: &str,
+                database_first: bool,
+            ) -> Result<Self::Output, <Self as HasErrorType>::Error> {
+                let with_config: WithConfig = self.build_config(text)?;
+                if database_first {
+                    Ok(with_config.build_database().build_cache())
+                } else {
+                    Ok(with_config.build_cache().build_database())
+                }
+            }
+        }
+        ");
+    }
+}
+
+#[derive(Debug, PartialEq, CgpData)]
+pub struct App {
+    pub config: Config,
+    pub database: Database,
+    pub cache: Cache,
+}
+
+delegate_components! {
+    App {
+        ErrorTypeProviderComponent: UseType<String>,
+        ErrorRaiserComponent: RaiseFrom,
+    }
+}
+
+/// The App that the field steps called by hand build from `text`.
+fn by_hand(text: &str) -> Result<App, String> {
+    Ok(App::builder()
+        .build_config(text)?
+        .build_database()
+        .build_cache()
+        .finalize_build())
+}
+
+// Property: for each branch, the composite returns what that branch's chain returns when its
+//   steps are called by hand.
+// Relies on: each step's insertion (field_step.rs); the fields' order does not change the record.
+// Reaches: both values of `database_first` take their own chain; "" fails in the shared first
+//   step.
+#[test]
+fn each_branch_returns_what_its_chain_returns() {
+    for database_first in [true, false] {
+        for text in ["main", ""] {
+            let composite = App::builder()
+                .build_in_either_order(text, database_first)
+                .map(FinalizeBuild::finalize_build);
+
+            assert_eq!(
+                composite,
+                by_hand(text),
+                "the branch with database_first = {database_first} for {text:?}",
+            );
+        }
+    }
+}
+
+// Two chains of different lengths, through different intermediate outputs, meet at one output:
+// three field steps, or a record step and a field step.
+#[cgp_builder]
+#[use_builder(BuildDefaultConfig, BuildDatabase, BuildCache => Built)]
+#[use_builder(BuildStorage, BuildCache => Built)]
+pub fn build_default_or_named(self, name: Option<&str>) -> Built {
+    match name {
+        None => self.build_default_config().build_database().build_cache(),
+        Some(name) => self.build_storage(name).build_cache(),
+    }
+}
+
+// The same chains under `#[finalize]`, whose last output stays hidden.
+#[cgp_builder]
+#[finalize]
+#[use_builder(BuildDefaultConfig, BuildDatabase, BuildCache)]
+#[use_builder(BuildStorage, BuildCache)]
+pub fn finish_default_or_named(self, name: Option<&str>) -> App {
+    match name {
+        None => self.build_default_config().build_database().build_cache(),
+        Some(name) => self.build_storage(name).build_cache(),
+    }
+}
+
+// Property: chains of different lengths and intermediate outputs that build the same fields end
+//   at one output, and each returns what its steps called by hand return.
+// Relies on: the record step's insertion of both fields (record_step.rs).
+// Reaches: `None` takes the three field steps, and `Some` the record step.
+#[test]
+fn chains_of_different_lengths_meet_at_the_last_output() {
+    let default = App {
+        config: Config {
+            name: "default".to_owned(),
+        },
+        database: Database {
+            url: "db://default".to_owned(),
+        },
+        cache: Cache {
+            name: "cache-default".to_owned(),
+        },
+    };
+    let named = App {
+        config: Config {
+            name: "named".to_owned(),
+        },
+        database: Database {
+            url: "db://named".to_owned(),
+        },
+        cache: Cache {
+            name: "cache-named".to_owned(),
+        },
+    };
+
+    assert_eq!(
+        App::builder().build_default_or_named(None).finalize_build(),
+        default,
+    );
+    assert_eq!(
+        App::builder()
+            .build_default_or_named(Some("named"))
+            .finalize_build(),
+        named,
+    );
+    assert_eq!(App::builder().finish_default_or_named(None), default);
+    assert_eq!(App::builder().finish_default_or_named(Some("named")), named);
+}
