@@ -203,6 +203,25 @@ pub mod module_types {
         assert_eq!(ledger.report, Report::<Ledger> { last_error: None });
     }
 
+    // A composite whose `#[use_type]` imports a module type, which bounds every step output.
+    #[cgp_builder]
+    #[use_type(Reports.Report)]
+    #[use_builder(BuildEmptyReport => Built)]
+    pub fn build_reported(self) -> Built {
+        self.build_empty_report()
+    }
+
+    // Property: a composite's `#[use_type]` import of a module type over the context's abstract
+    //   types bounds its output, as the design report assumed, since a partial record shares the
+    //   target's abstract types.
+    // Reaches: the composite's only step builds the `report` field.
+    #[test]
+    fn module_type_import_bounds_a_composite_output() {
+        let ledger = Ledger::builder().build_reported().finalize_build();
+
+        assert_eq!(ledger.report, Report::<Ledger> { last_error: None });
+    }
+
     // Concern: the step's trait declares the argument as the module trait's projection, which
     //   the trait could not name without the module trait as its supertrait.
     // Handled: QualifyModuleProjections writes `<Self as Reports>::Report` and the step's trait

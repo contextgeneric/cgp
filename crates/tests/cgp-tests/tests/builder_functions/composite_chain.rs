@@ -324,3 +324,74 @@ fn concrete_success_type_finishes_under_a_where_bound() {
         );
     }
 }
+
+// A step with a concrete error inside an abstract composite: `?` converts its error through
+// `From`, which the composite bounds in its `where` clause on the imported `Error`.
+pub mod mixed_errors {
+    use super::*;
+
+    #[derive(Debug, PartialEq)]
+    pub enum AppError {
+        Parse(ParseIntError),
+        Message(String),
+    }
+
+    impl From<ParseIntError> for AppError {
+        fn from(error: ParseIntError) -> Self {
+            Self::Parse(error)
+        }
+    }
+
+    impl From<String> for AppError {
+        fn from(message: String) -> Self {
+            Self::Message(message)
+        }
+    }
+
+    #[derive(Debug, PartialEq, CgpData)]
+    pub struct Mixed {
+        pub config: Config,
+        pub database: Database,
+    }
+
+    delegate_components! {
+        Mixed {
+            ErrorTypeProviderComponent: UseType<AppError>,
+            ErrorRaiserComponent: RaiseFrom,
+        }
+    }
+
+    #[cgp_builder]
+    #[use_type(HasErrorType.Error)]
+    #[use_builder(BuildConfigConcrete => WithConfig, BuildDatabase => Built)]
+    pub fn build_mixed(self, text: &str) -> Result<Built, Error>
+    where
+        Error: From<ParseIntError>,
+    {
+        self.build_config_concrete(text)?.build_database()
+    }
+
+    // Property: a composite under `#[use_type]` chains a step with a concrete error, whose error
+    //   `?` converts through the `From` bound in the composite's `where` clause, and a step with
+    //   the context's error, each returned as the context's error.
+    // Relies on: `#[use_type]` rewriting `Error` in the composite's `where` clause.
+    // Reaches: "4" passes both steps; "x" fails in parse_config's `parse`.
+    #[test]
+    fn concrete_step_error_converts_through_a_where_bound() {
+        let built = Mixed::builder()
+            .build_mixed("4")
+            .map(FinalizeBuild::finalize_build);
+        assert_eq!(
+            built.map(|mixed| mixed.database),
+            Ok(Database {
+                url: "db://concrete".to_owned(),
+            }),
+        );
+
+        let error = Mixed::builder().build_mixed("x").err();
+        assert!(
+            matches!(error, Some(AppError::Parse(_))),
+            "the parse error converts into AppError::Parse, got {error:?}",
+        );
+    }
+}

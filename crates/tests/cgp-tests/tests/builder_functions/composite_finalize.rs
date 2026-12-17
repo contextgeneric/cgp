@@ -247,3 +247,27 @@ fn generic_finalizer_serves_two_contexts() {
         }),
     );
 }
+
+// An async finalizing composite that takes `self` and returns `Self::Target`.
+#[cgp_builder]
+#[finalize]
+#[async_trait]
+#[use_type(HasErrorType.Error)]
+#[use_builder(FetchCache)]
+pub async fn finish_fetched(self) -> Result<Self::Target, Error> {
+    self.fetch_cache().await
+}
+
+// Property: an async finalizing composite that takes `self` returns what its step called by hand
+//   and `finalize_build` return.
+// Reaches: the partial record holds `config`, which fetch_cache reads.
+#[test]
+fn async_finalizer_takes_self() {
+    let by_hand =
+        block_on(App::init_config("2").unwrap().fetch_cache()).map(FinalizeBuild::finalize_build);
+
+    assert_eq!(
+        block_on(App::init_config("2").unwrap().finish_fetched()),
+        by_hand,
+    );
+}
