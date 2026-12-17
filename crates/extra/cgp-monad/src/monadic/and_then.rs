@@ -4,49 +4,50 @@ use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerCompo
 use crate::monadic::ident::IdentMonadic;
 use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
 
-/// The monad that continues on a step's Ok value and stops on the first Err, as `?` does;
-/// PipeMonadic folds a pipeline under it with BindErr.
+/// The monad that continues on a step's Ok value and stops on the first Err, as
+/// `Result::and_then` and `?` do. PipeMonadic folds a pipeline under it with AndThen.
 ///
-/// See [`ErrMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
-pub struct ErrMonadic;
+/// See [`AndThenMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+pub struct AndThenMonadic;
 
-/// The `Err` monad as a transformer over a base monad `M`, so monads stack over nested results.
+/// The `and_then` monad as a transformer over a base monad `M`, so monads stack over nested
+/// results.
 ///
-/// See [`ErrMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
-pub struct ErrMonadicTrans<M>(pub PhantomData<M>);
+/// See [`AndThenMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+pub struct AndThenMonadicTrans<M>(pub PhantomData<M>);
 
-impl<M> MonadicTrans<M> for ErrMonadic {
-    type M = ErrMonadicTrans<M>;
+impl<M> MonadicTrans<M> for AndThenMonadic {
+    type M = AndThenMonadicTrans<M>;
 }
 
-impl<M1, M2, M3> MonadicTrans<M2> for ErrMonadicTrans<M1>
+impl<M1, M2, M3> MonadicTrans<M2> for AndThenMonadicTrans<M1>
 where
     M1: MonadicTrans<M2, M = M3>,
 {
-    type M = ErrMonadicTrans<M3>;
+    type M = AndThenMonadicTrans<M3>;
 }
 
-impl<M, Provider> MonadicBind<Provider> for ErrMonadicTrans<M>
+impl<M, Provider> MonadicBind<Provider> for AndThenMonadicTrans<M>
 where
-    M: MonadicBind<BindErr<M, Provider>>,
+    M: MonadicBind<AndThen<M, Provider>>,
 {
     type Provider = M::Provider;
 }
 
-impl<Provider> MonadicBind<Provider> for ErrMonadic {
-    type Provider = BindErr<IdentMonadic, Provider>;
+impl<Provider> MonadicBind<Provider> for AndThenMonadic {
+    type Provider = AndThen<IdentMonadic, Provider>;
 }
-/// The per-step provider of the err monad: run the continuation on a step's Ok value and stop on
-/// Err. PipeMonadic composes it under ErrMonadic.
+/// The per-step provider of the `and_then` monad: run the continuation on a step's Ok value and
+/// stop on Err. PipeMonadic composes it under AndThenMonadic.
 ///
-/// See [`BindErr`](https://contextgeneric.dev/docs/reference/providers/monad/bind_err).
-pub struct BindErr<M, Cont>(pub PhantomData<(M, Cont)>);
+/// See [`AndThen`](https://contextgeneric.dev/docs/reference/providers/monad/and_then).
+pub struct AndThen<M, Cont>(pub PhantomData<(M, Cont)>);
 
-impl<T, E> ContainsValue<Result<T, E>> for ErrMonadic {
+impl<T, E> ContainsValue<Result<T, E>> for AndThenMonadic {
     type Value = T;
 }
 
-impl<T, E> LiftValue<T, Result<T, E>> for ErrMonadic {
+impl<T, E> LiftValue<T, Result<T, E>> for AndThenMonadic {
     type Output = Result<T, E>;
 
     fn lift_value(value: T) -> Self::Output {
@@ -58,14 +59,14 @@ impl<T, E> LiftValue<T, Result<T, E>> for ErrMonadic {
     }
 }
 
-impl<T, E, V, M> ContainsValue<V> for ErrMonadicTrans<M>
+impl<T, E, V, M> ContainsValue<V> for AndThenMonadicTrans<M>
 where
     M: ContainsValue<V, Value = Result<T, E>>,
 {
     type Value = T;
 }
 
-impl<T, E, V, M> LiftValue<T, V> for ErrMonadicTrans<M>
+impl<T, E, V, M> LiftValue<T, V> for AndThenMonadicTrans<M>
 where
     M: ContainsValue<V, Value = Result<T, E>> + LiftValue<Result<T, E>, V>,
 {
@@ -81,7 +82,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, T1, T2, E, M, Cont> Computer<Context, Code, Result<T1, E>> for BindErr<M, Cont>
+impl<Context, Code, T1, T2, E, M, Cont> Computer<Context, Code, Result<T1, E>> for AndThen<M, Cont>
 where
     Cont: Computer<Context, Code, T1>,
     M: ContainsValue<Cont::Output, Value = Result<T2, E>> + LiftValue<Result<T2, E>, Cont::Output>,
@@ -98,7 +99,7 @@ where
 
 #[cgp_provider]
 impl<Context, Code, T1, T2, E, M, Cont> AsyncComputer<Context, Code, Result<T1, E>>
-    for BindErr<M, Cont>
+    for AndThen<M, Cont>
 where
     Cont: AsyncComputer<Context, Code, T1>,
     M: ContainsValue<Cont::Output, Value = Result<T2, E>> + LiftValue<Result<T2, E>, Cont::Output>,

@@ -6,7 +6,7 @@ use cgp_handler::{
     TryComputerComponent, TryPromote,
 };
 
-use crate::monadic::err::ErrMonadic;
+use crate::monadic::and_then::AndThenMonadic;
 use crate::traits::{MonadicBind, MonadicTrans};
 
 /// The provider that composes a Product! list of handlers under a monad marker, so each step runs
@@ -26,13 +26,13 @@ delegate_components! {
 }
 
 // Support monadic piping of TryComputer by first demoting them to Computer,
-// together with a monad transformer application of ErrMonadic to the base monad,
+// together with a monad transformer application of AndThenMonadic to the base monad,
 // compose them, and then TryPromote them again back into TryComputer.
 
 delegate_components! {
     <
         Provider,
-        M1: MonadicTrans<ErrMonadic, M = M2>,
+        M1: MonadicTrans<AndThenMonadic, M = M2>,
         M2,
         ProvidersA: MapFields<TryPromoteProviders, Mapped = ProvidersB>,
         ProvidersB: BindProviders<M2, Provider = Provider>,
