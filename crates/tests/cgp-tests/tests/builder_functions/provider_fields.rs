@@ -60,10 +60,12 @@ check_components! {
 //   present field returns the built value.
 // Property: for all names, building `name` and then running build_title gives the Page whose title
 //   is the provider's label of that name.
-// Reaches: build_field inserts `name` first, so the provider's `HasField` bound holds.
+// Reaches: build_field inserts `name` first, so the provider's `HasField` bound holds. The two
+//   names differ, so a provider that returned a fixed label, rather than reading the built field,
+//   fails one of them.
 #[test]
 fn step_reads_a_built_field_through_a_provider() {
-    for name in ["home", ""] {
+    for name in ["home", "about"] {
         let page = Page::builder()
             .build_field(PhantomData::<Symbol!("name")>, name.to_owned())
             .build_title()
