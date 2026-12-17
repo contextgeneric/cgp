@@ -1,6 +1,6 @@
 //! A step whose source calls a component whose provider reads a context field: the provider runs on
-//! the partial record and reads the field there, so the step works once an earlier step has built
-//! the field.
+//! the partial record and reads the field there, so the step works once the field is built, here by
+//! `build_field`.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/builder.md.
 
