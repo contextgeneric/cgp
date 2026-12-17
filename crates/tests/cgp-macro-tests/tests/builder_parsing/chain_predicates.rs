@@ -1,3 +1,4 @@
+//! `chain_step_names` names each step's output and merges the steps that chains share,
 //! `chain_predicates` chains a composite's steps from `Self`, `chain_params` lists the impl's type
 //! parameters, and `shared_type_predicates` bounds every step output by the composite's
 //! `#[use_type]` imports.
@@ -6,7 +7,7 @@
 
 use cgp_macro_core::types::attributes::{BuilderChain, BuilderChains, FunctionAttributes};
 use cgp_macro_core::types::cgp_builder::{
-    chain_params, chain_predicates, shared_type_predicates, with_output_binding,
+    chain_params, chain_predicates, chain_step_names, shared_type_predicates, with_output_binding,
 };
 use proc_macro2::TokenStream;
 use quote::ToTokens;
@@ -60,33 +61,70 @@ fn chain_args(chain_index: usize, names: &[StepName], last_named: bool) -> Strin
     steps.join(", ")
 }
 
-/// The reference model of the postconditions, written from the rules alone: each chain's
-/// predicates from `Self` and the impl's parameters in their first order, each once.
+/// The reference model of the postconditions, written from the merge rule alone for these
+/// shapes, where step `i` of every chain is `Step{i}`: each chain's predicates from `Self` and the
+/// impl's parameters in their first order, each once.
+///
+/// Step `i` of the two chains has the same trait, so the steps merge when their inputs agree,
+/// which holds at the first step and after a step whose outputs agree. Two merging steps take the
+/// one named output when only one is named, and the first chain's hidden name when neither is. A
+/// last output counts as named.
 fn model(shapes: &[Vec<StepName>], last_named: bool) -> (Vec<String>, Vec<String>) {
     let last = if last_named { "Last" } else { "__Last__" };
+
+    // Each chain's outputs before any merge, with whether each is named.
+    let mut outputs: Vec<Vec<(String, bool)>> = shapes
+        .iter()
+        .enumerate()
+        .map(|(c, names)| {
+            (0..=names.len())
+                .map(|i| match names.get(i) {
+                    None => (last.to_owned(), true),
+                    Some(StepName::Own) => (format!("Own{c}x{i}"), true),
+                    Some(StepName::Hidden) => (format!("__Chain{c}Step{i}__"), false),
+                    Some(StepName::Shared) => (format!("Shared{i}"), true),
+                })
+                .collect()
+        })
+        .collect();
+
+    if outputs.len() == 2 {
+        let shared_len = outputs[0].len().min(outputs[1].len());
+
+        for i in 0..shared_len {
+            let same_input = i == 0 || outputs[0][i - 1].0 == outputs[1][i - 1].0;
+            if !same_input {
+                break;
+            }
+
+            let merged = match (&outputs[0][i], &outputs[1][i]) {
+                ((first, false), (_, false)) => Some(first.clone()),
+                ((name, true), (_, false)) | ((_, false), (name, true)) => Some(name.clone()),
+                _ => None,
+            };
+            if let Some(name) = merged {
+                outputs[0][i].0 = name.clone();
+                outputs[1][i].0 = name;
+            }
+        }
+    }
+
     let mut predicates: Vec<String> = Vec::new();
     let mut params: Vec<String> = Vec::new();
 
-    for (c, names) in shapes.iter().enumerate() {
+    for chain in &outputs {
         let mut input = "Self".to_owned();
 
-        for i in 0..=names.len() {
-            let output = match names.get(i) {
-                None => last.to_owned(),
-                Some(StepName::Own) => format!("Own{c}x{i}"),
-                Some(StepName::Hidden) => format!("__Chain{c}Step{i}__"),
-                Some(StepName::Shared) => format!("Shared{i}"),
-            };
-
+        for (i, (output, _)) in chain.iter().enumerate() {
             let predicate = format!("{input}:Step{i}<Output={output}>");
             if !predicates.contains(&predicate) {
                 predicates.push(predicate);
             }
-            if !params.contains(&output) {
+            if !params.contains(output) {
                 params.push(output.clone());
             }
 
-            input = output;
+            input = output.clone();
         }
     }
 
@@ -110,8 +148,9 @@ fn name_lists() -> Vec<Vec<StepName>> {
 
 // Property: for every composite of one or two chains of one to three steps, each step before the
 //   last named, hidden, or shared with the other chain, and every last step named or every last
-//   step hidden, `chain_predicates` gives each chain's predicates from `Self`, a predicate that
-//   both chains share once, and `chain_params` gives each output once in its first order.
+//   step hidden, `chain_predicates` gives each chain's predicates from `Self` with the steps that
+//   both chains share merged, a predicate that both chains share once, and `chain_params` gives
+//   each output once in its first order.
 // Inputs: the chain shapes form a small domain, which the test enumerates whole; the expected
 //   values come from `model`, written from the postconditions.
 #[test]
@@ -209,4 +248,152 @@ fn shared_types_bound_every_output_once_per_import() {
             .is_empty(),
         "a composite without imports gets no bounds",
     );
+}
+
+/// The output names that `chain_step_names` gives the chains of `attributes`.
+fn step_names(attributes: &[&str]) -> Vec<Vec<String>> {
+    let chains = BuilderChains::new(attributes.iter().map(|args| chain(args)).collect()).unwrap();
+
+    chain_step_names(&chains)
+        .iter()
+        .map(|names| names.iter().map(text).collect())
+        .collect()
+}
+
+// Property: two chains whose first steps have the same input, `Self`, and the same trait, both
+//   unnamed, share the first chain's hidden name, and their predicate appears once.
+// Inputs: the author's example, a shared `BuildConfig` before different last steps.
+#[test]
+fn a_shared_unnamed_step_takes_the_first_chain_s_hidden_name() {
+    let chains = BuilderChains::new(vec![
+        chain("BuildConfig, BuildDatabase => Built"),
+        chain("BuildConfig, BuildReplica => Built"),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        chain_predicates(&chains)
+            .unwrap()
+            .iter()
+            .map(text)
+            .collect::<Vec<_>>(),
+        [
+            "Self:BuildConfig<Output=__Chain0Step0__>",
+            "__Chain0Step0__:BuildDatabase<Output=Built>",
+            "__Chain0Step0__:BuildReplica<Output=Built>",
+        ],
+    );
+    assert_eq!(
+        chain_params(&chains).iter().map(text).collect::<Vec<_>>(),
+        ["__Chain0Step0__", "Built"],
+    );
+}
+
+// Property: a shared step named in one chain and unnamed in the other takes the name, in both
+//   chains, whichever chain names it.
+#[test]
+fn a_named_step_names_the_unnamed_step_it_shares() {
+    let expected = [["WithConfig", "Built"], ["WithConfig", "Built"]];
+
+    assert_eq!(
+        step_names(&[
+            "BuildConfig => WithConfig, BuildDatabase => Built",
+            "BuildConfig, BuildReplica => Built",
+        ]),
+        expected,
+    );
+    assert_eq!(
+        step_names(&[
+            "BuildConfig, BuildDatabase => Built",
+            "BuildConfig => WithConfig, BuildReplica => Built",
+        ]),
+        expected,
+    );
+}
+
+// Property: two shared steps with different names keep both names, since they state two types.
+#[test]
+fn two_names_on_a_shared_step_stay_apart() {
+    assert_eq!(
+        step_names(&[
+            "BuildConfig => Own0, BuildDatabase => Built",
+            "BuildConfig => Own1, BuildReplica => Built",
+        ]),
+        [["Own0", "Built"], ["Own1", "Built"]],
+    );
+}
+
+// Property: the steps after a merged step start from one input, so they merge by the same rule,
+//   while steps with different traits stay apart.
+// Inputs: two chains that share two unnamed steps, then a third step that differs.
+#[test]
+fn a_merge_cascades_through_the_steps_after_it() {
+    assert_eq!(
+        step_names(&[
+            "BuildConfig, BuildDatabase, BuildCache => Built",
+            "BuildConfig, BuildDatabase, BuildReplica => Built",
+        ]),
+        [
+            ["__Chain0Step0__", "__Chain0Step1__", "Built"],
+            ["__Chain0Step0__", "__Chain0Step1__", "Built"],
+        ],
+    );
+}
+
+// Property: steps that share a trait but not an input do not merge, and only a shared unnamed
+//   step merges with the step that matches it.
+// Inputs: the second steps follow different first steps, so they stay apart.
+#[test]
+fn steps_after_different_inputs_stay_apart() {
+    assert_eq!(
+        step_names(&[
+            "BuildConfig, BuildDatabase, BuildCache => Built",
+            "BuildDefaultConfig, BuildDatabase, BuildCache => Built",
+        ]),
+        [
+            ["__Chain0Step0__", "__Chain0Step1__", "Built"],
+            ["__Chain1Step0__", "__Chain1Step1__", "Built"],
+        ],
+    );
+}
+
+// Concern: a chain's last step can meet an intermediate step of a longer chain with the same input
+//   and trait, and the merge then binds the intermediate output to the last output.
+// Handled: the last output counts as named, as D14 sets, so the intermediate step takes it and the
+//   longer chain's next step maps the last output to itself. The composite compiles at its
+//   definition and fails at every call, as the reference's Known issues states.
+// Property: for a named last output and for `#[finalize]`'s `__Last__`, the predicates are
+//   `Self: BuildConfig<Output = Last>` and `Last: BuildDatabase<Output = Last>`.
+#[test]
+fn a_last_step_beside_an_intermediate_merges_into_the_last_output() {
+    for (attributes, last) in [
+        (
+            [
+                "BuildConfig => Built",
+                "BuildConfig, BuildDatabase => Built",
+            ],
+            "Built",
+        ),
+        (["BuildConfig", "BuildConfig, BuildDatabase"], "__Last__"),
+    ] {
+        let chains =
+            BuilderChains::new(attributes.iter().map(|args| chain(args)).collect()).unwrap();
+
+        assert_eq!(
+            chain_predicates(&chains)
+                .unwrap()
+                .iter()
+                .map(text)
+                .collect::<Vec<_>>(),
+            [
+                format!("Self:BuildConfig<Output={last}>"),
+                format!("{last}:BuildDatabase<Output={last}>"),
+            ],
+            "the merged predicates under {last}",
+        );
+        assert_eq!(
+            chain_params(&chains).iter().map(text).collect::<Vec<_>>(),
+            [last],
+        );
+    }
 }

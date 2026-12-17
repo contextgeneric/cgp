@@ -1,6 +1,7 @@
 //! A branching composite: each `#[use_builder]` declares one chain, and every chain's last output
 //! binds the one `Output` parameter. The body chooses a chain at runtime. Chains may differ in
-//! length and in their intermediate outputs when they build the same fields.
+//! length and in their intermediate outputs when they build the same fields, and chains that start
+//! with the same unnamed step share its output.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_builder.md.
 
@@ -285,5 +286,59 @@ fn finalizing_composites_over_chains_of_different_lengths() {
             expected,
             "async, {name:?}",
         );
+    }
+}
+
+#[cgp_fn]
+#[builder(database => build_replica)]
+pub fn connect_replica(&self, #[implicit] config: &Config) -> Database {
+    Database {
+        url: format!("replica://{}", config.name),
+    }
+}
+
+// Two chains that start with the same unnamed step, `BuildConfig`, which merges into one output.
+#[cgp_builder]
+#[use_type(HasErrorType.Error)]
+#[use_builder(BuildConfig, BuildDatabase => Built)]
+#[use_builder(BuildConfig, BuildReplica => Built)]
+pub fn build_either_way(self, text: &str, primary: bool) -> Result<Built, Error> {
+    let with_config = self.build_config(text)?;
+
+    if primary {
+        Ok(with_config.build_database())
+    } else {
+        Ok(with_config.build_replica())
+    }
+}
+
+// Property: for each branch of a composite whose chains share an unnamed first step, the composite
+//   returns what that branch's steps called by hand return.
+// Relies on: each step's insertion (field_step.rs), and the merged output that
+//   chain_predicates.rs checks.
+// Reaches: both values of `primary` take their own chain after the shared step; "" fails in the
+//   shared step.
+#[test]
+fn chains_that_share_an_unnamed_step_return_what_their_steps_return() {
+    for primary in [true, false] {
+        for text in ["main", ""] {
+            let composite = App::builder()
+                .build_either_way(text, primary)
+                .map(|built| built.build_cache().finalize_build());
+
+            let by_hand = App::builder().build_config(text).map(|with_config| {
+                let built = if primary {
+                    with_config.build_database()
+                } else {
+                    with_config.build_replica()
+                };
+                built.build_cache().finalize_build()
+            });
+
+            assert_eq!(
+                composite, by_hand,
+                "the branch with primary = {primary} for {text:?}",
+            );
+        }
     }
 }
