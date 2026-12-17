@@ -15,6 +15,9 @@ pub mod composite_finalize;
 // The source function forms: sync and async, plain and `Result`, and `&mut self`.
 pub mod function_forms;
 
+// A step whose source calls a provider that reads a field of the partial record.
+pub mod provider_fields;
+
 // The source shapes of the design's corner cases: generic sources, tuple and raw field names,
 // pattern arguments, record initializers, and `#[handle_error]` sources.
 pub mod source_shapes;
