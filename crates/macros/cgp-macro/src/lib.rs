@@ -202,8 +202,9 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Turn a function that calls builder steps into a composite builder step, which chains the steps
-/// its `#[use_builder]` attributes declare, and with `#[finalize]` finishes the build.
+/// Turn a function that calls builder steps into a composite builder step. The composite chains
+/// the steps that its `#[use_builder]` attributes declare, and `#[finalize]` also finishes the
+/// build.
 ///
 /// See [`cgp_builder`](https://contextgeneric.dev/docs/reference/macros/cgp_builder).
 #[proc_macro_attribute]

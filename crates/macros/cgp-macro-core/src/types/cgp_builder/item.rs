@@ -227,9 +227,10 @@ pub fn reject_borrowing_receiver(sig: &Signature) -> syn::Result<()> {
     Ok(())
 }
 
-/// The type a finalizing composite returns, with the predicate it needs: `Self::Target`, the
-/// target of the partial record that `self` is, becomes `<Self as PartialData>::Target` beside
-/// `Self: PartialData`; any other success type, such as `Self` or `App`, stays as written.
+/// The type a finalizing composite returns, with the predicate it needs. `Self::Target` names the
+/// target of the partial record that `self` holds. It becomes `<Self as PartialData>::Target`,
+/// and the composite gains `Self: PartialData`. Any other success type, such as `Self` or `App`,
+/// stays as written.
 fn finalize_target(success: &Type, predicates: &mut Vec<WherePredicate>) -> syn::Result<Type> {
     let self_target: Type = parse_internal!(Self::Target);
 
@@ -241,10 +242,10 @@ fn finalize_target(success: &Type, predicates: &mut Vec<WherePredicate>) -> syn:
     }
 }
 
-/// The body of a finalizing composite: the user's body runs in a `move` closure, or an
-/// `async move` block in an async composite, whose result is the last step's output, and
-/// `FinalizeBuild::finalize_build` then finishes it. A `return` or `?` in the body leaves the
-/// closure or block with the last step's output, as the body's code expects.
+/// The body of a finalizing composite. The user's body runs in a `move` closure, or in an
+/// `async move` block in an async composite, and returns the last step's output.
+/// `FinalizeBuild::finalize_build` then finishes that output. A `return` or `?` in the body
+/// therefore leaves the closure or block with the last step's output, as the body's code expects.
 fn finalize_block(
     sig: &Signature,
     shape: &ReturnShape,

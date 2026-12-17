@@ -1,6 +1,7 @@
 //! A composite builder: `#[cgp_builder]` turns a function that calls builder steps into a builder
-//! step of its own, whose impl chains the steps its `#[use_builder]` attribute declares, binds each
-//! `=> Name` to a type parameter, and bounds every step output to share the context's `Error`.
+//! step of its own. Its impl chains the steps that its `#[use_builder]` attribute declares, and
+//! binds each `=> Name` to a type parameter. It also bounds every step output to share the
+//! context's `Error`.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_builder.md.
 

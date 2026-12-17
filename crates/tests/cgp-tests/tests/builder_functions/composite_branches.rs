@@ -1,6 +1,6 @@
-//! A branching composite: each `#[use_builder]` declares one chain, every chain's last output binds
-//! the one `Output` parameter, and the body chooses a chain at runtime. Chains may differ in length
-//! and in their intermediate outputs when they build the same fields.
+//! A branching composite: each `#[use_builder]` declares one chain, and every chain's last output
+//! binds the one `Output` parameter. The body chooses a chain at runtime. Chains may differ in
+//! length and in their intermediate outputs when they build the same fields.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_builder.md.
 

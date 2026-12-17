@@ -1,6 +1,6 @@
 //! A finalizing composite: `#[finalize]` bounds the last step's output by `FinalizeBuild`, runs the
-//! body in a `move` closure or an `async move` block, and finishes the build, so an initializer
-//! composite builds the context in one call, and a composite that returns `Self::Target` finishes
+//! body in a `move` closure or an `async move` block, and finishes the build. An initializer
+//! composite then builds the context in one call. A composite that returns `Self::Target` finishes
 //! any context whose steps it chains.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/finalize.md.

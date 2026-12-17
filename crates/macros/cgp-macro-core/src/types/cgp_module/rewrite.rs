@@ -261,10 +261,10 @@ pub fn rewrite_self_projections(predicate: &mut WherePredicate, names: &ModuleTy
     ToAlias(names).visit_where_predicate_mut(predicate);
 }
 
-/// Qualifies, in a builder step's signature, each projection of a `pub` module type on `Self`
-/// that [`RewriteInFunctions`] wrote, as `Self::Amount`, with the module trait, as
-/// `<Self as Transfers>::Amount`. The step's trait declares only its own `Output`, so an
-/// unqualified projection there would name an item it lacks.
+/// Qualifies each projection of a `pub` module type in a builder step's signature with the module
+/// trait. [`RewriteInFunctions`] writes such a projection as `Self::Amount`, and this visitor
+/// turns it into `<Self as Transfers>::Amount`. The step's trait declares only its own `Output`,
+/// so an unqualified projection there would name a missing item.
 ///
 /// Postcondition: no projection `Self::T` of a `pub` module type remains in what the visitor
 /// visits, every other type is as written, and `qualified` is `true` once the visitor has

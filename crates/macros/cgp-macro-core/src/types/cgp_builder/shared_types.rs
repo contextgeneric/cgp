@@ -11,8 +11,8 @@ use crate::types::attributes::UseTypeAttributes;
 /// Postcondition: for each name in `outputs`, and for each `#[use_type]` import on `Self`, one
 /// predicate `Name: Trait<Assoc = <Self as Trait>::Assoc, ...>` binds every type the import names
 /// without arguments of its own. An import `in` another context, and a type with its own
-/// arguments, add no binding; an import left without bindings adds no predicate. A composite
-/// without imports gets none.
+/// arguments, stay out of the bindings, and an import without bindings adds nothing. A composite
+/// without imports gets an empty list.
 pub fn shared_type_predicates(
     outputs: &[Ident],
     use_type: &UseTypeAttributes,
