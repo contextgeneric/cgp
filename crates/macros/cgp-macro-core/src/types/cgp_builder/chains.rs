@@ -21,8 +21,8 @@ pub fn step_name(chain_index: usize, step_index: usize, step: &UseBuilderStep) -
 ///
 /// A step's name starts as [`step_name`], or `chains.last()` for a chain's last step. A step is
 /// keyed by its input, `Self` or the previous step's output, and by its trait path with its
-/// arguments. Steps with the same key merge into one name when at most one name among them is
-/// named: that name, or the first step's hidden name when none is. A chain's last output counts
+/// arguments. Steps with the same key merge into one name when at most one of them has a named
+/// output: that name, or the first step's hidden name when none has. A chain's last output counts
 /// as named, `__Last__` included. When several named outputs share a key, they stay apart, and
 /// only the hidden ones among them merge. Each pass merges one group, and passes repeat until no
 /// step changes, so the steps after a merged step merge by the same rule. Each merge removes a

@@ -395,9 +395,9 @@ fn a_step_that_three_chains_share_merges_by_its_named_outputs() {
 
 // Concern: a chain's last step can meet an intermediate step of a longer chain with the same input
 //   and trait, and the merge then binds the intermediate output to the last output.
-// Handled: the last output counts as named, as D14 sets, so the intermediate step takes it and the
-//   longer chain's next step maps the last output to itself. The composite compiles at its
-//   definition and fails at every call, as the reference's Known issues states.
+// Handled: the last output counts as named, as D14 sets, so the intermediate step takes it, and the
+//   longer chain's next step bounds the last output with itself as `Output`. The composite compiles
+//   at its definition and fails at every call, as the reference's Known issues states.
 // Property: for a named last output and for `#[finalize]`'s `__Last__`, the predicates are
 //   `Self: BuildConfig<Output = Last>` and `Last: BuildDatabase<Output = Last>`.
 #[test]
