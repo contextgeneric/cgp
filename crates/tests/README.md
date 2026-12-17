@@ -86,7 +86,8 @@ per part of the macros it checks:
   generic parameters, and `impl Trait` positions, and the trait's associated items.
 - `dispatch_desugar` for `#[derive_dispatch]`'s preprocessing step: the record of each method's
   `#[dispatch]` marker, the trait it returns without the markers, where a signature names the
-  dispatched type, and the trait's bounds rewritten for a variant's payload.
+  dispatched type, and the trait's bounds rewritten for a variant's payload; and for the walks and
+  `UseDispatch` impl it generates under argument and receiver dispatch.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests

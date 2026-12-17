@@ -27,7 +27,8 @@ impl EvaluatedCgpComponent {
     /// attribute. A walk trait is implemented on the enum's variant list, `Either` for a variant
     /// and `Void` for the end, and tries each variant in turn. The `UseDispatch` impl is a
     /// provider impl, so [`Self::to_use_dispatch_provider_impl`] emits it with the other provider
-    /// impls.
+    /// impls. A component dispatches on an argument's type parameter or, when every method marks
+    /// its receiver, on its context.
     pub fn to_dispatch_items(&self) -> syn::Result<Vec<Item>> {
         match self.dispatch_parts()? {
             Some(parts) => Ok(parts.items),
@@ -56,8 +57,13 @@ impl EvaluatedCgpComponent {
                 to_argument_dispatch_items(&self.provider_trait, &self.consumer_trait, records)
                     .map(Some)
             }
-            // Receiver dispatch generates no walk yet.
-            DispatchTarget::Receiver => Ok(None),
+            DispatchTarget::Receiver => to_receiver_dispatch_items(
+                &self.provider_trait,
+                &self.consumer_trait,
+                records,
+                &self.args.context_ident,
+            )
+            .map(Some),
         }
     }
 }
@@ -95,7 +101,62 @@ pub fn to_argument_dispatch_items(
         ));
     };
 
-    let shape = TraitShape::new(provider_trait, param, &records.associated_types)?;
+    build_dispatch_items(provider_trait, consumer_trait, records, param, Vec::new())
+}
+
+/// Generates the walk for a component whose methods mark their receiver, so it dispatches on
+/// the enum that is its context.
+///
+/// Precondition: `records` came from `extract_dispatch` on the trait that `consumer_trait` and
+/// `provider_trait` derive from, with the `Receiver` target; `context_ident` names the provider
+/// trait's context parameter, whose argument comes first in each method.
+///
+/// Postcondition: the items of [`to_argument_dispatch_items`] with the context in the role of
+/// `P`: each walk drops the context argument, its `Either` impl calls `__Inner__` with the
+/// payload as the context, and the `UseDispatch` impl reads the extractor from the context.
+/// Each type in `records.imported_types` that a method's signature projects on the context, as
+/// `<__Context__ as Tr>::X`, becomes a walk parameter such as `__X__`. The `Either` impl requires
+/// the payload to share it through `__Value__: Tr<X = __X__>`, and the `UseDispatch` impl sets
+/// it to the context's projection.
+pub fn to_receiver_dispatch_items(
+    provider_trait: &ItemTrait,
+    consumer_trait: &ItemTrait,
+    records: &DispatchRecords,
+    context_ident: &Ident,
+) -> syn::Result<DispatchItems> {
+    if records.target != DispatchTarget::Receiver {
+        return Err(Error::new_spanned(
+            &provider_trait.ident,
+            "receiver dispatch needs the receiver target",
+        ));
+    }
+
+    let projections = imported_projections(provider_trait, context_ident, &records.imported_types);
+
+    build_dispatch_items(
+        provider_trait,
+        consumer_trait,
+        records,
+        context_ident,
+        projections,
+    )
+}
+
+/// The items for a component that dispatches on `param`, the trait's type parameter or its
+/// context, with `projections` as the walk's extra parameters.
+fn build_dispatch_items(
+    provider_trait: &ItemTrait,
+    consumer_trait: &ItemTrait,
+    records: &DispatchRecords,
+    param: &Ident,
+    projections: Vec<Projection>,
+) -> syn::Result<DispatchItems> {
+    let shape = TraitShape::new(
+        provider_trait,
+        param,
+        &records.associated_types,
+        projections,
+    )?;
 
     let mut items = Vec::new();
 
@@ -136,8 +197,113 @@ fn find_method<'a>(item_trait: &'a ItemTrait, ident: &Ident) -> syn::Result<&'a 
         .ok_or_else(|| Error::new_spanned(ident, "the dispatch record names no such method"))
 }
 
+/// An imported type that a receiver-dispatched trait projects on its context, such as
+/// `<__Context__ as HasErrorType>::Error`, which every payload must share with the enum.
+struct Projection {
+    /// The projection as the provider trait writes it.
+    ty: Type,
+    /// The trait it projects through, such as `HasErrorType`.
+    trait_path: syn::Path,
+    /// The associated type, such as `Error`.
+    assoc_ident: Ident,
+    /// The walk parameter that stands for it, such as `__Error__`.
+    param: Ident,
+}
+
+/// The projections on `context_ident` of the types in `imported_types` that the provider
+/// trait's methods name, each once, in the order of first use.
+fn imported_projections(
+    provider_trait: &ItemTrait,
+    context_ident: &Ident,
+    imported_types: &[Ident],
+) -> Vec<Projection> {
+    let mut collector = ProjectionCollector {
+        context_ident,
+        imported_types,
+        projections: Vec::new(),
+    };
+
+    for item in &provider_trait.items {
+        if let TraitItem::Fn(method) = item {
+            syn::visit::Visit::visit_signature(&mut collector, &method.sig);
+        }
+    }
+
+    collector.projections
+}
+
+struct ProjectionCollector<'a> {
+    context_ident: &'a Ident,
+    imported_types: &'a [Ident],
+    projections: Vec<Projection>,
+}
+
+impl<'ast> syn::visit::Visit<'ast> for ProjectionCollector<'_> {
+    fn visit_type_path(&mut self, type_path: &'ast syn::TypePath) {
+        if let Some(qself) = &type_path.qself
+            && matches!(&*qself.ty, Type::Path(inner)
+                if inner.qself.is_none() && inner.path.is_ident(self.context_ident))
+            && qself.position + 1 == type_path.path.segments.len()
+            && let Some(assoc) = type_path.path.segments.last()
+            && self.imported_types.contains(&assoc.ident)
+        {
+            let ty = Type::Path(type_path.clone());
+
+            if !self
+                .projections
+                .iter()
+                .any(|projection| projection.ty == ty)
+            {
+                let trait_path = syn::Path {
+                    leading_colon: type_path.path.leading_colon,
+                    segments: type_path
+                        .path
+                        .segments
+                        .iter()
+                        .take(qself.position)
+                        .cloned()
+                        .collect(),
+                };
+
+                self.projections.push(Projection {
+                    ty,
+                    trait_path,
+                    assoc_ident: assoc.ident.clone(),
+                    param: format_ident!("__{}__", assoc.ident),
+                });
+            }
+
+            return;
+        }
+
+        syn::visit::visit_type_path(self, type_path);
+    }
+}
+
+/// Replaces each projection with its walk parameter.
+struct ReplaceProjections<'a> {
+    projections: &'a [Projection],
+}
+
+impl VisitMut for ReplaceProjections<'_> {
+    fn visit_type_mut(&mut self, ty: &mut Type) {
+        if let Some(projection) = self
+            .projections
+            .iter()
+            .find(|projection| &projection.ty == ty)
+        {
+            let param = &projection.param;
+            *ty = syn::parse_quote!(#param);
+            return;
+        }
+
+        visit_mut::visit_type_mut(self, ty);
+    }
+}
+
 /// What every generated item shares: the provider trait's parameters without `P`, its bounds
-/// split by whether they mention `P`, and one type parameter per associated type.
+/// split by whether they mention `P`, one type parameter per associated type, and, under
+/// receiver dispatch, one per imported type.
 struct TraitShape {
     provider_ident: Ident,
     vis: syn::Visibility,
@@ -155,10 +321,17 @@ struct TraitShape {
     assoc_types: Vec<(Ident, Ident)>,
     /// The bounds of each associated type, with `Self::X` replaced by `X`'s parameter.
     assoc_bounds: Vec<Punctuated<TypeParamBound, syn::token::Plus>>,
+    /// Under receiver dispatch, the imported types that the methods project on the context.
+    projections: Vec<Projection>,
 }
 
 impl TraitShape {
-    fn new(provider_trait: &ItemTrait, param: &Ident, assoc_idents: &[Ident]) -> syn::Result<Self> {
+    fn new(
+        provider_trait: &ItemTrait,
+        param: &Ident,
+        assoc_idents: &[Ident],
+        projections: Vec<Projection>,
+    ) -> syn::Result<Self> {
         let generics = bounds_to_where_clause(&provider_trait.generics);
         let target = DispatchTarget::TypeParam(param.clone());
 
@@ -234,6 +407,7 @@ impl TraitShape {
             other_predicates,
             assoc_types,
             assoc_bounds,
+            projections,
         })
     }
 
@@ -266,6 +440,31 @@ impl TraitShape {
     /// The associated-type parameters, such as `__Summary__`.
     fn assoc_params(&self) -> Vec<&Ident> {
         self.assoc_types.iter().map(|(_, param)| param).collect()
+    }
+
+    /// `__Value__: Tr<X = __X__>` for each imported type, so every payload shares it.
+    fn projection_predicates(&self) -> Vec<WherePredicate> {
+        self.projections
+            .iter()
+            .map(|projection| {
+                let mut trait_path = projection.trait_path.clone();
+                let assoc_ident = &projection.assoc_ident;
+                let param = &projection.param;
+                let binding: GenericArgument = syn::parse_quote!(#assoc_ident = #param);
+
+                if let Some(segment) = trait_path.segments.last_mut() {
+                    match &mut segment.arguments {
+                        PathArguments::AngleBracketed(arguments) => arguments.args.push(binding),
+                        arguments => {
+                            *arguments =
+                                PathArguments::AngleBracketed(syn::parse_quote!(<#binding>))
+                        }
+                    }
+                }
+
+                syn::parse_quote!(__Value__: #trait_path)
+            })
+            .collect()
     }
 
     /// `__Inner__: Provider<…, __Value__, …>`, with `__Value__` in `P`'s position, and with
@@ -447,14 +646,17 @@ impl MethodWalk {
         provider_method: &TraitItemFn,
         has_receiver: bool,
     ) -> syn::Result<Self> {
-        let DispatchPosition::Argument(position) = record.position else {
-            return Err(Error::new_spanned(
-                &record.ident,
-                "argument dispatch needs a marked argument",
-            ));
+        // The receiver is the provider method's first argument, the context.
+        let marked_index = match record.position {
+            DispatchPosition::Argument(position) => position + usize::from(has_receiver),
+            DispatchPosition::Receiver if has_receiver => 0,
+            DispatchPosition::Receiver => {
+                return Err(Error::new_spanned(
+                    &record.ident,
+                    "receiver dispatch needs a receiver",
+                ));
+            }
         };
-
-        let marked_index = position + usize::from(has_receiver);
         let mut impl_signature = provider_method.sig.clone();
 
         for (index, input) in impl_signature.inputs.iter_mut().enumerate() {
@@ -476,6 +678,11 @@ impl MethodWalk {
         };
         replacer.visit_signature_mut(&mut signature);
 
+        ReplaceProjections {
+            projections: &shape.projections,
+        }
+        .visit_signature_mut(&mut signature);
+
         let future_output = future_output(&signature);
 
         Ok(Self {
@@ -490,7 +697,8 @@ impl MethodWalk {
     }
 
     /// The walk trait's own parameters: `'__a__` for a borrowed form, the provider trait's other
-    /// parameters, `__Inner__`, `__Extractor__`, and the associated-type parameters.
+    /// parameters, `__Inner__`, `__Extractor__`, and the associated-type and imported-type
+    /// parameters.
     fn trait_params(&self, shape: &TraitShape) -> Vec<GenericParam> {
         let mut params: Vec<GenericParam> = Vec::new();
 
@@ -506,11 +714,23 @@ impl MethodWalk {
             params.push(syn::parse_quote!(#param));
         }
 
+        for projection in &shape.projections {
+            let param = &projection.param;
+            params.push(syn::parse_quote!(#param));
+        }
+
         params
     }
 
-    /// The walk trait's arguments, with `extractor` in the `__Extractor__` position.
-    fn trait_args(&self, shape: &TraitShape, extractor: &Type) -> Vec<GenericArgument> {
+    /// The walk trait's arguments, with `extractor` in the `__Extractor__` position, and each
+    /// imported type as its walk parameter, or as its projection on the context for the
+    /// `UseDispatch` impl when `projected` is set.
+    fn trait_args(
+        &self,
+        shape: &TraitShape,
+        extractor: &Type,
+        projected: bool,
+    ) -> Vec<GenericArgument> {
         let mut args: Vec<GenericArgument> = Vec::new();
 
         if self.form.is_borrowed() {
@@ -523,6 +743,16 @@ impl MethodWalk {
 
         for param in shape.assoc_params() {
             args.push(syn::parse_quote!(#param));
+        }
+
+        for projection in &shape.projections {
+            let arg = if projected {
+                projection.ty.clone()
+            } else {
+                let param = &projection.param;
+                syn::parse_quote!(#param)
+            };
+            args.push(GenericArgument::Type(arg));
         }
 
         args
@@ -608,7 +838,7 @@ impl MethodWalk {
         let await_suffix = self.await_suffix();
 
         let remainder: Type = parse_internal!(<__Extractor__ as #ExtractField<__Tag__>>::Remainder);
-        let rest_args_generic = self.trait_args(shape, &remainder);
+        let rest_args_generic = self.trait_args(shape, &remainder, false);
         let inner_args = self.call_args(parse_internal!(__value__));
         let rest_args = self.call_args(parse_internal!(__remainder__));
         let provider_ident = &shape.provider_ident;
@@ -640,7 +870,8 @@ impl MethodWalk {
 
         let value_predicates = shape.value_predicates();
         let inner_bound = shape.inner_bound(true)?;
-        let self_args = self.trait_args(shape, &parse_internal!(__Extractor__));
+        let self_args = self.trait_args(shape, &parse_internal!(__Extractor__), false);
+        let projection_predicates = shape.projection_predicates();
 
         let mut either_impl_params = self.trait_params(shape);
         either_impl_params.push(parse_internal!(__Tag__));
@@ -654,6 +885,7 @@ impl MethodWalk {
                 #(#other_predicates,)*
                 #(#value_predicates,)*
                 #(#lifetime_bound,)*
+                #(#projection_predicates,)*
                 __Extractor__: #ExtractField<__Tag__, Value = #value_type>,
                 #inner_bound,
                 __Rest__: #walk_ident < #(#rest_args_generic),* >,
@@ -697,7 +929,7 @@ impl MethodWalk {
             }
         };
 
-        let args = self.trait_args(shape, &extractor);
+        let args = self.trait_args(shape, &extractor, true);
 
         if self.form.is_borrowed() {
             Ok(parse_internal! {
@@ -724,7 +956,7 @@ impl MethodWalk {
         };
 
         let infer: Type = parse_internal!(_);
-        let mut args = self.trait_args(shape, &infer);
+        let mut args = self.trait_args(shape, &infer, true);
 
         if self.form.is_borrowed() {
             args[0] = parse_internal!('_);

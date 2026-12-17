@@ -1,6 +1,6 @@
-//! A component that takes both `#[derive_dyn]` and `#[derive_dispatch]`: `UseDyn` and
+//! Components that take both `#[derive_dyn]` and `#[derive_dispatch]`: `UseDyn` and
 //! `UseDispatch` each implement the provider trait, and a dyn value stored in a field can be a
-//! `UseDispatch`.
+//! `UseDispatch`, under argument dispatch and under receiver dispatch.
 
 use core::fmt::Debug;
 use std::sync::Arc;
@@ -75,4 +75,55 @@ fn dispatch_inside_a_dyn_value() {
     assert_eq!(app.label(&Fruit::Pear(Pear)), "Pear");
     assert_eq!(app.label(&Fruit::Apple(Apple)), "Apple");
     assert_eq!(app.label(&Apple), "apple");
+}
+
+#[cgp_component(Namer)]
+#[derive_dyn]
+#[derive_dispatch]
+pub trait HasName {
+    fn name(#[dispatch] &self) -> String;
+}
+
+#[derive(Debug, CgpData)]
+pub enum Pet {
+    Cat(Cat),
+    Dog(Dog),
+}
+
+#[derive(Debug)]
+pub struct Cat;
+#[derive(Debug)]
+pub struct Dog;
+
+impl HasName for Cat {
+    fn name(&self) -> String {
+        "cat".to_owned()
+    }
+}
+
+impl HasName for Dog {
+    fn name(&self) -> String {
+        "dog".to_owned()
+    }
+}
+
+delegate_components! {
+    Pet {
+        NamerComponent: UseDispatch,
+    }
+}
+
+// Property: for all variants `V(p)` of `Pet`, a `dyn DynNamer<Pet>` holding `AsDyn<UseDispatch>`
+//   names `Pet::V(p)` as `p.name()` does, and so does the enum's own call.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: the dyn value's call goes through the generated dyn trait into `UseDispatch`'s
+//   receiver walk, with the enum as the context; each value holds a different variant.
+#[test]
+fn a_dyn_value_dispatches_on_the_receiver() {
+    let namer: Arc<dyn DynNamer<Pet>> = Arc::new(AsDyn::<UseDispatch>::new());
+
+    assert_eq!(namer.name(&Pet::Cat(Cat)), Cat.name());
+    assert_eq!(namer.name(&Pet::Dog(Dog)), "dog");
+    assert_eq!(Pet::Dog(Dog).name(), "dog");
 }

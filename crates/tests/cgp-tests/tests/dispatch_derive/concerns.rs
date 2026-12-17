@@ -112,3 +112,75 @@ fn a_method_with_a_default_body_dispatches() {
     assert_eq!(App.shout(&Twins::First(Payload(1))), App.shout(&Payload(1)));
     assert_eq!(App.shout(&Twins::Second(Payload(2))), "PAYLOAD 2!");
 }
+
+#[cgp_component(Evaluator)]
+#[derive_dispatch]
+pub trait CanEvaluate<T> {
+    fn evaluate(&self, #[dispatch] value: &T) -> i64;
+}
+
+#[derive(Debug, CgpData)]
+pub enum Expr {
+    Literal(Literal),
+    Negate(Box<Expr>),
+}
+
+#[derive(Debug)]
+pub struct Literal(pub i64);
+
+#[cgp_impl(new EvaluateLiteral)]
+impl Evaluator<Literal> {
+    fn evaluate(&self, value: &Literal) -> i64 {
+        value.0
+    }
+}
+
+pub struct Calculator;
+
+// The boxed payload's provider, written for the one context, so its call back into `Expr` is
+// checked in its body rather than in a `where` clause.
+#[cgp_impl(new EvaluateNegate)]
+impl Evaluator<Box<Expr>> for Calculator {
+    fn evaluate(&self, value: &Box<Expr>) -> i64 {
+        -self.evaluate(&**value)
+    }
+}
+
+delegate_components! {
+    Calculator {
+        open EvaluatorComponent;
+
+        @EvaluatorComponent.Literal: EvaluateLiteral,
+        @EvaluatorComponent.Box<Expr>: EvaluateNegate,
+        @EvaluatorComponent.Expr: UseDispatch,
+    }
+}
+
+check_components! {
+    Calculator {
+        EvaluatorComponent: Expr,
+    }
+}
+
+// Concern: a payload `Box<Expr>` whose provider evaluates the `Expr` inside could make the trait
+//   solver recurse while it proves `UseDispatch`'s bound for `Expr`.
+// Handled: in part. A provider written for the concrete context, as here, calls back into `Expr`
+//   from its body, so the bound holds. A provider generic over the context that names
+//   `CanEvaluate<Expr>` in `#[uses]` makes the bound depend on itself, and rustc reports `E0275`,
+//   an overflow evaluating `UseDispatch: Evaluator<Context, Expr>`.
+// Property: for all `e: Expr`, `Calculator.evaluate(&Expr::Negate(Box::new(e)))` equals
+//   `-Calculator.evaluate(&e)`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: the nested value takes the `Negate` step twice before it reaches a `Literal`.
+#[test]
+fn an_enum_that_holds_itself_through_box_dispatches_on_an_argument() {
+    let literal = Expr::Literal(Literal(4));
+    let nested = Expr::Negate(Box::new(Expr::Negate(Box::new(Expr::Literal(Literal(4))))));
+
+    assert_eq!(
+        Calculator.evaluate(&Expr::Negate(Box::new(Expr::Literal(Literal(4))))),
+        -Calculator.evaluate(&literal)
+    );
+    assert_eq!(Calculator.evaluate(&nested), 4);
+}
