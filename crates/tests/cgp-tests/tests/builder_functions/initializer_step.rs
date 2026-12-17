@@ -138,7 +138,7 @@ delegate_components! {
 //   App::builder() followed by the field step for parse_config's value returns, and a chain from it
 //   builds the App the source functions specify.
 // Relies on: the field step's property in field_step.
-// Reaches: " 4" parses to a size of 4, so the initializer inserts and open_cache reads it.
+// Reaches: " 4" parses to a size of 4, so the initializer inserts the config for open_cache.
 #[test]
 fn fallible_initializer_starts_the_chain() {
     let app = App::init_config(" 4")
@@ -185,8 +185,8 @@ pub struct Settings {
     pub config: Config,
 }
 
-// Property: an initializer needs only HasBuilder, so a record that derives BuildField alone, and
-//   so gains no forwarded wiring, takes one.
+// Property: an initializer needs only HasBuilder. A record that derives BuildField alone, without
+//   forwarded wiring, therefore takes one.
 // Reaches: default_config reads nothing from the context.
 #[test]
 fn initializer_serves_a_build_field_record() {

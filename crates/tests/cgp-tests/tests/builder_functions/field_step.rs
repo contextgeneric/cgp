@@ -148,8 +148,7 @@ delegate_components! {
 //   builds the App whose fields hold the values the source functions specify.
 // Relies on: BuildField inserting a value and leaving the other fields alone (the
 //   extensible_records tests), and the forwarding of App's wiring to its partial records.
-// Reaches: "main, 4" parses, so build_config inserts and build_database reads the config it
-//   inserted.
+// Reaches: "main, 4" parses, so build_config inserts the config. build_database then reads it.
 #[test]
 fn field_steps_build_the_record() {
     let app = App::builder()

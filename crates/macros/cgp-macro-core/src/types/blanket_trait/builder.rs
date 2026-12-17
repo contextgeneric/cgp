@@ -103,10 +103,12 @@ impl LoweredMethod {
 
 /// The signature as a method without a body may declare it.
 ///
-/// Postcondition: equal to `sig`, except that a by-value receiver loses its `mut`, an argument's
-/// identifier pattern loses its `mut`, `ref`, and `@` subpattern, and every other argument
-/// pattern, such as `(a, b)`, becomes `_`; `&mut self` and `&mut T` arguments keep their `mut`,
-/// which belongs to the type.
+/// Postcondition: equal to `sig`, with these changes:
+/// - a by-value receiver loses its `mut`;
+/// - an argument's identifier pattern loses its `mut`, `ref`, and `@` subpattern;
+/// - every other argument pattern, such as `(a, b)`, becomes `_`.
+///
+/// `&mut self` and `&mut T` arguments keep their `mut`, which belongs to the type.
 pub fn strip_patterns(sig: &Signature) -> Signature {
     let mut sig = sig.clone();
 

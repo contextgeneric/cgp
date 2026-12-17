@@ -23,9 +23,8 @@ impl ReturnShape {
     /// Splits a return type into the value a step inserts and its wrapper.
     ///
     /// Postcondition: `Fallible` exactly when the type is a path whose last segment is `Result`
-    /// with two type arguments, whose first is `success` and second `error`; a `Result` with any
-    /// other argument count, and a function without a return type, are errors; every other type
-    /// is `Plain`.
+    /// with two type arguments, `success` and `error`. A `Result` with any other argument count is
+    /// an error, and so is a function without a return type. Every other type is `Plain`.
     pub fn parse(output: &ReturnType) -> syn::Result<Self> {
         let ReturnType::Type(_, ty) = output else {
             return Err(Error::new_spanned(
@@ -88,8 +87,8 @@ impl ReturnShape {
 /// type.
 ///
 /// Postcondition: `Ok(Some((t, e)))` exactly when `ty` is a path without a qualified self whose
-/// last segment is `Result<t, e>`; `Err` when that segment is `Result` with arguments other than
-/// two types, such as `anyhow::Result<T>`; `Ok(None)` otherwise.
+/// last segment is `Result<t, e>`. `Err` when that segment is `Result` with arguments other than
+/// two types, such as `anyhow::Result<T>`. `Ok(None)` for every other type.
 pub fn result_arguments(ty: &Type) -> syn::Result<Option<(Type, Type)>> {
     let Type::Path(type_path) = ty else {
         return Ok(None);

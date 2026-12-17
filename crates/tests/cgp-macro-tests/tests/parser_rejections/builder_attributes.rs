@@ -6,7 +6,7 @@
 //! which the macros accept.
 //!
 //! Property: for every placement of a builder attribute that the design excludes, the host returns
-//! `Err` with the message its case pins; for each near miss it returns `Ok`.
+//! `Err` with the message its case pins. For each near miss, it returns `Ok`.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Tests) for these failure
 //! cases.

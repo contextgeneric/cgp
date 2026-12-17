@@ -1,7 +1,7 @@
 //! `#[cgp_fn]` with arguments written as patterns: a `mut` argument and a tuple pattern.
 //!
 //! The trait declares the method without the patterns that Rust denies in a method without a
-//! body, a `mut` binding and a tuple pattern, which becomes `_`, while the impl keeps them, so the
+//! body: it drops a binding's `mut` and writes `_` for a tuple pattern. The impl keeps both, so the
 //! body can change its own copy of an argument and bind the parts of a tuple.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_fn.md.

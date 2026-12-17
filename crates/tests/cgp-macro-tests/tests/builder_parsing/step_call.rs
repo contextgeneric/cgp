@@ -22,8 +22,8 @@ fn step(source: Signature, method: &str) -> Result<(String, SourceReceiver, Stri
 
 // Property: the postcondition of builder_signature_and_call, for each receiver class: `&self`
 //   calls with `&__context__`, `&mut self` with `&mut __context__`, and a source without a
-//   receiver calls without a context; each step takes `self` by value unless it is an
-//   initializer, and renames the explicit arguments in order.
+//   receiver calls without a context. Each step renames the explicit arguments in order, and
+//   takes `self` by value unless it is an initializer.
 #[test]
 fn step_call_follows_the_source_receiver() {
     assert_eq!(

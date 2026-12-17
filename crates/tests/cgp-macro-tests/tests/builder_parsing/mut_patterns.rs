@@ -1,6 +1,6 @@
 //! A trait's method declaration drops the argument patterns that Rust denies in a method without
 //! a body: the `mut` of a by-value receiver and of an identifier, and patterns such as `(a, b)`,
-//! which become `_`; the impl's method keeps them.
+//! which become `_`. The impl's method keeps them.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
 

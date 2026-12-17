@@ -1,11 +1,11 @@
 //! An enum's extractors use the enum's wiring.
 //!
-//! `#[derive(CgpData)]` and `#[derive(CgpVariant)]` give both of an enum's extractors, the owned
-//! `__Partial{Name}` and the borrowed `__PartialRef{Name}`, a `DelegateComponent` impl whose
-//! `Delegate` is the enum itself, and an `IsProviderFor` impl that forwards to it. The checks cover
-//! both extractors of an enum with variants and of a variantless enum, whose borrowed extractor
-//! lacks the `'__a__` lifetime and the `__R__` selector. The snapshots in `derive_cgp_data` and
-//! `derive_cgp_data_empty` pin the impls' text.
+//! `#[derive(CgpData)]` and `#[derive(CgpVariant)]` give two impls to each of an enum's extractors,
+//! the owned `__Partial{Name}` and the borrowed `__PartialRef{Name}`: a `DelegateComponent` impl
+//! that names the enum itself as the `Delegate`, and an `IsProviderFor` impl that forwards to the
+//! enum. The checks cover both extractors of an enum with variants and of a variantless enum, whose
+//! borrowed extractor lacks the `'__a__` lifetime and the `__R__` selector. The snapshots in
+//! `derive_cgp_data` and `derive_cgp_data_empty` pin the impls' text.
 //!
 //! See cgp-knowledge-base/cgp/reference/derives/derive_cgp_data.md and
 //! cgp-knowledge-base/cgp/reference/derives/derive_extract_field.md.

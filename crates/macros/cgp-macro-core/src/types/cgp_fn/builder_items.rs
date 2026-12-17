@@ -24,8 +24,8 @@ pub enum SourceReceiver {
     Shared,
     /// `&mut self`: the step binds `let mut __context__` and calls with `&mut __context__`.
     Exclusive,
-    /// No receiver: the step is an initializer, which calls the source without a context and
-    /// starts the build from `HasBuilder::builder()`.
+    /// Without a receiver: the step is an initializer, which calls the source without a context.
+    /// It starts the build from `HasBuilder::builder()`.
     Initializer,
 }
 
@@ -42,13 +42,13 @@ pub struct StepCall {
 /// Derives a builder step's signature and its call of the source function `source` of the
 /// trait `source_trait`.
 ///
-/// Postcondition: on `Ok`, `sig` is `source` renamed to `method`, with a by-value `self` in place
-/// of `&self` or `&mut self` and no receiver for an initializer, with each explicit argument
-/// renamed `__arg0__`, `__arg1__`, and so on in order, keeping its type; `call` is
-/// `<__Context__ as source_trait>::source_name(context, __arg0__, ...)`, where `context` is
-/// `&__context__` for `Shared`, `&mut __context__` for `Exclusive`, and absent for `Initializer`.
-/// `Err` when the source takes `self` by value or a typed receiver such as `self: Box<Self>`, or
-/// when `method` is the source's own name.
+/// Postcondition: on `Ok`, `sig` is `source` renamed to `method`. Its receiver is a by-value `self`
+/// in place of `&self` or `&mut self`, and absent for an initializer. Its explicit arguments keep
+/// their types and take the names `__arg0__`, `__arg1__`, and so on, in order. `call` is
+/// `<__Context__ as source_trait>::source_name(context, __arg0__, ...)`, with `&__context__` as
+/// `context` for `Shared`, `&mut __context__` for `Exclusive`, and none for `Initializer`. `Err`
+/// when the source takes `self` by value or a typed receiver such as `self: Box<Self>`, and when
+/// `method` is the source's own name.
 pub fn builder_signature_and_call(
     source: &Signature,
     method: &Ident,

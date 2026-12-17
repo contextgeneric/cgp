@@ -177,8 +177,8 @@ fn enum_extractors_forward_with_their_own_parameters() {
     );
 }
 
-// Concern: a variantless enum's borrowed extractor has no `'__a__` or `__R__`, so impls that
-//   assumed them would name parameters the extractor lacks.
+// Concern: a variantless enum's borrowed extractor lacks `'__a__` and `__R__`. Impls that assumed
+//   both would name undeclared parameters.
 // Handled: the impls take the extractor's own generics, which the variantless case leaves empty.
 // Property: the postcondition of derive_extractor_delegate_impls, for a variantless enum.
 #[test]

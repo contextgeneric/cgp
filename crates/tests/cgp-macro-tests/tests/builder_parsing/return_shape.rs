@@ -62,7 +62,7 @@ fn return_shape_classifies_each_kind_of_return_type() {
     }
 }
 
-// Property: a function without a return type has no value to insert, so the parse fails.
+// Property: a function without a return type lacks a value to insert, so the parse fails.
 #[test]
 fn return_shape_rejects_a_missing_return_type() {
     assert!(describe(ReturnType::Default).is_err());

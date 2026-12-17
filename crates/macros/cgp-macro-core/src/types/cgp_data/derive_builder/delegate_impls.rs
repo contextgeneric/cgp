@@ -8,10 +8,10 @@ use crate::types::cgp_data::index_to_generic_ident;
 
 /// Derives the impls that forward a record's wiring to its partial record.
 ///
-/// Postcondition: two impls for `builder_ident` with the record's generics and one `MapType`
-/// marker per field, as the builder struct takes them: a `DelegateComponent` impl for every
-/// component whose `Delegate` is the record itself, and an `IsProviderFor` impl that holds
-/// whenever the record is a provider for the same component, context, and parameters.
+/// Postcondition: two impls for `builder_ident`, with the record's generics and one `MapType`
+/// marker per field, as the builder struct takes them. The `DelegateComponent` impl names the
+/// record itself as the `Delegate` of every component. The `IsProviderFor` impl holds whenever the
+/// record is a provider for the same component, context, and parameters.
 pub fn derive_delegate_impls(
     context_struct: &ItemStruct,
     builder_ident: &Ident,
@@ -43,9 +43,9 @@ pub fn derive_delegate_impls(
 /// `context_type`.
 ///
 /// Postcondition: the `DelegateComponent` impl sets `type Delegate` to `context_type` for every
-/// `__Component__`, and the `IsProviderFor` impl requires
-/// `context_type: IsProviderFor<__Component__, __Context__, __Params__>`; both keep the partial
-/// type's own parameters and `where` clause, and every token takes `span`.
+/// `__Component__`. The `IsProviderFor` impl requires
+/// `context_type: IsProviderFor<__Component__, __Context__, __Params__>`. Both impls keep the
+/// partial type's own parameters and `where` clause, with every token at `span`.
 pub fn derive_forwarding_impls(
     partial_generics: &Generics,
     partial_ident: &Ident,

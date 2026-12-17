@@ -46,8 +46,8 @@ pub fn greet_fn(&self, #[implicit] name: &str) -> String {
     name.to_owned()
 }
 
-/// A builder step's source, whose trait, and whose step's trait, `Output` type, and method, the
-/// macro documents.
+/// A builder step's source: the macro documents its trait, and its step's trait, `Output` type,
+/// and method.
 #[cgp_fn]
 #[builder(count => build_count)]
 pub fn count_fn(&self) -> u32 {

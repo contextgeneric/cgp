@@ -1,12 +1,12 @@
 //! A record's partial records use the record's wiring.
 //!
-//! `#[derive(CgpData)]` and `#[derive(CgpRecord)]` give each `__Partial{Name}` a
-//! `DelegateComponent` impl whose `Delegate` is the record itself, and an `IsProviderFor` impl that
-//! forwards to it, so every provider wired on the record serves its partial records with the
-//! partial record as the context. The tests cover a plain entry, an `open` entry, and a
-//! `DefaultNamespace` path entry, on two marker configurations, then a generic record and a record
-//! with a lifetime, whose impls copy the record's parameters. The snapshots in `record_derive` and
-//! `generic_record` pin the impls' text.
+//! `#[derive(CgpData)]` and `#[derive(CgpRecord)]` give each `__Partial{Name}` two impls: a
+//! `DelegateComponent` impl that names the record itself as the `Delegate`, and an `IsProviderFor`
+//! impl that forwards to the record. Every provider wired on the record therefore serves its
+//! partial records, with the partial record as the context. The tests cover a plain entry, an
+//! `open` entry, and a `DefaultNamespace` path entry, on two marker configurations, then a generic
+//! record and a record with a lifetime, whose impls copy the record's parameters. The snapshots in
+//! `record_derive` and `generic_record` pin the impls' text.
 //!
 //! See cgp-knowledge-base/cgp/reference/derives/derive_cgp_data.md and
 //! cgp-knowledge-base/cgp/reference/traits/has_builder.md.
@@ -147,8 +147,8 @@ delegate_components! {
 }
 
 // Property: the forwarding impls copy a record's type parameters, `where` clause, and lifetime,
-//   so a generic record and a borrowed record forward like a plain one; `CgpRecord` emits them as
-//   `CgpData` does.
+//   so a generic record and a borrowed record forward like a plain one. `CgpRecord` emits the
+//   impls as `CgpData` does.
 // Relies on: the plain record's property above.
 // Reaches: each partial record has one field present and one absent.
 #[test]

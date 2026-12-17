@@ -146,13 +146,13 @@ impl BuilderChain {
     }
 }
 
-/// The name of a composite's last output when no chain names it.
+/// The name of a composite's last output when the chains leave it unnamed.
 pub const HIDDEN_LAST_OUTPUT: &str = "__Last__";
 
 /// A composite's chains, checked once when its attributes are parsed.
 ///
-/// Invariant: `!self.chains.is_empty()`; either every chain's last step names `self.last` and
-/// `self.last_is_named`, or no chain's last step has a name, `self.last` is `__Last__`, and
+/// Invariant: `!self.chains.is_empty()`. Either every chain's last step names `self.last` and
+/// `self.last_is_named`, or every chain's last step lacks a name, `self.last` is `__Last__`, and
 /// `!self.last_is_named`.
 #[derive(Clone)]
 pub struct BuilderChains {
@@ -162,7 +162,8 @@ pub struct BuilderChains {
 }
 
 impl BuilderChains {
-    /// Checks the chains, and names the shared last output `__Last__` when no chain names it.
+    /// Checks the chains, and names the shared last output `__Last__` when the chains leave it
+    /// unnamed.
     ///
     /// Postcondition: `Ok` exactly when `chains` is not empty and its chains' last steps either
     /// all name one output or all leave it unnamed.

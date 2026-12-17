@@ -63,7 +63,7 @@ pub fn token_type(&self, kind: &str) -> String {
 
 // Property: a step into a field written as a raw identifier inserts into that field, whose tag the
 //   derive takes from the identifier without `r#`.
-// Reaches: Token's only field is `r#type`, so the chain finishes only when the step inserted it.
+// Reaches: Token's only field is `r#type`, so `finalize_build` needs the step's insertion.
 #[test]
 fn raw_field_step_builds_the_record() {
     assert_eq!(
@@ -156,12 +156,12 @@ delegate_components! {
 }
 
 // Concern: `#[handle_error]` adds the `Error` import to the source, and a custom trait name
-//   replaces the function's; a step that missed either would not compile or would call the wrong
+//   replaces the function's. A step that missed either would fail to compile or call the wrong
 //   trait.
-// Handled: the step copies the source's imports after `#[handle_error]` adds its own, and calls
+// Handled: the step copies the source's imports after `#[handle_error]` adds its own. It calls
 //   the source through the trait that `#[cgp_fn(ReadPort)]` names.
-// Property: the step inserts the parsed port, and returns the error that the context's raiser
-//   builds for text that fails to parse.
+// Property: the step inserts the parsed port. For text that fails to parse, it returns the error
+//   that the context's raiser builds.
 // Reaches: " 8080" parses, and "port" does not.
 #[test]
 fn handle_error_source_with_a_custom_trait_name() {
