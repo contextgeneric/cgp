@@ -176,3 +176,49 @@ fn handle_error_source_with_a_custom_trait_name() {
         "the step returns the raised error",
     );
 }
+
+pub mod aliased_result {
+    use cgp::prelude::*;
+
+    /// A one-argument alias that takes the name `Result`, as `anyhow::Result` does.
+    pub type Result<T> = core::result::Result<T, String>;
+
+    #[cgp_fn]
+    #[builder(level => build_level)]
+    pub fn read_level(&self, text: &str) -> core::result::Result<u8, String> {
+        text.trim()
+            .parse()
+            .map_err(|_| format!("bad level in {text:?}"))
+    }
+
+    pub fn level_alias_in_scope() -> Result<()> {
+        Ok(())
+    }
+}
+
+#[derive(Debug, PartialEq, CgpData)]
+pub struct Level {
+    pub level: u8,
+}
+
+// Concern: a step that rebuilt its return type as a bare `Result<Self::Output, E>` would name the
+//   module's one-argument `Result` alias instead of the source's `core::result::Result`.
+// Handled: the step keeps the source's own path to `Result`, and its body names
+//   `::core::result::Result::Ok`.
+// Property: the step inserts the parsed level, and returns the source's error unchanged.
+// Reaches: " 3" parses, and "high" does not.
+#[test]
+fn qualified_result_source_ignores_a_result_alias() {
+    use aliased_result::BuildLevel;
+
+    assert_eq!(
+        Level::builder()
+            .build_level(" 3")
+            .map(FinalizeBuild::finalize_build),
+        Ok(Level { level: 3 }),
+    );
+    assert_eq!(
+        Level::builder().build_level("high").err(),
+        Some("bad level in \"high\"".to_owned()),
+    );
+}

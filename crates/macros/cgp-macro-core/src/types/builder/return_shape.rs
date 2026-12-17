@@ -1,4 +1,4 @@
-use syn::{Error, GenericArgument, PathArguments, ReturnType, Type, parse_quote};
+use syn::{Error, GenericArgument, PathArguments, ReturnType, Type};
 
 /// A source function's return type, split into the value a builder step inserts and its wrapper.
 #[derive(Clone)]
@@ -14,6 +14,8 @@ pub enum ReturnShape {
         success: Type,
         /// The error type, boxed since a `Type` is large.
         error: Box<Type>,
+        /// The whole `Result` type as the source wrote it, whose path the step keeps.
+        result: Box<Type>,
     },
 }
 
@@ -36,6 +38,7 @@ impl ReturnShape {
             Some((success, error)) => Ok(Self::Fallible {
                 success,
                 error: Box::new(error),
+                result: ty.clone(),
             }),
             None => Ok(Self::Plain {
                 success: (**ty).clone(),
@@ -51,10 +54,32 @@ impl ReturnShape {
     }
 
     /// The same wrapper around a new success type, such as `Self::Output`.
+    ///
+    /// Postcondition: `success` for `Plain`; for `Fallible`, the source's `Result` type, written
+    /// with its own path, whose first type argument is `success` and whose error is unchanged.
     pub fn with_success(&self, success: Type) -> Type {
         match self {
             Self::Plain { .. } => success,
-            Self::Fallible { error, .. } => parse_quote!(Result<#success, #error>),
+            Self::Fallible { result, .. } => {
+                let mut result = (**result).clone();
+
+                if let Type::Path(type_path) = &mut result
+                    && let Some(segment) = type_path.path.segments.last_mut()
+                    && let PathArguments::AngleBracketed(arguments) = &mut segment.arguments
+                    && let Some(first) =
+                        arguments
+                            .args
+                            .iter_mut()
+                            .find_map(|argument| match argument {
+                                GenericArgument::Type(ty) => Some(ty),
+                                _ => None,
+                            })
+                {
+                    *first = success;
+                }
+
+                result
+            }
         }
     }
 }

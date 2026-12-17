@@ -106,7 +106,7 @@ snapshot_cgp_fn! {
                     &__context__,
                     __arg0__,
                 )?;
-                Ok(
+                ::core::result::Result::Ok(
                     <__Context__ as BuildField<
                         Symbol<
                             6,

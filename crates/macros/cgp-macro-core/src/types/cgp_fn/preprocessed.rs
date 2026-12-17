@@ -1,5 +1,6 @@
 use syn::{Generics, Ident, Item, ItemFn, Type, TypeParamBound, Visibility, parse_quote};
 
+use crate::parse_internal;
 use crate::types::attributes::FunctionAttributes;
 use crate::types::blanket_trait::{BlanketTraitBuilder, LoweredMethod};
 use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
@@ -37,7 +38,7 @@ impl PreprocessedItemCgpFn {
         if let Some(builder_attribute) = &self.attributes.builder {
             let ident = &self.ident;
             let type_generics = self.generics.split_for_impl().1;
-            let source_trait: Type = parse_quote!(#ident #type_generics);
+            let source_trait: Type = parse_internal!(#ident #type_generics);
 
             let passthrough_attrs = self
                 .attributes

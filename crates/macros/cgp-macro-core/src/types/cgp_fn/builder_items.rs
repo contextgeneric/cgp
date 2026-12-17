@@ -94,13 +94,13 @@ pub fn builder_signature_and_call(
     let mut call_args: Vec<Expr> = Vec::new();
 
     match receiver {
-        SourceReceiver::Shared => call_args.push(parse_quote!(&__context__)),
-        SourceReceiver::Exclusive => call_args.push(parse_quote!(&mut __context__)),
+        SourceReceiver::Shared => call_args.push(parse_internal!(&__context__)),
+        SourceReceiver::Exclusive => call_args.push(parse_internal!(&mut __context__)),
         SourceReceiver::Initializer => {}
     }
 
     if receiver != SourceReceiver::Initializer {
-        inputs.push(parse_quote!(self));
+        inputs.push(parse_internal!(self));
     }
 
     let typed_args = source.inputs.iter().filter_map(|input| match input {
@@ -124,14 +124,14 @@ pub fn builder_signature_and_call(
             ty: arg.ty.clone(),
         }));
 
-        call_args.push(parse_quote!(#arg_ident));
+        call_args.push(parse_internal!(#arg_ident));
     }
 
     let mut sig = source.clone();
     sig.ident = method.clone();
     sig.inputs = inputs;
 
-    let call: Expr = parse_quote! {
+    let call: Expr = parse_internal! {
         <__Context__ as #source_trait>::#source_ident(#(#call_args),*)
     };
 
@@ -182,8 +182,8 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
         call,
     } = builder_signature_and_call(step.source_sig, method, &step.source_trait)?;
 
-    let output_type = shape.with_success(parse_quote!(Self::Output));
-    sig.output = parse_quote!(-> #output_type);
+    let output_type = shape.with_success(parse_internal!(Self::Output));
+    sig.output = parse_internal!(-> #output_type);
     let call = if sig.asyncness.is_some() {
         quote!(#call.await)
     } else {
@@ -233,7 +233,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
     };
 
     let result = match &shape {
-        ReturnShape::Fallible { .. } => quote!(Ok(#insert_call)),
+        ReturnShape::Fallible { .. } => quote!(::core::result::Result::Ok(#insert_call)),
         ReturnShape::Plain { .. } => quote!(#insert_call),
     };
 
@@ -289,7 +289,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
             ident: Ident::new("Output", Span::call_site()),
             generics: Generics::default(),
             bounds: Punctuated::new(),
-            value: parse_quote!(__Output__),
+            value: parse_internal!(__Output__),
         }],
         error_bounds: &[],
         log_bounds: &[],

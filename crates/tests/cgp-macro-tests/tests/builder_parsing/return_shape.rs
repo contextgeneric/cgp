@@ -15,7 +15,7 @@ fn compact(tokens: impl ToTokens) -> String {
 fn describe(output: ReturnType) -> Result<String, String> {
     match ReturnShape::parse(&output) {
         Ok(ReturnShape::Plain { success }) => Ok(format!("plain {}", compact(success))),
-        Ok(ReturnShape::Fallible { success, error }) => {
+        Ok(ReturnShape::Fallible { success, error, .. }) => {
             Ok(format!("fallible {} {}", compact(success), compact(error)))
         }
         Err(error) => Err(error.to_string()),
@@ -68,7 +68,8 @@ fn return_shape_rejects_a_missing_return_type() {
     assert!(describe(ReturnType::Default).is_err());
 }
 
-// Property: for all shapes and types t, with_success(t) wraps t as the shape wraps its success.
+// Property: the postcondition of with_success: for all shapes and types t, with_success(t) wraps
+//   t as the shape wraps its success, with the source's own path to `Result`.
 #[test]
 fn with_success_keeps_the_wrapper() {
     let output: Type = parse_quote!(Self::Output);
@@ -78,7 +79,16 @@ fn with_success_keeps_the_wrapper() {
 
     assert_eq!(compact(plain.with_success(output.clone())), "Self::Output");
     assert_eq!(
-        compact(fallible.with_success(output)),
+        compact(fallible.with_success(output.clone())),
         "Result<Self::Output,Error>"
+    );
+
+    // A qualified `Result` keeps its path, so an alias named `Result` in the user's module cannot
+    // capture the step's return type.
+    let qualified =
+        ReturnShape::parse(&parse_quote!(-> core::result::Result<Config, Error>)).unwrap();
+    assert_eq!(
+        compact(qualified.with_success(output)),
+        "core::result::Result<Self::Output,Error>"
     );
 }

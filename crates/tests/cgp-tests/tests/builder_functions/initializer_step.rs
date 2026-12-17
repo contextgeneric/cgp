@@ -90,7 +90,7 @@ snapshot_cgp_fn! {
             ) -> Result<Self::Output, <Self as HasErrorType>::Error> {
                 let __value__ = <__Context__ as ParseConfig>::parse_config(__arg0__)?;
                 let __context__ = <__Context__ as HasBuilder>::builder();
-                Ok(
+                ::core::result::Result::Ok(
                     <<__Context__ as HasBuilder>::Builder as BuildField<
                         Symbol<
                             6,
