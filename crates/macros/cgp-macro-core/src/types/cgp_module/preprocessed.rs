@@ -1,13 +1,29 @@
 use quote::quote;
+use syn::visit_mut::VisitMut;
 use syn::{
-    Attribute, Generics, Ident, Item, ItemImpl, ItemUse, TypeParamBound, Visibility,
-    WherePredicate, parse_quote,
+    Attribute, Generics, Ident, Item, ItemImpl, ItemUse, Signature, Type, TypeParamBound,
+    Visibility, WherePredicate, parse_quote,
 };
 
-use crate::types::attributes::FunctionAttributes;
+use crate::parse_internal;
+use crate::types::attributes::{BuilderAttribute, FunctionAttributes};
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
-use crate::types::cgp_module::{ModuleTypeNames, rewrite_self_projections};
+use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
+use crate::types::cgp_module::{
+    ModuleTypeNames, QualifyModuleProjections, rewrite_self_projections,
+};
 use crate::types::implicits::ImplicitArgFields;
+
+/// A `pub` module function's `#[builder]`, with what its step needs from the function.
+pub struct ModuleBuilderStep {
+    /// The `#[builder]` attribute.
+    pub builder: BuilderAttribute,
+    /// The function's signature after the module types' rewrite, without its `#[implicit]`
+    /// arguments, so a module type reads `Self::Amount`.
+    pub source_sig: Signature,
+    /// The function's `#[cfg]` attributes, which the step's trait and impl take.
+    pub cfg_attrs: Vec<Attribute>,
+}
 
 /// A `#[cgp_module]` module whose items passed the checks, with its module types emitted and its
 /// functions lowered to methods.
@@ -49,6 +65,8 @@ pub struct PreprocessedItemCgpModule {
     pub error_bounds: Vec<TypeParamBound>,
     /// The `#[handle_log]` bounds of every function, each once.
     pub log_bounds: Vec<TypeParamBound>,
+    /// The `pub` functions' builder steps.
+    pub builder_steps: Vec<ModuleBuilderStep>,
     /// The module's types, for the rewrite of the impls' predicates.
     pub names: ModuleTypeNames,
 }
@@ -61,7 +79,7 @@ impl PreprocessedItemCgpModule {
     /// `use` declarations, the module types, the public trait and its impl, and the private trait
     /// and its impl exactly when the module has private functions; the re-export carries
     /// `#[allow(unused_imports)]` exactly when the module is not `pub`; no impl predicate names a
-    /// `pub` module type as `Self::T`.
+    /// `pub` module type as `Self::T`; each builder step's trait and impl follow the traits.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let private_ident = self.private_ident();
@@ -134,6 +152,11 @@ impl PreprocessedItemCgpModule {
             private_items.push(private_impl.into());
         }
 
+        let mut builder_items: Vec<Item> = Vec::new();
+        for step in &self.builder_steps {
+            builder_items.extend(self.to_builder_step_items(step)?);
+        }
+
         let mod_attrs = &self.mod_attrs;
         let uses = &self.uses;
         let type_items = &self.type_items;
@@ -150,6 +173,7 @@ impl PreprocessedItemCgpModule {
                     #public_trait
                     #public_impl
                     #(#private_items)*
+                    #(#builder_items)*
                 }
             },
             parse_quote! {
@@ -157,6 +181,50 @@ impl PreprocessedItemCgpModule {
                 #vis use #mod_ident::*;
             },
         ])
+    }
+
+    /// One builder step's trait and impl, over the public trait as the source: the step calls the
+    /// function through the public trait, and a module type in its signature names it through
+    /// the public trait, as `<Self as Transfers>::Amount`, which the step's trait then takes as a
+    /// supertrait.
+    fn to_builder_step_items(&self, step: &ModuleBuilderStep) -> syn::Result<Vec<Item>> {
+        let public_ident = &self.ident;
+        let type_generics = self.impl_generics.split_for_impl().1;
+        let module_trait: Type = parse_internal!(#public_ident #type_generics);
+
+        let mut source_sig = step.source_sig.clone();
+        let mut qualify = QualifyModuleProjections {
+            names: &self.names,
+            module_trait: &module_trait,
+            qualified: false,
+        };
+        // The arguments alone decide the supertrait: the step's trait declares `Self::Output` in
+        // place of the return type, so only an argument's module type stays in its signature.
+        for input in source_sig.inputs.iter_mut() {
+            qualify.visit_fn_arg_mut(input);
+        }
+        let names_module_type = qualify.qualified;
+        qualify.visit_return_type_mut(&mut source_sig.output);
+
+        let supertraits: Vec<TypeParamBound> = if names_module_type {
+            vec![parse_internal!(#module_trait)]
+        } else {
+            Vec::new()
+        };
+
+        let mut passthrough_attrs = self.shared_attrs.clone();
+        passthrough_attrs.extend(step.cfg_attrs.iter().cloned());
+
+        to_builder_items(&BuilderStepSource {
+            builder: &step.builder,
+            source_sig: &source_sig,
+            source_trait: module_trait.clone(),
+            generics: &self.impl_generics,
+            vis: &parse_quote!(pub),
+            use_type: &self.trait_attributes.use_type,
+            passthrough_attrs,
+            supertraits,
+        })
     }
 
     /// The private trait's name, as `__TransfersPrivate`.

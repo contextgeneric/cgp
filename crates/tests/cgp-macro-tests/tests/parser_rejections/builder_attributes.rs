@@ -1,9 +1,10 @@
 //! The hosts of CGP's function macros reject the builder attributes they do not take, each with
 //! a spanned message: a second `#[builder]` on a function, a malformed `#[builder]`, `#[finalize]`
 //! with arguments, `#[use_builder]` and `#[finalize]` on `#[cgp_fn]`, any builder attribute on a
-//! `#[cgp_module]` module, `#[builder]` on a private module function, `#[use_builder]` on a module
-//! function, and each builder attribute on `#[cgp_impl]`. The last test checks the near misses,
-//! which the macros accept.
+//! `#[cgp_module]` module, `#[builder]` on a private module function, a second `#[builder]` and a
+//! consuming source on a public module function, `#[use_builder]` on a module function, and each
+//! builder attribute on `#[cgp_impl]`. The last test checks the near misses, which the macros
+//! accept.
 //!
 //! Property: for every placement of a builder attribute that the design excludes, the host returns
 //! `Err` with the message its case pins. For each near miss, it returns `Ok`.
@@ -143,6 +144,34 @@ fn rejects_builder_attributes_on_module_functions() {
                 pub mod setup {
                     #[builder(config => build_config)]
                     fn load_config(&self) -> u32 { 1 }
+                }
+            })
+        },
+    );
+
+    assert_macro_rejects_with(
+        "cgp_module with two #[builder] on a function",
+        "a function takes one `#[builder]`, which names one builder step",
+        || {
+            cgp_module(quote! {
+                pub mod setup {
+                    #[builder(config => build_config)]
+                    #[builder(size => build_size)]
+                    pub fn load_config(&self) -> u32 { 1 }
+                }
+            })
+        },
+    );
+
+    assert_macro_rejects_with(
+        "cgp_module #[builder] on a function that takes self",
+        "a builder step's source takes `&self` or `&mut self`, since a source that takes `self` \
+         would consume the partial record before the step inserts its value",
+        || {
+            cgp_module(quote! {
+                pub mod setup {
+                    #[builder(config => build_config)]
+                    pub fn load_config(self) -> u32 { 1 }
                 }
             })
         },

@@ -15,6 +15,7 @@ pub mod nested_items_keep_their_names;
 pub mod recursive_aliases_end;
 pub mod self_names_the_context;
 pub mod self_projections_in_impl_predicates;
+pub mod step_signatures_qualify_projections;
 
 use std::collections::{BTreeMap, BTreeSet};
 

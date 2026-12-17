@@ -74,7 +74,7 @@ per part of the macros it checks:
   bounds, and composes with `#[handle_error]`.
 - `module_types` for how `#[cgp_module]` reads the names a module type's body mentions, infers each
   module type's parameters, and rewrites the module types in its hidden items, aliases, functions,
-  and impl predicates.
+  impl predicates, and builder steps' signatures.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
 - `implicit_read` for the getter table that the `#[implicit]` read decision follows.

@@ -159,6 +159,9 @@ pub struct BuilderStepSource<'a> {
     /// The source's attributes that pass through, such as `#[async_trait]` and `#[cfg]`, without
     /// its documentation.
     pub passthrough_attrs: Vec<Attribute>,
+    /// The step trait's supertraits, such as the module trait when the signature names a module
+    /// type through it; empty for a `#[cgp_fn]` source.
+    pub supertraits: Vec<TypeParamBound>,
 }
 
 /// Generates a builder step's trait and its blanket impl.
@@ -277,7 +280,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
         attributes: &attributes,
         trait_attrs,
         impl_attrs: step.passthrough_attrs.clone(),
-        supertraits: Vec::new(),
+        supertraits: step.supertraits.clone(),
         methods: vec![LoweredMethod {
             trait_attrs: vec![parse_quote!(#[doc = #method_doc])],
             impl_attrs: Vec::new(),

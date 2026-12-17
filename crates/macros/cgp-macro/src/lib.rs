@@ -219,6 +219,10 @@ pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// Turn an inline module into one trait with a single blanket implementation, whose methods are
 /// the module's functions and whose associated types are its public types.
 ///
+/// With `#[builder(field => method)]` on a public function, the function also becomes a builder
+/// step over the module's trait; see
+/// [`builder`](https://contextgeneric.dev/docs/reference/attributes/builder).
+///
 /// See [`cgp_module`](https://contextgeneric.dev/docs/reference/macros/cgp_module).
 #[proc_macro_attribute]
 pub fn cgp_module(attr: TokenStream, item: TokenStream) -> TokenStream {
