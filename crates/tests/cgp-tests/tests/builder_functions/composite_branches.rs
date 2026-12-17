@@ -219,45 +219,71 @@ pub fn finish_default_or_named(self, name: Option<&str>) -> App {
     }
 }
 
+/// The App that `name` builds through either chain, or the default chain without a name.
+fn expected_app(name: &str) -> App {
+    App {
+        config: Config {
+            name: name.to_owned(),
+        },
+        database: Database {
+            url: format!("db://{name}"),
+        },
+        cache: Cache {
+            name: format!("cache-{name}"),
+        },
+    }
+}
+
 // Property: chains of different lengths and intermediate outputs that build the same fields end
 //   at one output, and each returns what its steps called by hand return.
 // Relies on: the record step's insertion of both fields (record_step.rs).
 // Reaches: `None` takes the three field steps, and `Some` the record step.
 #[test]
 fn chains_of_different_lengths_meet_at_the_last_output() {
-    let default = App {
-        config: Config {
-            name: "default".to_owned(),
-        },
-        database: Database {
-            url: "db://default".to_owned(),
-        },
-        cache: Cache {
-            name: "cache-default".to_owned(),
-        },
-    };
-    let named = App {
-        config: Config {
-            name: "named".to_owned(),
-        },
-        database: Database {
-            url: "db://named".to_owned(),
-        },
-        cache: Cache {
-            name: "cache-named".to_owned(),
-        },
-    };
-
     assert_eq!(
         App::builder().build_default_or_named(None).finalize_build(),
-        default,
+        expected_app("default"),
     );
     assert_eq!(
         App::builder()
             .build_default_or_named(Some("named"))
             .finalize_build(),
-        named,
+        expected_app("named"),
     );
-    assert_eq!(App::builder().finish_default_or_named(None), default);
-    assert_eq!(App::builder().finish_default_or_named(Some("named")), named);
+}
+
+// The same chains under `#[finalize]` in an async composite whose steps are plain and sync.
+#[cgp_builder]
+#[finalize]
+#[async_trait]
+#[use_builder(BuildDefaultConfig, BuildDatabase, BuildCache)]
+#[use_builder(BuildStorage, BuildCache)]
+pub async fn finish_default_or_named_async(self, name: Option<&str>) -> App {
+    match name {
+        None => self.build_default_config().build_database().build_cache(),
+        Some(name) => self.build_storage(name).build_cache(),
+    }
+}
+
+// Property: a finalizing composite over chains of different lengths returns the finished App of
+//   the chain its body takes, from a sync body in a closure and from an async body in a block.
+// Relies on: chains_of_different_lengths_meet_at_the_last_output for each chain's output.
+// Reaches: the async composite has a plain success type, so it runs the `async move` block and
+//   calls `finalize_build` on the value, without mapping a `Result`.
+#[test]
+fn finalizing_composites_over_chains_of_different_lengths() {
+    for name in [None, Some("named")] {
+        let expected = expected_app(name.unwrap_or("default"));
+
+        assert_eq!(
+            App::builder().finish_default_or_named(name),
+            expected,
+            "sync, {name:?}"
+        );
+        assert_eq!(
+            futures::executor::block_on(App::builder().finish_default_or_named_async(name)),
+            expected,
+            "async, {name:?}",
+        );
+    }
 }

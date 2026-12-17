@@ -247,6 +247,8 @@ pub mod module_types {
 
 // A module with `#[generics]` and an async function.
 pub mod generic_async {
+    use cgp::core::field::traits::BuildField;
+
     use super::*;
 
     #[cgp_module]
@@ -275,17 +277,31 @@ pub mod generic_async {
         pub count: u64,
     }
 
-    // Property: a module step of a generic module and an async module step each insert their
-    //   function's value, the generic one at the type its field names and the async one once its
-    //   future completes.
-    // Reaches: build_default_value infers `T = u32` from BuildField's `Value`, and load_count
-    //   reads `value` after it is present.
+    // Property: a step of a generic module inserts its function's value at the type its field
+    //   names.
+    // Reaches: build_default_value infers `T = u32` from BuildField's `Value`.
     #[test]
-    fn generic_and_async_module_steps_build_the_record() {
-        let counter =
-            block_on(Counter::builder().build_default_value().load_count()).finalize_build();
+    fn generic_module_step_infers_its_parameter() {
+        let counter = Counter::builder()
+            .build_default_value()
+            .build_field(PhantomData::<Symbol!("count")>, 7)
+            .finalize_build();
 
-        assert_eq!(counter, Counter { value: 0, count: 1 });
+        assert_eq!(counter, Counter { value: 0, count: 7 });
+    }
+
+    // Property: an async module step inserts its function's value once its future completes.
+    // Reaches: load_count reads `value`, which the partial record holds.
+    #[test]
+    fn async_module_step_inserts_the_awaited_value() {
+        let counter = block_on(
+            Counter::builder()
+                .build_field(PhantomData::<Symbol!("value")>, 5)
+                .load_count(),
+        )
+        .finalize_build();
+
+        assert_eq!(counter, Counter { value: 5, count: 6 });
     }
 }
 

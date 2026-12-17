@@ -372,8 +372,8 @@ pub mod mixed_errors {
     }
 
     // Property: a composite under `#[use_type]` chains a step with a concrete error, whose error
-    //   `?` converts through the `From` bound in the composite's `where` clause, and a step with
-    //   the context's error, each returned as the context's error.
+    //   `?` converts through the `From` bound in the composite's `where` clause into the context's
+    //   error, and then a step with the context's error.
     // Relies on: `#[use_type]` rewriting `Error` in the composite's `where` clause.
     // Reaches: "4" passes both steps; "x" fails in parse_config's `parse`.
     #[test]
