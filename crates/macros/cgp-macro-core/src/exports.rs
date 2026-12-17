@@ -21,6 +21,7 @@ export_constructs! {
     WithProvider,
     UseFields,
     UseDyn,
+    UseDispatch,
     AsDyn,
     UseField,
     Life,

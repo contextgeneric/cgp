@@ -6,8 +6,9 @@ use syn::token::Comma;
 use syn::{Attribute, ItemTrait, Meta, TypeParamBound};
 
 use crate::types::attributes::{
-    DeriveDelegateAttribute, DeriveDelegateAttributes, DeriveDynAttribute, PrefixAttribute,
-    UseTypeAttribute, UseTypeAttributes,
+    DeriveDelegateAttribute, DeriveDelegateAttributes, DeriveDispatchAttribute, DeriveDynAttribute,
+    PrefixAttribute, UseTypeAttribute, UseTypeAttributes, extract_dispatch,
+    reject_stray_dispatch_markers,
 };
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
@@ -23,6 +24,9 @@ pub struct CgpComponentAttributes {
     pub derive_delegate_attributes: DeriveDelegateAttributes,
     /// The `#[derive_dyn]` attribute, which may appear once.
     pub derive_dyn: Option<DeriveDynAttribute>,
+    /// The `#[derive_dispatch]` attribute, which may appear once, with the records of the
+    /// trait's `#[dispatch]` markers.
+    pub derive_dispatch: Option<DeriveDispatchAttribute>,
 }
 
 impl CgpComponentAttributes {
@@ -30,7 +34,26 @@ impl CgpComponentAttributes {
     pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<(Self, ItemTrait)> {
         let mut item_trait = item_trait.clone();
 
-        let attributes = Self::parse(&mut item_trait.attrs)?;
+        let mut attributes = Self::parse(&mut item_trait.attrs)?;
+
+        // The dispatch step removes the markers before any other step reads the trait, and
+        // before `#[use_type]` rewrites it, so each error points at the source the user wrote.
+        match &mut attributes.derive_dispatch {
+            Some(derive_dispatch) => {
+                let imported_types: Vec<_> = attributes
+                    .use_type
+                    .attributes
+                    .iter()
+                    .flat_map(|spec| spec.type_idents.iter())
+                    .map(|type_ident| type_ident.alias_ident().clone())
+                    .collect();
+
+                let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;
+                item_trait = stripped;
+                derive_dispatch.records = records;
+            }
+            None => reject_stray_dispatch_markers(&item_trait)?,
+        }
 
         item_trait.supertraits.extend(attributes.extend.clone());
 
@@ -121,6 +144,16 @@ impl CgpComponentAttributes {
                     };
 
                     parsed_attributes.derive_dyn = Some(derive_dyn);
+                } else if ident == "derive_dispatch" {
+                    if parsed_attributes.derive_dispatch.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "`#[derive_dispatch]` may appear once on a component",
+                        ));
+                    }
+
+                    parsed_attributes.derive_dispatch =
+                        Some(DeriveDispatchAttribute::parse_attribute(&attribute)?);
                 } else {
                     attributes.push(attribute);
                 }

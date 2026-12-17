@@ -65,6 +65,7 @@ pub mod check_components;
 pub mod delegate_and_check_components;
 pub mod delegate_components;
 pub mod derive_cgp_data;
+pub mod derive_dispatch;
 pub mod derive_dyn;
 pub mod derive_from_variant;
 pub mod enum_macro;
