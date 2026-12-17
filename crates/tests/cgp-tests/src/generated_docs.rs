@@ -118,6 +118,18 @@ pub trait CanNotify {
     fn notify(&self, message: &str) -> String;
 }
 
+/// A component with `#[derive_dispatch]`, whose hidden walk and `UseDispatch` impl the
+/// `missing_docs` lint checks.
+#[cgp_component(Classifier)]
+#[derive_dispatch]
+pub trait CanClassify<T> {
+    /// The class a value belongs to.
+    type Class;
+
+    /// Classifies.
+    fn classify(&self, #[dispatch] value: &T) -> Self::Class;
+}
+
 /// An abstract type, whose marker struct the macro documents.
 #[cgp_type]
 pub trait HasProbeType {

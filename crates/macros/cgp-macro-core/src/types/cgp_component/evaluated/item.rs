@@ -46,6 +46,7 @@ impl EvaluatedCgpComponent {
         ];
 
         items.extend(self.to_dyn_items()?);
+        items.extend(self.to_dispatch_items()?);
 
         let item_impls = self.to_item_impls()?.into_iter().map(Item::Impl);
 
@@ -112,6 +113,10 @@ impl EvaluatedCgpComponent {
         provider_impls
             .items
             .extend(self.to_use_dyn_provider_impl()?);
+
+        provider_impls
+            .items
+            .extend(self.to_use_dispatch_provider_impl()?);
 
         Ok(provider_impls)
     }

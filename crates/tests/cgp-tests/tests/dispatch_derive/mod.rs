@@ -1,0 +1,12 @@
+//! One case per file. Each file is self-contained: it defines its own component, enums, providers,
+//! and context, so the wiring of one case never leaks into another.
+
+pub mod concerns;
+pub mod expansion;
+pub mod generic_enum;
+pub mod inner_providers;
+pub mod lifetime_parameter;
+pub mod marked_forms;
+pub mod trait_shapes;
+pub mod variant_position;
+pub mod with_dyn;
