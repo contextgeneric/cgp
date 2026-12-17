@@ -1,6 +1,7 @@
-//! A step whose source calls a component whose provider reads a context field: the provider runs on
-//! the partial record and reads the field there, so the step works once the field is built, here by
-//! `build_field`.
+//! A builder step whose source calls a provider that reads a context field.
+//!
+//! The provider runs on the partial record and reads the field there. The step therefore works once
+//! the field is built, here by `build_field`.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/builder.md.
 
@@ -54,15 +55,15 @@ check_components! {
 }
 
 // Concern: the provider reads `name` through `HasField`, which a partial record implements only for
-//   the fields it holds, so the step could fail even after `name` is built, or read a value other
+//   the fields it holds. The step could then fail even after `name` is built, or read a value other
 //   than the one built.
 // Handled: the provider runs with the partial record as its context, whose `HasField` impl for a
 //   present field returns the built value.
 // Property: for all names, building `name` and then running build_title gives the Page whose title
 //   is the provider's label of that name.
 // Reaches: build_field inserts `name` first, so the provider's `HasField` bound holds. The two
-//   names differ, so a provider that returned a fixed label, rather than reading the built field,
-//   fails one of them.
+//   names differ. A provider that returned a fixed label, rather than reading the built field,
+//   therefore fails one of them.
 #[test]
 fn step_reads_a_built_field_through_a_provider() {
     for name in ["home", "about"] {
