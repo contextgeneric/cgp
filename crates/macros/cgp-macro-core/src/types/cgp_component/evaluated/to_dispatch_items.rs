@@ -88,7 +88,8 @@ pub struct DispatchItems {
 /// `UseDispatch` impl, whose method `m` calls `m`'s walk with the marked argument's extractor in
 /// its place and every other argument by position. The `Either` impl of a walk calls `__Inner__`
 /// on a matched payload with the other arguments unchanged, and passes the remainder and the
-/// same arguments to the rest of the walk on a miss.
+/// same arguments to the rest of the walk on a miss. A walk method carries the provider method's
+/// `#[track_caller]` and no other attribute of it.
 pub fn to_argument_dispatch_items(
     provider_trait: &ItemTrait,
     consumer_trait: &ItemTrait,
@@ -654,6 +655,9 @@ struct MethodWalk {
     /// as a trait's `'a` in `&'a self` or `'static`, which the walk takes as it is instead of
     /// quantifying `'__a__`.
     fixed_lifetime: Option<syn::Lifetime>,
+    /// The provider method's `#[track_caller]`, if any, which the walk method takes so that a
+    /// caller's location passes through the walk to the payload's provider.
+    track_caller: Vec<syn::Attribute>,
 }
 
 impl MethodWalk {
@@ -723,6 +727,13 @@ impl MethodWalk {
 
         let future_output = future_output(&signature);
 
+        let track_caller = provider_method
+            .attrs
+            .iter()
+            .filter(|attr| attr.path().is_ident("track_caller"))
+            .cloned()
+            .collect();
+
         Ok(Self {
             walk_ident: format_ident!("__{}__method__{}", shape.provider_ident, record.ident),
             method_ident: record.ident.clone(),
@@ -732,6 +743,7 @@ impl MethodWalk {
             impl_signature,
             future_output,
             fixed_lifetime,
+            track_caller,
         })
     }
 
@@ -872,6 +884,7 @@ impl MethodWalk {
         let trait_params = self.trait_params(shape);
         let other_predicates = &shape.other_predicates;
         let walk_signature = self.walk_signature()?;
+        let track_caller = &self.track_caller;
 
         let walk_trait: ItemTrait = parse_internal! {
             #[doc(hidden)]
@@ -880,6 +893,7 @@ impl MethodWalk {
             where
                 #(#other_predicates,)*
             {
+                #(#track_caller)*
                 #walk_signature;
             }
         };

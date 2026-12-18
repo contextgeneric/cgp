@@ -1,6 +1,7 @@
 //! One case per file. Each file is self-contained: it defines its own component, enums, providers,
 //! and context, so the wiring of one case never leaks into another.
 
+pub mod caller_location;
 pub mod concerns;
 pub mod expansion;
 pub mod generic_enum;
