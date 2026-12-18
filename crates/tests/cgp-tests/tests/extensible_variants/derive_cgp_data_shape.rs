@@ -20,6 +20,9 @@ use cgp::core::field::traits::{ExtractField, FinalizeExtractResult, HasExtractor
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialShape` and `__PartialRefShape`, the
+//   borrowed one after `'__a__` and `__R__`: `type Delegate = Shape`, and an `IsProviderFor` impl
+//   required of `Shape`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, PartialEq)]
@@ -607,6 +610,43 @@ snapshot_derive_cgp_data! {
                 }
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialShape<__F0__, __F1__> {
+            type Delegate = Shape;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialShape<__F0__, __F1__>
+        where
+            Shape: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__> for __PartialRefShape<'__a__, __R__, __F0__, __F1__> {
+            type Delegate = Shape;
+        }
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialRefShape<'__a__, __R__, __F0__, __F1__>
+        where
+            Shape: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

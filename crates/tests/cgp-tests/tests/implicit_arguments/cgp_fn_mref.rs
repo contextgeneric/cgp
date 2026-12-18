@@ -11,7 +11,7 @@
 //! — `MRef` is recognized only as a single-segment path carrying exactly a
 //! lifetime and a type — is not pinned here, because every way of writing it
 //! differently (nested inside another type, or reached through a qualified path)
-//! falls into the owned-and-cloned mode, and `MRef` is not `Clone`, so such a case
+//! falls into the owned-and-copied mode, and `MRef` is not `Copy`, so such a case
 //! cannot compile at all.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/implicit.md and

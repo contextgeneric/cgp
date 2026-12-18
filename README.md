@@ -37,16 +37,17 @@ CGP requires **Rust 1.89+** and runs on the **stable** toolchain, and needs neit
 ### `no_std`
 
 The `cgp` crate builds for a target without `std`, and its default features need neither `std` nor
-`alloc`. Turn on the `alloc` feature for the providers that need an allocator, such as
-`DebugError` and `DisplayError`:
+`alloc`. Turn on the `alloc` feature for the parts that need an allocator, such as the
+`DebugError` and `DisplayError` providers and `String` values in log fields:
 
 ```toml
 [dependencies]
 cgp = { version = "0.8.0", default-features = false, features = ["alloc"] }
 ```
 
-The error backends are separate crates: `cgp-error-anyhow` and `cgp-error-std` need `alloc`, and
-`cgp-error-eyre` needs `std`.
+The error backends are separate crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository. `cgp-error-anyhow` and
+`cgp-error-std` need `alloc`, and `cgp-error-eyre` needs `std`.
 
 ## A quick look
 
@@ -228,8 +229,9 @@ Start from [AGENTS.md](AGENTS.md) for the rules agents follow in this repository
 CGP is a collection of small, layered crates, arranged so that low-level primitives stay independent
 of the high-level facade. Most users depend only on the single **`cgp`** crate, which re-exports the
 core and extra functionality under `cgp::core` and `cgp::extra` and gathers the names users write in
-`cgp::prelude`. Pluggable error backends are opt-in as separate crates: `cgp-error-anyhow`,
-`cgp-error-eyre`, and `cgp-error-std`. Browse [`crates/`](crates) for the full layout.
+`cgp::prelude`. Pluggable error and logging backends are opt-in crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository, such as `cgp-error-anyhow`
+and `cgp-log-tracing`. Browse [`crates/`](crates) for the full layout.
 
 ## Contributing
 

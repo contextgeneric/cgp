@@ -16,6 +16,10 @@ define_keyword!(CgpNewProvider, "cgp_new_provider");
 
 define_keyword!(CgpFn, "cgp_fn");
 
+define_keyword!(CgpBuilder, "cgp_builder");
+
+define_keyword!(CgpModule, "cgp_module");
+
 define_keyword!(CgpType, "cgp_type");
 
 define_keyword!(CgpNamespace, "cgp_namespace");

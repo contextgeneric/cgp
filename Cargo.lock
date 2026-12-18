@@ -3,16 +3,15 @@
 version = 4
 
 [[package]]
-name = "anyhow"
-version = "1.0.104"
+name = "async-trait"
+version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
-
-[[package]]
-name = "autocfg"
-version = "1.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "bitflags"
@@ -49,7 +48,6 @@ version = "0.8.0"
 dependencies = [
  "cgp-base-types",
  "cgp-component",
- "cgp-macro",
 ]
 
 [[package]]
@@ -77,6 +75,8 @@ dependencies = [
  "cgp-component",
  "cgp-error",
  "cgp-field",
+ "cgp-log",
+ "cgp-log-extra",
  "cgp-macro",
  "cgp-type",
 ]
@@ -95,36 +95,12 @@ name = "cgp-error"
 version = "0.8.0"
 dependencies = [
  "cgp-base-extra",
- "cgp-field",
  "cgp-macro",
  "cgp-type",
 ]
 
 [[package]]
-name = "cgp-error-anyhow"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "cgp-core",
-]
-
-[[package]]
 name = "cgp-error-extra"
-version = "0.8.0"
-dependencies = [
- "cgp-core",
-]
-
-[[package]]
-name = "cgp-error-eyre"
-version = "0.8.0"
-dependencies = [
- "cgp-core",
- "eyre",
-]
-
-[[package]]
-name = "cgp-error-std"
 version = "0.8.0"
 dependencies = [
  "cgp-core",
@@ -166,6 +142,23 @@ name = "cgp-handler"
 version = "0.8.0"
 dependencies = [
  "cgp-core",
+]
+
+[[package]]
+name = "cgp-log"
+version = "0.8.0"
+dependencies = [
+ "cgp-base-extra",
+ "cgp-macro",
+]
+
+[[package]]
+name = "cgp-log-extra"
+version = "0.8.0"
+dependencies = [
+ "cgp-base-extra",
+ "cgp-log",
+ "cgp-macro",
 ]
 
 [[package]]
@@ -255,13 +248,10 @@ dependencies = [
 name = "cgp-macro-tests"
 version = "0.8.0"
 dependencies = [
- "cgp",
  "cgp-macro-core",
  "cgp-macro-extra-lib",
  "cgp-macro-lib",
- "cgp-macro-test-util",
  "cgp-macro-test-util-lib",
- "insta",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -300,10 +290,8 @@ dependencies = [
 name = "cgp-tests"
 version = "0.8.0"
 dependencies = [
+ "async-trait",
  "cgp",
- "cgp-error-anyhow",
- "cgp-error-eyre",
- "cgp-error-std",
  "cgp-macro-core",
  "cgp-macro-test-util",
  "futures",
@@ -324,13 +312,13 @@ dependencies = [
 
 [[package]]
 name = "console"
-version = "0.16.6"
+version = "0.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e96a4956774c13c126a8b5af4daa79384f4d826534c95a02d76afb39e2ab64e3"
+checksum = "c6d7d7104419e9f286686dbf55e39bcd6671b36c3e3d65eab354be7941b0d03e"
 dependencies = [
  "encode_unicode",
  "libc",
- "windows-sys",
+ "windows-link",
 ]
 
 [[package]]
@@ -353,17 +341,6 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys",
-]
-
-[[package]]
-name = "eyre"
-version = "0.6.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c08309dbcc659c5549a24ddb9b27027640641b282ef5768267c7e675558986a3"
-dependencies = [
- "autocfg",
- "indenter",
- "once_cell",
 ]
 
 [[package]]
@@ -472,12 +449,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "indenter"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "964de6e86d545b246d84badc0fef527924ace5134f30641c203ef52ba83f58d5"
-
-[[package]]
 name = "insta"
 version = "1.49.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -512,9 +483,9 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "once_cell"
@@ -524,9 +495,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "prettyplease"

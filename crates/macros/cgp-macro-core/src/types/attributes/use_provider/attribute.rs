@@ -7,6 +7,7 @@ use crate::parse_internal;
 use crate::types::ident::PathWithTypeArgs;
 
 /// One `#[use_provider]` import.
+#[derive(Clone)]
 pub struct UseProviderAttribute {
     /// The context type.
     pub context_type: Type,

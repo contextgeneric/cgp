@@ -1,13 +1,14 @@
 use syn::{Item, ItemImpl, ItemTrait, Meta, parse_quote};
 
-use crate::types::attributes::CgpComponentAttributes;
+use crate::types::attributes::{CgpComponentAttributes, check_dyn_component};
 use crate::types::cgp_component::CgpComponentArgs;
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
 /// Final pipeline stage: all derived items, plus the args and attributes needed
 /// to render the standard provider impls (`UseContext`, `RedirectLookup`, and the
-/// per-attribute `UseDelegate`/prefix impls).
+/// per-attribute `UseDelegate`, `UseDyn`, and prefix impls) and `#[derive_dyn]`'s
+/// dyn-compatible trait and `AsDyn` impl.
 pub struct EvaluatedCgpComponent {
     /// The component marker struct.
     pub component_struct: EmptyStruct,
@@ -27,9 +28,15 @@ pub struct EvaluatedCgpComponent {
 
 impl EvaluatedCgpComponent {
     /// Emit the five core items in fixed order (consumer trait, consumer impl,
-    /// provider trait, provider impl, marker struct), then the provider impls.
-    /// Emits the component's items.
+    /// provider trait, provider impl, marker struct), then `#[derive_dyn]`'s
+    /// dyn-compatible trait and its `AsDyn` impl, then the provider impls.
+    /// A `#[derive_dyn]` component is checked first, so a trait that its
+    /// dyn-compatible trait cannot carry is rejected before anything is emitted.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
+        if self.attributes.derive_dyn.is_some() {
+            check_dyn_component(&self.consumer_trait)?;
+        }
+
         let mut items = vec![
             Item::Trait(self.consumer_trait.clone()),
             Item::Impl(self.consumer_impl.clone()),
@@ -37,6 +44,9 @@ impl EvaluatedCgpComponent {
             Item::Impl(self.provider_impl.clone()),
             Item::Struct(self.component_struct.to_item_struct()),
         ];
+
+        items.extend(self.to_dyn_items()?);
+        items.extend(self.to_dispatch_items()?);
 
         let item_impls = self.to_item_impls()?.into_iter().map(Item::Impl);
 
@@ -75,8 +85,8 @@ impl EvaluatedCgpComponent {
     }
 
     /// The standard provider impls (`UseContext`, `RedirectLookup`, per-attribute
-    /// `UseDelegate`) followed by one namespace prefix impl per `#[prefix]`.
-    /// Emits the component's provider impls.
+    /// `UseDelegate`, and `#[derive_dyn]`'s `UseDyn`) followed by one namespace
+    /// prefix impl per `#[prefix]`.
     pub fn to_item_impls(&self) -> syn::Result<Vec<ItemImpl>> {
         let mut item_impls = self.to_provider_impls()?.to_item_impls()?;
 
@@ -86,8 +96,8 @@ impl EvaluatedCgpComponent {
     }
 
     /// The `UseContext` and `RedirectLookup` impls always emitted for a component,
-    /// plus one `UseDelegate` impl per `#[derive_delegate]` attribute.
-    /// Emits the standard provider impls.
+    /// plus one `UseDelegate` impl per `#[derive_delegate]` attribute, and the
+    /// `UseDyn` impl of a `#[derive_dyn]` component.
     pub fn to_provider_impls(&self) -> syn::Result<ItemProviderImpls> {
         let mut provider_impls = ItemProviderImpls::default();
 
@@ -99,6 +109,14 @@ impl EvaluatedCgpComponent {
 
         let use_delegate_impls = self.to_use_delegate_impls()?;
         provider_impls.items.extend(use_delegate_impls.items);
+
+        provider_impls
+            .items
+            .extend(self.to_use_dyn_provider_impl()?);
+
+        provider_impls
+            .items
+            .extend(self.to_use_dispatch_provider_impl()?);
 
         Ok(provider_impls)
     }

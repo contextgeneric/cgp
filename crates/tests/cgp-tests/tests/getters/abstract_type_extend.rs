@@ -16,6 +16,7 @@ pub trait HasScalarType {
     type Scalar: Copy;
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_auto_getter! {
     #[cgp_auto_getter]
     #[extend(HasScalarType)]
@@ -47,7 +48,7 @@ snapshot_cgp_auto_getter! {
             >,
         {
             fn width(&self) -> __Context__::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         self,
                         ::core::marker::PhantomData::<
@@ -60,7 +61,7 @@ snapshot_cgp_auto_getter! {
                 )
             }
             fn height(&self) -> __Context__::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         self,
                         ::core::marker::PhantomData::<
@@ -83,6 +84,7 @@ snapshot_cgp_auto_getter! {
     }
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_getter! {
     #[cgp_getter(RectangleFieldsGetter)]
     #[extend(HasScalarType)]
@@ -206,7 +208,7 @@ snapshot_cgp_getter! {
             >,
         {
             fn width(__context__: &__Context__) -> __Context__::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         __context__,
                         ::core::marker::PhantomData::<
@@ -219,7 +221,7 @@ snapshot_cgp_getter! {
                 )
             }
             fn height(__context__: &__Context__) -> __Context__::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         __context__,
                         ::core::marker::PhantomData::<

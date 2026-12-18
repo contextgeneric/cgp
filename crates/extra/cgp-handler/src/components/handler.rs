@@ -14,13 +14,18 @@ use crate::UseInputDelegate;
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanHandle<Code, Input> {
     /// The handler's output.
     type Output;
 
     /// Handles the input.
-    async fn handle(&self, _tag: PhantomData<Code>, input: Input) -> Result<Self::Output, Error>;
+    async fn handle(
+        &self,
+        _tag: PhantomData<Code>,
+        #[dispatch] input: Input,
+    ) -> Result<Self::Output, Error>;
 }
 
 /// The handler-family component for an async computation that can fail and only reads its input,
@@ -32,6 +37,7 @@ pub trait CanHandle<Code, Input> {
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanHandleRef<Code, Input> {
     /// The handler's output.
@@ -41,6 +47,6 @@ pub trait CanHandleRef<Code, Input> {
     async fn handle_ref(
         &self,
         _tag: PhantomData<Code>,
-        input: &Input,
+        #[dispatch] input: &Input,
     ) -> Result<Self::Output, Error>;
 }

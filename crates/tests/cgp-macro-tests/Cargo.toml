@@ -13,9 +13,6 @@ categories   = { workspace = true }
 description  = { workspace = true }
 
 [dependencies]
-cgp                     = { workspace = true }
-cgp-macro-test-util     = { workspace = true }
-insta                   = { version = "1.49.0" }
 
 [dev-dependencies]
 cgp-macro-extra-lib     = { workspace = true }

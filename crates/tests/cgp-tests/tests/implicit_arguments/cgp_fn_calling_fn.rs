@@ -9,6 +9,8 @@
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_fn;
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding.
 snapshot_cgp_fn! {
     #[cgp_fn]
     pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64 {
@@ -24,11 +26,27 @@ snapshot_cgp_fn! {
         }
         impl<__Context__> RectangleArea for __Context__
         where
-            Self: HasField<
+            CopyField: ValueGetter<
+                Self,
+                Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
+                Value = f64,
+            >,
+            CopyField: ValueGetter<
+                Self,
+                Symbol<
+                    6,
+                    Chars<'h', Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>>,
+                >,
+                Value = f64,
+            >,
+        {
+            fn rectangle_area(&self) -> f64 {
+                let width: f64 = <CopyField as ValueGetter<
+                    Self,
                     Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
-                    Value = f64,
-                >
-                + HasField<
+                >>::get_value(self, ::core::marker::PhantomData);
+                let height: f64 = <CopyField as ValueGetter<
+                    Self,
                     Symbol<
                         6,
                         Chars<
@@ -36,38 +54,7 @@ snapshot_cgp_fn! {
                             Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>,
                         >,
                     >,
-                    Value = f64,
-                >,
-        {
-            fn rectangle_area(&self) -> f64 {
-                let width: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                5,
-                                Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>,
-                            >,
-                        >,
-                    ),
-                );
-                let height: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                6,
-                                Chars<
-                                    'h',
-                                    Chars<
-                                        'e',
-                                        Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>,
-                                    >,
-                                >,
-                            >,
-                        >,
-                    ),
-                );
+                >>::get_value(self, ::core::marker::PhantomData);
                 width * height
             }
         }
@@ -75,6 +62,8 @@ snapshot_cgp_fn! {
     }
 }
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding.
 snapshot_cgp_fn! {
     #[cgp_fn]
     pub fn scaled_rectangle_area(&self, #[implicit] scale_factor: f64) -> f64
@@ -94,7 +83,8 @@ snapshot_cgp_fn! {
         impl<__Context__> ScaledRectangleArea for __Context__
         where
             Self: RectangleArea,
-            Self: HasField<
+            CopyField: ValueGetter<
+                Self,
                 Symbol<
                     12,
                     Chars<
@@ -127,31 +117,27 @@ snapshot_cgp_fn! {
             >,
         {
             fn scaled_rectangle_area(&self) -> f64 {
-                let scale_factor: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                12,
+                let scale_factor: f64 = <CopyField as ValueGetter<
+                    Self,
+                    Symbol<
+                        12,
+                        Chars<
+                            's',
+                            Chars<
+                                'c',
                                 Chars<
-                                    's',
+                                    'a',
                                     Chars<
-                                        'c',
+                                        'l',
                                         Chars<
-                                            'a',
+                                            'e',
                                             Chars<
-                                                'l',
+                                                '_',
                                                 Chars<
-                                                    'e',
+                                                    'f',
                                                     Chars<
-                                                        '_',
-                                                        Chars<
-                                                            'f',
-                                                            Chars<
-                                                                'a',
-                                                                Chars<'c', Chars<'t', Chars<'o', Chars<'r', Nil>>>>,
-                                                            >,
-                                                        >,
+                                                        'a',
+                                                        Chars<'c', Chars<'t', Chars<'o', Chars<'r', Nil>>>>,
                                                     >,
                                                 >,
                                             >,
@@ -160,8 +146,8 @@ snapshot_cgp_fn! {
                                 >,
                             >,
                         >,
-                    ),
-                );
+                    >,
+                >>::get_value(self, ::core::marker::PhantomData);
                 self.rectangle_area() * scale_factor * scale_factor
             }
         }

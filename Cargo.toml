@@ -14,6 +14,8 @@ members = [
     "crates/core/cgp-type",
     "crates/core/cgp-field",
     "crates/core/cgp-error",
+    "crates/core/cgp-log",
+    "crates/core/cgp-log-extra",
 
     "crates/extra/cgp-field-extra",
     "crates/extra/cgp-error-extra",
@@ -32,10 +34,6 @@ members = [
     "crates/macros/cgp-macro-extra-lib",
     "crates/macros/cgp-macro-test-util",
     "crates/macros/cgp-macro-test-util-lib",
-
-    "crates/standalone/error/cgp-error-anyhow",
-    "crates/standalone/error/cgp-error-eyre",
-    "crates/standalone/error/cgp-error-std",
 
     "crates/tests/cgp-tests",
     "crates/tests/cgp-macro-tests",
@@ -56,7 +54,6 @@ description     = "A language extension for Rust, with pluggable trait implement
 [workspace.dependencies]
 cgp                         = { version = "0.8.0", path = "./crates/main/cgp" }
 cgp-base                    = { version = "0.8.0", path = "./crates/main/cgp-base" }
-cgp-base-extra              = { version = "0.8.0", path = "./crates/main/cgp-base-extra" }
 cgp-core                    = { version = "0.8.0", path = "./crates/main/cgp-core" }
 cgp-extra                   = { version = "0.8.0", path = "./crates/main/cgp-extra" }
 
@@ -65,6 +62,8 @@ cgp-component               = { version = "0.8.0", path = "./crates/core/cgp-com
 cgp-type                    = { version = "0.8.0", path = "./crates/core/cgp-type" }
 cgp-field                   = { version = "0.8.0", path = "./crates/core/cgp-field" }
 cgp-error                   = { version = "0.8.0", path = "./crates/core/cgp-error" }
+cgp-log                     = { version = "0.8.0", path = "./crates/core/cgp-log" }
+cgp-log-extra               = { version = "0.8.0", path = "./crates/core/cgp-log-extra" }
 
 cgp-field-extra             = { version = "0.8.0", path = "./crates/extra/cgp-field-extra" }
 cgp-error-extra             = { version = "0.8.0", path = "./crates/extra/cgp-error-extra" }
@@ -73,10 +72,6 @@ cgp-monad                   = { version = "0.8.0", path = "./crates/extra/cgp-mo
 cgp-dispatch                = { version = "0.8.0", path = "./crates/extra/cgp-dispatch" }
 cgp-run                     = { version = "0.8.0", path = "./crates/extra/cgp-run" }
 cgp-runtime                 = { version = "0.8.0", path = "./crates/extra/cgp-runtime" }
-
-cgp-error-anyhow            = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-anyhow" }
-cgp-error-eyre              = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-eyre" }
-cgp-error-std               = { version = "0.8.0", path = "./crates/standalone/error/cgp-error-std" }
 
 cgp-async-macro             = { version = "0.8.0", path = "./crates/macros/cgp-async-macro" }
 cgp-macro                   = { version = "0.8.0", path = "./crates/macros/cgp-macro" }

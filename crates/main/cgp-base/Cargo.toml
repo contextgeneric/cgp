@@ -14,4 +14,3 @@ description  = "CGP's base layer: the type-level primitives, the component machi
 [dependencies]
 cgp-base-types  = { workspace = true }
 cgp-component   = { workspace = true }
-cgp-macro       = { workspace = true }

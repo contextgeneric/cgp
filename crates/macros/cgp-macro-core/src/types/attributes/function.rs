@@ -3,11 +3,12 @@ use syn::token::Comma;
 use syn::{Attribute, GenericParam, TypeParamBound, WherePredicate};
 
 use crate::types::attributes::{
-    UseProviderAttribute, UseProviderAttributes, UseTypeAttribute, UseTypeAttributes,
+    BuilderAttribute, BuilderChain, HandleErrorAttribute, HandleLogAttribute, UseProviderAttribute,
+    UseProviderAttributes, UseTypeAttribute, UseTypeAttributes,
 };
 
-/// The modifier attributes a `#[cgp_fn]` or `#[cgp_impl]` function carries.
-#[derive(Default)]
+/// The modifier attributes a `#[cgp_fn]` function carries.
+#[derive(Default, Clone)]
 pub struct FunctionAttributes {
     /// The `#[extend]` supertraits.
     pub extend: Vec<TypeParamBound>,
@@ -21,6 +22,17 @@ pub struct FunctionAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[impl_generics]` parameters.
     pub impl_generics: Vec<GenericParam>,
+    /// The `#[handle_error]` attribute, when given.
+    pub handle_error: Option<HandleErrorAttribute>,
+    /// The `#[handle_log]` attribute, when given.
+    pub handle_log: Option<HandleLogAttribute>,
+    /// The `#[builder]` attribute, when given, which `#[cgp_fn]` and a module's public functions
+    /// take.
+    pub builder: Option<BuilderAttribute>,
+    /// The `#[use_builder]` chains, one per attribute, which `#[cgp_builder]` takes.
+    pub use_builder: Vec<BuilderChain>,
+    /// The `#[finalize]` attribute, when given, which `#[cgp_builder]` takes.
+    pub finalize: Option<Attribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -66,6 +78,41 @@ impl FunctionAttributes {
                         .parse_args_with(Punctuated::<GenericParam, Comma>::parse_terminated)?;
 
                     parsed_attributes.impl_generics.extend(impl_generics);
+                } else if ident == "handle_error" {
+                    HandleErrorAttribute::parse_into(
+                        &mut parsed_attributes.handle_error,
+                        &attribute,
+                    )?;
+                } else if ident == "handle_log" {
+                    HandleLogAttribute::parse_into(&mut parsed_attributes.handle_log, &attribute)?;
+                } else if ident == "builder" {
+                    if parsed_attributes.builder.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "a function takes one `#[builder]`, which names one builder step",
+                        ));
+                    }
+
+                    parsed_attributes.builder =
+                        Some(BuilderAttribute::parse_attribute(&attribute)?);
+                } else if ident == "use_builder" {
+                    // Each attribute is one chain; repeated attributes add chains, not steps.
+                    parsed_attributes
+                        .use_builder
+                        .push(BuilderChain::parse_attribute(&attribute)?);
+                } else if ident == "finalize" {
+                    attribute.meta.require_path_only().map_err(|_| {
+                        syn::Error::new_spanned(&attribute, "`#[finalize]` takes no arguments")
+                    })?;
+
+                    if parsed_attributes.finalize.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "a function takes one `#[finalize]`",
+                        ));
+                    }
+
+                    parsed_attributes.finalize = Some(attribute);
                 } else {
                     parsed_attributes.raw_attributes.push(attribute);
                 }

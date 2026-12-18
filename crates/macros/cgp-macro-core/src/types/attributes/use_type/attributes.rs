@@ -8,7 +8,7 @@ use crate::types::attributes::use_type::grounding::ground_specs;
 use crate::types::attributes::use_type::type_predicates::{
     derive_use_type_predicates, forbid_duplicate_aliases,
 };
-use crate::visitors::SubstituteAbstractTypes;
+use crate::visitors::{OpenModuleTypes, ReplaceSelfTypeVisitor, SubstituteAbstractTypes};
 
 /// The `#[use_type]` imports of a function or impl block.
 #[derive(Default, Clone)]
@@ -30,6 +30,28 @@ impl UseTypeAttributes {
         ground_specs(&self.attributes)
     }
 
+    /// The imports, validated and grounded as `resolved_specs` gives them, with each `Self`
+    /// in their context types replaced by `context`.
+    ///
+    /// `#[cgp_module]`'s context aliases project the abstract types on their own `Context`
+    /// parameter rather than on `Self`, as in `<Context as HasCurrencyType>::Currency`.
+    pub fn resolved_specs_for(&self, context: &Type) -> syn::Result<Vec<UseTypeAttribute>> {
+        let mut grounded = self.resolved_specs()?;
+        let no_skipped_items = Vec::new();
+
+        for spec in grounded.iter_mut() {
+            let mut visitor = ReplaceSelfTypeVisitor {
+                replaced_type: context,
+                skip_assoc_items: &no_skipped_items,
+            };
+            for ty in spec.groundable_types_mut() {
+                visitor.visit_type_mut(ty);
+            }
+        }
+
+        Ok(grounded)
+    }
+
     /// Substitutes the imports in a trait and adds their bounds.
     pub fn transform_item_trait(&self, item_trait: &mut ItemTrait) -> syn::Result<()> {
         if self.attributes.is_empty() {
@@ -38,6 +60,9 @@ impl UseTypeAttributes {
 
         let grounded = self.resolved_specs()?;
 
+        // The open rewrite runs only on impls. No trait here holds both an open import and a
+        // body: `#[cgp_component]` and the getters, whose traits can hold default methods, reject
+        // the import, and the other hosts' traits hold signatures alone.
         SubstituteAbstractTypes::new(&grounded).visit_item_trait_mut(item_trait);
 
         let self_type: Type = parse_internal! { Self };
@@ -57,8 +82,8 @@ impl UseTypeAttributes {
                 // `Context: Trait` for those paths to be well-formed. Without
                 // this bound the constraint would be silently dropped, leaving a
                 // signature that only compiles when `Context`'s bound happens to
-                // be supplied elsewhere. The type-equality (`= T`) form is an
-                // impl-side pin and is deliberately *not* added here.
+                // be supplied elsewhere. The type-equality (`= T`) and `open`
+                // forms are impl-side pins and are deliberately *not* added here.
                 let context_type = &use_type.context_type;
 
                 item_trait
@@ -81,6 +106,12 @@ impl UseTypeAttributes {
         }
 
         let grounded = self.resolved_specs()?;
+
+        // The open rewrite runs first, since the substitution would turn a variant path such as
+        // `Outcome::Held` into a qualified path, unstable in a struct expression.
+        if let Some(mut open) = OpenModuleTypes::new(&grounded) {
+            open.visit_item_impl_mut(item_impl);
+        }
 
         SubstituteAbstractTypes::new(&grounded).visit_item_impl_mut(item_impl);
 

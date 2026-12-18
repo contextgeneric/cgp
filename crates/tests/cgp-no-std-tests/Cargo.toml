@@ -14,7 +14,7 @@ publish      = false
 
 [features]
 default = []
-# Turn on the providers that need an allocator, so the same crate checks the
+# Turn on the items that need an allocator, so the same crate checks the
 # `alloc` path as well as the plain `no_std` one.
 alloc = [ "cgp/alloc" ]
 
