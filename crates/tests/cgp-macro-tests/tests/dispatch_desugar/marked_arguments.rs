@@ -4,7 +4,8 @@
 use cgp_macro_core::types::attributes::{
     DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchTarget,
 };
-use quote::quote;
+use proc_macro2::{Delimiter, Group, TokenStream};
+use quote::{ToTokens, quote};
 use syn::Lifetime;
 
 use super::{extract, ident};
@@ -105,4 +106,59 @@ fn records_every_method_in_order_for_a_later_type_parameter() {
         records.imported_types.is_empty(),
         "argument dispatch records no imported types"
     );
+}
+
+// Property: the postcondition of `classify_argument`: for all marked types `t` of the forms `T`,
+//   `&T`, and `&mut T`, wrapping `t`, or the `T` inside its reference, in an invisible group or in
+//   parentheses records the same form and target as `t` itself.
+// Inputs: each form with a group around the whole type and, for the references, a group or
+//   parentheses around `T` alone, the places a `macro_rules!` `$t:ty` fragment or the user can
+//   put one.
+// Concern: a `$t:ty` fragment arrives as `Type::Group`, so a check that matched `&T`'s syntax
+//   without reading through the group would reject a macro-declared component.
+// Handled: `classify_argument` reads through invisible groups as through parentheses.
+#[test]
+fn reads_a_marked_type_through_groups_and_parentheses() {
+    let group = |tokens: TokenStream| Group::new(Delimiter::None, tokens);
+    let inner = group(quote!(T));
+    let cases = [
+        (quote!(#inner), DispatchForm::Owned),
+        (
+            group(quote!(&T)).into_token_stream(),
+            DispatchForm::Ref(None),
+        ),
+        (quote!(&#inner), DispatchForm::Ref(None)),
+        (
+            group(quote!(&mut T)).into_token_stream(),
+            DispatchForm::Mut(None),
+        ),
+        (quote!(&mut #inner), DispatchForm::Mut(None)),
+        (quote!(&(T)), DispatchForm::Ref(None)),
+        (quote!(&mut (T)), DispatchForm::Mut(None)),
+    ];
+
+    for (marked_type, form) in cases {
+        let tokens = quote! {
+            pub trait CanEncode<T> {
+                fn encode(&self, #[dispatch] value: #marked_type) -> u8;
+            }
+        };
+
+        let (_, records) = extract(tokens.clone(), &[]);
+
+        assert_eq!(
+            records.methods,
+            vec![DispatchMethodRecord {
+                ident: ident("encode"),
+                position: DispatchPosition::Argument(0),
+                form,
+            }],
+            "for `{tokens}`"
+        );
+        assert_eq!(
+            records.target,
+            DispatchTarget::TypeParam(ident("T")),
+            "for `{tokens}`"
+        );
+    }
 }

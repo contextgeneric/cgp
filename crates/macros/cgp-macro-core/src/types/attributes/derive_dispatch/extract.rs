@@ -294,13 +294,17 @@ fn extract_method_marker(
 
 /// The form and the type parameter of a marked argument's type, or `None` when the type is not
 /// `P`, `&P`, or `&mut P` for a type parameter of the trait that the method does not shadow.
+///
+/// Postcondition: parentheses and invisible groups around the type, or around `P` inside its
+/// reference, are read through, so `(P)`, `&(P)`, and a `macro_rules!` `$t:ty` fragment for any
+/// of the three forms classify as the form without them.
 fn classify_argument(
     ty: &Type,
     trait_type_params: &[Ident],
     method_type_params: &[Ident],
 ) -> Option<(DispatchForm, Ident)> {
     let is_param = |ty: &Type| -> Option<Ident> {
-        let Type::Path(type_path) = ty else {
+        let Type::Path(type_path) = without_groups(ty) else {
             return None;
         };
         let ident = type_path.path.get_ident()?;
@@ -326,7 +330,18 @@ fn classify_argument(
             Some((form, param))
         }
         Type::Paren(paren) => classify_argument(&paren.elem, trait_type_params, method_type_params),
+        // A `$t:ty` fragment of a `macro_rules!` macro arrives in an invisible group.
+        Type::Group(group) => classify_argument(&group.elem, trait_type_params, method_type_params),
         _ => Some((DispatchForm::Owned, is_param(ty)?)),
+    }
+}
+
+/// `ty` without the parentheses and invisible groups around it.
+fn without_groups(ty: &Type) -> &Type {
+    match ty {
+        Type::Paren(paren) => without_groups(&paren.elem),
+        Type::Group(group) => without_groups(&group.elem),
+        _ => ty,
     }
 }
 

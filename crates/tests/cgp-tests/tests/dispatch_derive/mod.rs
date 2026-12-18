@@ -7,6 +7,7 @@ pub mod generic_enum;
 pub mod handler_traits;
 pub mod inner_providers;
 pub mod lifetime_parameter;
+pub mod macro_marked_type;
 pub mod marked_forms;
 pub mod marked_lifetimes;
 pub mod ported;
