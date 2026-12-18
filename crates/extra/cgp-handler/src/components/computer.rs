@@ -15,12 +15,13 @@ use crate::UseInputDelegate;
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 pub trait CanCompute<Code, Input> {
     /// The transform's output.
     type Output;
 
     /// Computes the output from the input.
-    fn compute(&self, _code: PhantomData<Code>, input: Input) -> Self::Output;
+    fn compute(&self, _code: PhantomData<Code>, #[dispatch] input: Input) -> Self::Output;
 }
 
 /// The handler-family component for a synchronous computation that cannot fail and only reads its
@@ -32,12 +33,13 @@ pub trait CanCompute<Code, Input> {
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 pub trait CanComputeRef<Code, Input> {
     /// The transform's output.
     type Output;
 
     /// Computes the output from the borrowed input.
-    fn compute_ref(&self, _code: PhantomData<Code>, input: &Input) -> Self::Output;
+    fn compute_ref(&self, _code: PhantomData<Code>, #[dispatch] input: &Input) -> Self::Output;
 }
 
 #[cgp_provider]

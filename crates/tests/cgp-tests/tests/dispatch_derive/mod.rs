@@ -4,6 +4,7 @@
 pub mod concerns;
 pub mod expansion;
 pub mod generic_enum;
+pub mod handler_traits;
 pub mod inner_providers;
 pub mod lifetime_parameter;
 pub mod marked_forms;
