@@ -201,6 +201,24 @@ fn dispatch_on_the_receiver_awaits_an_async_method() {
     assert_eq!(price(Input::Short(Short("abcd".into()))), 4);
 }
 
+fn assert_send<T: Send>(value: T) -> T {
+    value
+}
+
+// Concern: an async method's walk over a borrowed receiver could take the borrow's lifetime as a
+//   parameter of the walk trait, under which rustc cannot prove the future `Send`.
+// Handled: the walk takes no lifetime parameter, since the method's signature names the borrow
+//   only in the receiver.
+// Property: for a local `Input`, the future of `price` is `Send`, and awaiting it gives the
+//   payload's result.
+// Reaches: the value is local, so its borrow is shorter than `'static`.
+#[test]
+fn dispatch_on_a_borrowed_receiver_gives_a_send_future() {
+    let input = Input::Short(Short("abc".into()));
+    let price = assert_send(input.price());
+    assert_eq!(futures::executor::block_on(price), 3);
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Wrapped(pub String);
 

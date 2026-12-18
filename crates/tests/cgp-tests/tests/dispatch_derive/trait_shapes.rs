@@ -1,6 +1,7 @@
 //! Dispatch on traits of the shapes the walk must carry: an associated type that every variant
 //! agrees on, several methods, a method type parameter, a copied bound on the dispatched type, a
-//! later dispatched type parameter, and `async` methods with and without `#[async_trait]`.
+//! later dispatched type parameter, and `async` methods with and without `#[async_trait]`, one
+//! of them on a marked `&mut` argument.
 
 use core::fmt::{Debug, Write};
 
@@ -43,6 +44,13 @@ pub trait CanPriceAsync<T> {
 #[derive_dispatch]
 pub trait CanCountAsync<T> {
     async fn count(&self, #[dispatch] value: &T) -> u32;
+}
+
+#[async_trait]
+#[cgp_component(AsyncRestocker)]
+#[derive_dispatch]
+pub trait CanRestockAsync<T> {
+    async fn restock(&self, #[dispatch] value: &mut T) -> u32;
 }
 
 pub struct Retail;
@@ -109,11 +117,32 @@ impl AsyncCounter<Pen> {
     }
 }
 
+#[cgp_impl(new RestockBook)]
+impl AsyncRestocker<Book> {
+    async fn restock(&self, value: &mut Book) -> u32 {
+        value.0 += 1;
+        value.0
+    }
+}
+
+#[cgp_impl(new RestockPen)]
+impl AsyncRestocker<Pen> {
+    async fn restock(&self, value: &mut Pen) -> u32 {
+        value.0 += 10;
+        value.0
+    }
+}
+
 pub struct App;
 
 delegate_components! {
     App {
-        open { SummarizerComponent, AsyncPricerComponent, AsyncCounterComponent };
+        open {
+            SummarizerComponent,
+            AsyncPricerComponent,
+            AsyncCounterComponent,
+            AsyncRestockerComponent,
+        };
 
         @SummarizerComponent.<Code> Code.Book: SummarizeBook,
         @SummarizerComponent.<Code> Code.Pen: SummarizePen,
@@ -124,6 +153,9 @@ delegate_components! {
         @AsyncCounterComponent.Book: CountBook,
         @AsyncCounterComponent.Pen: CountPen,
         @AsyncCounterComponent.Item: UseDispatch,
+        @AsyncRestockerComponent.Book: RestockBook,
+        @AsyncRestockerComponent.Pen: RestockPen,
+        @AsyncRestockerComponent.Item: UseDispatch,
     }
 }
 
@@ -132,6 +164,7 @@ check_components! {
         SummarizerComponent: (Retail, Item),
         AsyncPricerComponent: Item,
         AsyncCounterComponent: Item,
+        AsyncRestockerComponent: Item,
     }
 }
 
@@ -198,4 +231,42 @@ fn dispatch_awaits_a_plain_async_fn() {
         block_on(App.count(&Book(9)))
     );
     assert_eq!(block_on(App.count(&Item::Pen(Pen(9)))), 1);
+}
+
+fn assert_send<T: Send>(value: T) -> T {
+    value
+}
+
+// Concern: an async method's walk over a borrowed argument could take the borrow's lifetime as a
+//   parameter of the walk trait. rustc cannot then prove the dispatched future `Send` (rust-lang
+//   issue 100013).
+// Handled: the walk of an async method takes no lifetime parameter when its signature names the
+//   borrow only in the marked argument, and reads the payload through `Borrow` or `BorrowMut`.
+// Property: for the concrete `App` and a local `Item`, the futures of `price`, `count`, and
+//   `restock` are `Send`, and awaiting them gives the payload's result.
+// Reaches: each input is a local value, so its borrow is shorter than `'static`; `restock`
+//   marks a `&mut` argument, whose payload the walk reads through `BorrowMut`.
+#[test]
+fn dispatched_async_futures_over_a_borrowed_argument_are_send() {
+    let item = Item::Pen(Pen(4));
+    assert_eq!(
+        block_on(assert_send(App.price(&item))),
+        block_on(App.price(&Pen(4)))
+    );
+
+    let item = Item::Book(Book(9));
+    assert_eq!(
+        block_on(assert_send(App.count(&item))),
+        block_on(App.count(&Book(9)))
+    );
+
+    let mut item = Item::Book(Book(2));
+    assert_eq!(block_on(assert_send(App.restock(&mut item))), 3);
+    assert!(
+        matches!(item, Item::Book(Book(3))),
+        "restock updates the payload in place"
+    );
+
+    let mut item = Item::Pen(Pen(2));
+    assert_eq!(block_on(assert_send(App.restock(&mut item))), 12);
 }

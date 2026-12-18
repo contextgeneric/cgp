@@ -439,12 +439,8 @@ fn assert_send<T: Send>(value: T) -> T {
 
 // Concern: the walk's futures carry no `Send` bound, like every `#[async_trait]` future, so a
 //   caller that spawns a dispatched handler on a work-stealing executor could lose `Send`.
-// Handled: in part. For the concrete context `App`, the future that `UseDispatch`'s walk returns
-//   for an owned input is an opaque `impl Future`, whose auto traits follow its body, so it is
-//   `Send` when every variant's future is. For a borrowed input, as `handle_ref` and
-//   `compute_async_ref` take, rustc reports the walk's impl "not general enough" (rust-lang
-//   issue 100013), so the future is not provably `Send` and this test asserts the owned forms
-//   only; the knowledge base's `derive_dispatch` reference records the limit.
+// Handled: for the concrete context `App`, the walk's future is an opaque `impl Future`, whose
+//   auto traits follow its body. The future is therefore `Send` when every variant's future is.
 // Property: for the concrete `App` and `FooBar`, the futures of `handle` and `compute_async` are
 //   `Send`, and awaiting them gives the payload's result.
 #[test]
@@ -459,5 +455,30 @@ fn dispatched_owned_input_futures_are_send() {
     assert_eq!(
         block_on(computed),
         block_on(App.compute_async(SHOW, Foo(8)))
+    );
+}
+
+// Concern: a borrowed input's walk could take the borrow's lifetime as a parameter of the walk
+//   trait. rustc cannot then prove the dispatched future `Send` (rust-lang issue 100013), though
+//   each variant's own future is.
+// Handled: the walk of an async method takes no lifetime parameter when its signature names the
+//   borrow only in the marked argument, and reads the payload through `Borrow`.
+// Property: for the concrete `App` and a local `FooBar`, the futures of `handle_ref` and
+//   `compute_async_ref` are `Send`, and awaiting them gives the payload's result.
+// Reaches: each input is a local value, so its borrow is shorter than `'static`.
+#[test]
+fn dispatched_borrowed_input_futures_are_send() {
+    let input = FooBar::Bar(Bar("s".into()));
+    let handled = assert_send(App.handle_ref(SHOW, &input));
+    assert_eq!(
+        block_on(handled),
+        block_on(App.handle_ref(SHOW, &Bar("s".into())))
+    );
+
+    let input = FooBar::Foo(Foo(8));
+    let computed = assert_send(App.compute_async_ref(SHOW, &input));
+    assert_eq!(
+        block_on(computed),
+        block_on(App.compute_async_ref(SHOW, &Foo(8)))
     );
 }

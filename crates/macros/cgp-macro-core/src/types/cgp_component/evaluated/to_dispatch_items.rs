@@ -2,6 +2,7 @@ use proc_macro2::Span;
 use quote::{format_ident, quote};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
+use syn::visit::Visit;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
     Error, Expr, FnArg, GenericArgument, GenericParam, Generics, Ident, ImplItem, Item, ItemImpl,
@@ -658,6 +659,11 @@ struct MethodWalk {
     /// The provider method's `#[track_caller]`, if any, which the walk method takes so that a
     /// caller's location passes through the walk to the payload's provider.
     track_caller: Vec<syn::Attribute>,
+    /// Whether a quantified walk drops its `'__a__` parameter, as for an asynchronous method whose
+    /// walk signature names `'__a__` only in the marked argument. The walk's `Either` impl then
+    /// reads the payload through `Borrow` or `BorrowMut`. rustc proves the dispatched future
+    /// `Send` for a borrowed input only without the parameter (rust-lang/rust#100013).
+    lifetime_free: bool,
 }
 
 impl MethodWalk {
@@ -726,6 +732,10 @@ impl MethodWalk {
         );
 
         let future_output = future_output(&signature);
+        let lifetime_free = future_output.is_some()
+            && record.form.is_borrowed()
+            && fixed_lifetime.is_none()
+            && !names_lifetime_outside(&signature, marked_index, &walk_lifetime);
 
         let track_caller = provider_method
             .attrs
@@ -744,7 +754,13 @@ impl MethodWalk {
             future_output,
             fixed_lifetime,
             track_caller,
+            lifetime_free,
         })
+    }
+
+    /// Whether the walk trait takes `'__a__` as a parameter.
+    fn has_lifetime_param(&self) -> bool {
+        self.is_quantified() && !self.lifetime_free
     }
 
     /// Whether the walk quantifies its own `'__a__`: a borrowed form without a fixed lifetime.
@@ -765,7 +781,7 @@ impl MethodWalk {
     fn trait_params(&self, shape: &TraitShape) -> Vec<GenericParam> {
         let mut params: Vec<GenericParam> = Vec::new();
 
-        if self.is_quantified() {
+        if self.has_lifetime_param() {
             params.push(syn::parse_quote!('__a__));
         }
 
@@ -796,7 +812,7 @@ impl MethodWalk {
     ) -> Vec<GenericArgument> {
         let mut args: Vec<GenericArgument> = Vec::new();
 
-        if self.is_quantified() {
+        if self.has_lifetime_param() {
             args.push(syn::parse_quote!('__a__));
         }
 
@@ -904,14 +920,31 @@ impl MethodWalk {
 
         let remainder: Type = parse_internal!(<__Extractor__ as #ExtractField<__Tag__>>::Remainder);
         let rest_args_generic = self.trait_args(shape, &remainder, false);
-        let inner_args = self.call_args(parse_internal!(__value__));
+        let inner_value: Expr = match (&self.form, self.lifetime_free) {
+            (DispatchForm::Ref(_), true) => {
+                parse_internal!(::core::borrow::Borrow::<__Value__>::borrow(&__value__))
+            }
+            (DispatchForm::Mut(_), true) => {
+                parse_internal!(::core::borrow::BorrowMut::<__Value__>::borrow_mut(
+                    &mut __value__
+                ))
+            }
+            _ => parse_internal!(__value__),
+        };
+        let inner_args = self.call_args(inner_value);
         let rest_args = self.call_args(parse_internal!(__remainder__));
         let provider_ident = &shape.provider_ident;
         let inner_provider_args = shape.provider_args(&parse_internal!(__Value__));
 
+        let value_binding = if matches!(self.form, DispatchForm::Mut(_)) && self.lifetime_free {
+            quote!(mut __value__)
+        } else {
+            quote!(__value__)
+        };
+
         let either_body = self.wrap_body(quote! {
             match #ExtractField::extract_field(#marked, ::core::marker::PhantomData::<__Tag__>) {
-                ::core::result::Result::Ok(__value__) =>
+                ::core::result::Result::Ok(#value_binding) =>
                     <__Inner__ as #provider_ident < #(#inner_provider_args),* >>::#method_ident(
                         #inner_args
                     ) #await_suffix,
@@ -929,10 +962,26 @@ impl MethodWalk {
             DispatchForm::Mut(_) => parse_internal!(&#walk_lifetime mut __Value__),
         };
 
-        let lifetime_bound: Vec<WherePredicate> = if self.form.is_borrowed() {
+        let lifetime_bound: Vec<WherePredicate> = if self.form.is_borrowed() && !self.lifetime_free
+        {
             vec![parse_internal!(__Value__: #walk_lifetime)]
         } else {
             Vec::new()
+        };
+
+        let extracted: Type = parse_internal!(<__Extractor__ as #ExtractField<__Tag__>>::Value);
+        let extractor_bound: Vec<WherePredicate> = match (&self.form, self.lifetime_free) {
+            (DispatchForm::Ref(_), true) => vec![
+                parse_internal!(__Extractor__: #ExtractField<__Tag__>),
+                parse_internal!(#extracted: ::core::borrow::Borrow<__Value__>),
+            ],
+            (DispatchForm::Mut(_), true) => vec![
+                parse_internal!(__Extractor__: #ExtractField<__Tag__>),
+                parse_internal!(#extracted: ::core::borrow::BorrowMut<__Value__>),
+            ],
+            _ => vec![parse_internal!(
+                __Extractor__: #ExtractField<__Tag__, Value = #value_type>
+            )],
         };
 
         let value_predicates = shape.value_predicates();
@@ -953,7 +1002,7 @@ impl MethodWalk {
                 #(#value_predicates,)*
                 #(#lifetime_bound,)*
                 #(#projection_predicates,)*
-                __Extractor__: #ExtractField<__Tag__, Value = #value_type>,
+                #(#extractor_bound,)*
                 #inner_bound,
                 __Rest__: #walk_ident < #(#rest_args_generic),* >,
             {
@@ -1035,7 +1084,7 @@ impl MethodWalk {
         let infer: Type = parse_internal!(_);
         let mut args = self.trait_args(shape, &infer, true);
 
-        if self.is_quantified() {
+        if self.has_lifetime_param() {
             args[0] = parse_internal!('_);
         }
 
@@ -1077,6 +1126,46 @@ fn fixed_lifetime(provider_sig: &Signature, form: &DispatchForm) -> Option<syn::
         );
 
     (!declared).then(|| lifetime.clone())
+}
+
+/// Whether `lifetime` appears in `signature` outside its input at `marked_index`: in its generics,
+/// another input, or its output.
+///
+/// Postcondition: `false` exactly when every occurrence of `lifetime` is inside the marked input,
+/// so a walk that replaces that input with its extractor no longer names `lifetime`.
+fn names_lifetime_outside(
+    signature: &Signature,
+    marked_index: usize,
+    lifetime: &syn::Lifetime,
+) -> bool {
+    let mut finder = FindLifetime {
+        lifetime,
+        found: false,
+    };
+
+    finder.visit_generics(&signature.generics);
+
+    for (index, input) in signature.inputs.iter().enumerate() {
+        if index != marked_index {
+            finder.visit_fn_arg(input);
+        }
+    }
+
+    finder.visit_return_type(&signature.output);
+    finder.found
+}
+
+struct FindLifetime<'a> {
+    lifetime: &'a syn::Lifetime,
+    found: bool,
+}
+
+impl<'ast> Visit<'ast> for FindLifetime<'_> {
+    fn visit_lifetime(&mut self, lifetime: &'ast syn::Lifetime) {
+        if lifetime == self.lifetime {
+            self.found = true;
+        }
+    }
 }
 
 /// Makes `walk_lifetime` the lifetime of the marked borrow in the walk's signature.
