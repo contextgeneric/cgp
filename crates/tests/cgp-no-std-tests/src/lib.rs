@@ -34,6 +34,24 @@ impl Greeter {
     }
 }
 
+/// A component with `#[derive_dispatch]`, so the build exercises its walk and `UseDispatch`
+/// impl, which name only core items.
+#[cgp_component(Sizer)]
+#[derive_dispatch]
+pub trait CanSize<T> {
+    /// The value's size.
+    fn size(&self, #[dispatch] value: &T) -> usize;
+}
+
+/// A component with `#[derive_dispatch]` on the receiver, so the build exercises its walk and
+/// `UseDispatch` impl too.
+#[cgp_component(Weigher)]
+#[derive_dispatch]
+pub trait HasWeight {
+    /// The value's weight.
+    fn weight(#[dispatch] &self) -> usize;
+}
+
 /// A function-style trait, so the build exercises `#[cgp_fn]`.
 #[cgp_fn]
 pub fn double_count(&self, #[implicit] count: u32) -> u32 {

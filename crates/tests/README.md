@@ -51,7 +51,8 @@ checking, dispatching, automatic dispatch, namespaces, handlers, monadic handler
 async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
 with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
-(`dyn_providers`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
+(`dyn_providers`), components that dispatch on an enum's variants with `#[derive_dispatch]`
+(`dispatch_derive`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
 (`builder_functions`). The error backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
@@ -83,6 +84,10 @@ per part of the macros it checks:
   extractors.
 - `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
   generic parameters, and `impl Trait` positions, and the trait's associated items.
+- `dispatch_desugar` for `#[derive_dispatch]`'s preprocessing step: the record of each method's
+  `#[dispatch]` marker, the trait it returns without the markers, where a signature names the
+  dispatched type, and the trait's bounds rewritten for a variant's payload; and for the walks and
+  `UseDispatch` impl it generates under argument and receiver dispatch.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests
