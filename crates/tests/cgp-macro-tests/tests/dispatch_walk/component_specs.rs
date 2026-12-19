@@ -111,7 +111,9 @@ fn receiver_dispatch_marks_the_context_and_projects_its_imports() {
         },
         quote::quote! {
             pub trait Checker<__Context__> {
-                fn check(__context__: &__Context__) -> Result<(), <__Context__ as HasErrorType>::Error>;
+                fn check(
+                    __context__: &__Context__,
+                ) -> Result<(), <__Context__ as HasErrorType>::Error>;
                 fn count(__context__: &mut __Context__, step: u8) -> u8;
             }
         },

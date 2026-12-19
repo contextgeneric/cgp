@@ -56,8 +56,9 @@ impl DispatchSpec {
     /// dispatches on the target's type parameter, or on the context under receiver dispatch,
     /// where each type of `records.imported_types` that a method projects on the context is one
     /// of the projections; a matched variant calls the inner provider, with the records' target;
-    /// each method's marked index counts the context argument when the consumer method has a
-    /// receiver.
+    /// the associated types are the provider trait's own that the records name, in its order,
+    /// with their bounds; each method's marked index counts the context argument when the
+    /// consumer method has a receiver.
     pub fn for_component(
         provider_trait: &ItemTrait,
         consumer_trait: &ItemTrait,
