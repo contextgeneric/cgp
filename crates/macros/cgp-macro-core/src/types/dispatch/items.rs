@@ -5,6 +5,7 @@ use super::walk::*;
 use crate::types::dispatch::{DispatchEntry, DispatchRecords, DispatchSpec, DispatchTarget};
 
 /// The items generated for one `#[derive_dispatch]` component.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchItems {
     /// The hidden helper and walk traits with their impls, in order: one helper per associated
     /// type, then one walk per method.

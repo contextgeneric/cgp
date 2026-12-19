@@ -4,7 +4,7 @@ use syn::{Ident, ItemTrait, TraitItem, Type};
 
 /// An imported type that a receiver-dispatched trait projects on its context, such as
 /// `<__Context__ as HasErrorType>::Error`, which every payload must share with the enum.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Projection {
     /// The projection as the provider trait writes it.
     pub ty: Type,

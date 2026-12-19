@@ -12,7 +12,7 @@ use crate::types::dispatch::{
 ///
 /// Invariant: `methods` holds one entry per method of the trait, in the trait's order, each with
 /// a marked index inside its signature's inputs and the form that the input at that index takes.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchSpec {
     prefix: Ident,
     vis: Visibility,
@@ -34,7 +34,7 @@ pub struct DispatchAssocType {
 }
 
 /// One method of the trait, with the input it dispatches on.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchMethodSpec {
     ident: Ident,
     signature: Signature,

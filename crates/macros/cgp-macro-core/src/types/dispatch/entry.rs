@@ -8,6 +8,7 @@ use crate::types::dispatch::assoc_helper_ident;
 
 /// What the impl that starts the walk needs, apart from its header: its generics with their
 /// `where` predicates, its associated types, and its methods, each of which calls its walk.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchEntry {
     /// The trait's generics with the callee's parameters and one parameter per associated type,
     /// and the predicates that bound the dispatched type and its variant list by each walk.
@@ -19,6 +20,7 @@ pub struct DispatchEntry {
 }
 
 /// One method of the impl that starts the walk.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchEntryMethod {
     /// The method's signature as the walk's specification gives it, with each argument rebound
     /// by position as `__arg_i__` and without `mut` on its patterns.

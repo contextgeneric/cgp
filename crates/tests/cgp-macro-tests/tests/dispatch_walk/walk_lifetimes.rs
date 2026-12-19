@@ -54,6 +54,8 @@ enum Elsewhere {
     Output,
     /// Another input is a reference, with the borrow's lifetime when it has a name.
     OtherInput,
+    /// Both another input and the output are such references.
+    Both,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -91,11 +93,11 @@ impl Case {
 
         let reference = format!("&{lifetime}str");
         let other = match self.elsewhere {
-            Elsewhere::OtherInput => format!(", other: {reference}"),
+            Elsewhere::OtherInput | Elsewhere::Both => format!(", other: {reference}"),
             _ => String::new(),
         };
         let value = match self.elsewhere {
-            Elsewhere::Output => reference,
+            Elsewhere::Output | Elsewhere::Both => reference,
             _ => "u8".to_owned(),
         };
 
@@ -164,7 +166,7 @@ impl Case {
         let named_elsewhere = match (self.kind, self.elsewhere) {
             (_, Elsewhere::Nowhere) => false,
             (Kind::Method, _) => true,
-            (_, Elsewhere::Output) => receiver,
+            (_, Elsewhere::Output | Elsewhere::Both) => receiver,
             (_, Elsewhere::OtherInput) => false,
         };
 
@@ -185,7 +187,12 @@ fn cases() -> Vec<Case> {
         Place::Argument,
     ] {
         for asyncness in [Asyncness::Sync, Asyncness::AsyncFn, Asyncness::ImplFuture] {
-            for elsewhere in [Elsewhere::Nowhere, Elsewhere::Output, Elsewhere::OtherInput] {
+            for elsewhere in [
+                Elsewhere::Nowhere,
+                Elsewhere::Output,
+                Elsewhere::OtherInput,
+                Elsewhere::Both,
+            ] {
                 cases.push(Case {
                     place,
                     form: Form::Owned,
