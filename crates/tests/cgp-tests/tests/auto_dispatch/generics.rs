@@ -1,11 +1,13 @@
 //! `#[cgp_auto_dispatch]` on a generic trait (`CanCall<T>`), where the per-variant
-//! impls may add their own bounds on `T` (here `Foo` requires `T: Display`).
+//! impls may add their own bounds on `T` (here `Foo` requires `T: Display`), and on a
+//! trait with a lifetime and a const parameter (`CanScale<'a, N>`).
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
 
 use core::fmt::Display;
 
+use cgp::prelude::cgp_auto_dispatch;
 use cgp_macro_test_util::snapshot_cgp_auto_dispatch;
 
 use super::types::{Bar, Foo, FooBar};
@@ -199,4 +201,40 @@ fn generic_trait_calls_return_the_held_variants_result() {
     );
     assert_eq!(FooBar::Foo(Foo).call_b(42, &mut 1), "foo", "call_b on Foo");
     assert_eq!(FooBar::Bar(Bar).call_b(42, &mut 1), "bar", "call_b on Bar");
+}
+
+#[cgp_auto_dispatch]
+pub trait CanScale<'a, const N: usize> {
+    fn scale(&self, label: &'a str) -> (usize, &'a str);
+}
+
+impl<'a, const N: usize> CanScale<'a, N> for Foo {
+    fn scale(&self, label: &'a str) -> (usize, &'a str) {
+        (N, label)
+    }
+}
+
+impl<'a, const N: usize> CanScale<'a, N> for Bar {
+    fn scale(&self, label: &'a str) -> (usize, &'a str) {
+        (N * 2, label)
+    }
+}
+
+// Property: for all `N` and variants `FooBar::V(p)` whose payloads implement `CanScale<'a, N>`,
+//   `FooBar::V(p).scale(l) == p.scale(l)`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, as above.
+// Reaches: `Bar` is `FooBar`'s second variant, so its call misses the walk's first step, and
+//   `Foo`'s and `Bar`'s results differ, so a call that reached the wrong payload fails.
+#[test]
+fn trait_const_parameter_reaches_the_held_variant() {
+    assert_eq!(
+        CanScale::<3>::scale(&FooBar::Foo(Foo), "x"),
+        (3, "x"),
+        "scale on Foo"
+    );
+    assert_eq!(
+        CanScale::<3>::scale(&FooBar::Bar(Bar), "y"),
+        (6, "y"),
+        "scale on Bar"
+    );
 }
