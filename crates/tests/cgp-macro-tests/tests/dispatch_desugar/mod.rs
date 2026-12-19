@@ -5,6 +5,7 @@ pub mod marked_arguments;
 pub mod marked_receivers;
 pub mod receiver_items;
 pub mod stripped_trait;
+pub mod walk_lifetime_cases;
 
 use cgp_macro_core::types::attributes::{DispatchRecords, extract_dispatch};
 use proc_macro2::TokenStream;
