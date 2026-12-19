@@ -1,9 +1,9 @@
 //! The cases of the `auto_dispatch` target, ported to `#[derive_dispatch]` with `#[dispatch]` on
-//! the receiver, one per file of that target, with the same name. Each component wires the enum to
-//! `UseDispatch`, where `#[cgp_auto_dispatch]` covers it by a blanket impl. A case whose shape the
-//! component form handles differently says so in its opening comment. The cases that
-//! `#[cgp_auto_dispatch]` rejects, a foreign payload type, a fieldless variant, and a method type
-//! parameter, are in `receiver_forms.rs` and `receiver_shapes.rs`.
+//! the receiver, one per file of that target, with the same name, and `computer_by_name.rs`, whose
+//! case that target no longer has. Each component wires the enum to `UseDispatch`, where
+//! `#[cgp_auto_dispatch]` covers it by a blanket impl. A case whose shape the component form
+//! handles differently says so in its opening comment. The payloads that `#[cgp_auto_dispatch]`
+//! cannot serve, a foreign type and a fieldless variant's `Nil`, are in `receiver_forms.rs`.
 
 pub mod types;
 

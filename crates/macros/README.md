@@ -13,10 +13,11 @@ export them:
 - **`cgp-macro-core`:** the AST types, parsers, visitors, and code-generation helpers the macro
   crates build on. It has no `#[proc_macro]` entrypoints and does not depend on `proc-macro`.
 - **`cgp-macro-lib`** and **`cgp-macro`:** the implementation of CGP's macros, one module per macro,
-  and the crate that exports them.
+  and the crate that exports them. `#[cgp_auto_dispatch]` is among them, since its expansion names
+  only `cgp-core`'s items.
 - **`cgp-macro-extra-core`**, **`cgp-macro-extra-lib`**, and **`cgp-macro-extra`:** the same three
-  layers for the extra macros `#[cgp_computer]`, `#[cgp_producer]`, and `#[cgp_auto_dispatch]`,
-  which lower through `cgp-macro-core`'s AST types.
+  layers for the extra macros `#[cgp_computer]` and `#[cgp_producer]`, whose expansions name
+  `cgp-extra`'s handler traits, and which lower through `cgp-macro-core`'s AST types.
 - **`cgp-async-macro`:** `#[async_trait]`, which rewrites a trait's `async fn` to return
   `impl Future`.
 - **`cgp-macro-test-util-lib`** and **`cgp-macro-test-util`:** the snapshot-testing macros, which

@@ -245,7 +245,8 @@ fn dispatch_on_the_receiver_forwards_the_other_arguments() {
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
 // Reaches: `Measure::Shape` takes the walk twice, once in `Measure` and once in `Shape`; `Raw`
-//   reaches `u64`'s impl, which `#[cgp_auto_dispatch]` would reject, and `Empty` reaches `Nil`'s.
+//   reaches `u64`'s impl, which would conflict with `#[cgp_auto_dispatch]`'s blanket impl, and
+//   `Empty` reaches `Nil`'s.
 #[test]
 fn dispatch_on_the_receiver_reaches_nested_foreign_and_nil_payloads() {
     assert_eq!(

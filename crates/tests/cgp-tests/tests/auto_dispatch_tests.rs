@@ -4,9 +4,10 @@
 //! type and generates its implementation for any extensible-data enum of those
 //! payloads, routing each value to the held variant's impl through a hidden walk
 //! over the enum's variants. One file per method shape: the receiver form, extra
-//! arguments, reference lifetimes, generic traits, `async` methods stacked with
-//! `#[async_trait]`, and the names the macro generates; and one per obligation or
-//! corner case of the walk.
+//! arguments, reference lifetimes, generic traits, a method's own type and const
+//! parameters, associated types, `where` clauses that bound `Self`, `async`
+//! methods stacked with `#[async_trait]`, and the names the macro generates; and
+//! one per obligation or corner case of the walk.
 //!
 //! This concept owns the `#[cgp_auto_dispatch]` snapshots; other macros used here
 //! as incidental scaffolding are written in their plain form.

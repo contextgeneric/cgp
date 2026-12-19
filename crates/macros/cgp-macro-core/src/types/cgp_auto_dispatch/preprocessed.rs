@@ -2,8 +2,8 @@ use syn::ItemTrait;
 
 use crate::types::cgp_auto_dispatch::{EvaluatedCgpAutoDispatch, to_plain_trait_dispatch};
 
-/// The checked `#[cgp_auto_dispatch]` input: a trait whose every item is a method that the macro
-/// can dispatch.
+/// The checked `#[cgp_auto_dispatch]` input: a trait whose every item is a method or an
+/// associated type that the macro can dispatch.
 pub struct PreprocessedCgpAutoDispatch {
     /// The annotated trait.
     pub item_trait: ItemTrait,
