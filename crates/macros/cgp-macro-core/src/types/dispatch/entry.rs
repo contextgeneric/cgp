@@ -58,7 +58,7 @@ impl TraitShape {
         predicates.push(parse_internal!(#param: #HasFields #(+ #extractor_traits)*));
 
         for ((ident, assoc_param), bounds) in self.assoc_types.iter().zip(&self.assoc_bounds) {
-            let helper_ident = assoc_helper_ident(&self.provider_ident, ident);
+            let helper_ident = assoc_helper_ident(&self.trait_ident, ident);
             predicates.push(parse_internal! {
                 <#param as #HasFields>::Fields:
                     #helper_ident < #(#other_args,)* #(#callee_args,)* #ident = #assoc_param >
@@ -70,7 +70,7 @@ impl TraitShape {
         }
 
         for walk in walks {
-            predicates.extend(walk.to_use_dispatch_predicates(self)?);
+            predicates.extend(walk.to_entry_predicates(self)?);
         }
 
         generics.make_where_clause().predicates.extend(predicates);

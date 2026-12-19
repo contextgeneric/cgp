@@ -7,9 +7,9 @@ use crate::types::dispatch::assoc_helper_ident;
 
 impl TraitShape {
     /// The helper trait for the associated type `assoc_ident` and its `Either` impl, which reads
-    /// the type from the first variant's provider.
+    /// the type from what the first variant calls: its provider, or its payload's own impl.
     pub(super) fn to_assoc_helper(&self, assoc_ident: &Ident) -> syn::Result<Vec<Item>> {
-        let helper_ident = assoc_helper_ident(&self.provider_ident, assoc_ident);
+        let helper_ident = assoc_helper_ident(&self.trait_ident, assoc_ident);
         let vis = &self.vis;
         let other_params = &self.other_params;
         let other_args = &self.other_args;
@@ -18,10 +18,10 @@ impl TraitShape {
         let provider_args = self.provider_args(&parse_internal!(__Value__));
         let variant_bound = self
             .callee
-            .variant_bound(&self.provider_ident, &provider_args, &[]);
+            .variant_bound(&self.trait_ident, &provider_args, &[]);
         let assoc_source = self
             .callee
-            .item_path(&self.provider_ident, &provider_args, assoc_ident);
+            .item_path(&self.trait_ident, &provider_args, assoc_ident);
         let callee_params = self.callee.walk_params();
         let callee_args = self.callee.walk_args();
 

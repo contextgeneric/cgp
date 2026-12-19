@@ -37,21 +37,21 @@ pub(super) struct MethodWalk {
     pub(super) walk_ident: Ident,
     pub(super) method_ident: Ident,
     pub(super) form: DispatchForm,
-    /// The index of the marked argument among the provider method's inputs.
+    /// The index of the marked input among the method's inputs.
     pub(super) marked_index: usize,
-    /// The provider method's signature, with each argument renamed by position and the trait's
-    /// own associated types replaced by their parameters.
+    /// The method's signature, as the specification gives it, with each argument renamed by
+    /// position and the trait's own associated types replaced by their parameters.
     pub(super) signature: Signature,
-    /// The provider method's own signature, with each argument renamed by position, for the
-    /// `UseDispatch` impl.
+    /// The method's signature, as the specification gives it, with each argument renamed by
+    /// position, for the impl that starts the walk.
     pub(super) impl_signature: Signature,
     /// The method's output: `Some(ty)` for an `async fn` or a method that returns
     /// `impl Future<Output = ty>`, whose walk returns a future.
     pub(super) future_output: Option<Type>,
     /// How the walk takes the marked borrow's lifetime.
     pub(super) lifetime: WalkLifetime,
-    /// The provider method's `#[track_caller]`, if any, which the walk method takes so that a
-    /// caller's location passes through the walk to the payload's provider.
+    /// The method's `#[track_caller]`, if any, which the walk method takes so that a caller's
+    /// location passes through the walk to what the payload calls.
     pub(super) track_caller: Vec<syn::Attribute>,
 }
 
@@ -107,7 +107,7 @@ impl MethodWalk {
         let future_output = future_output(&signature);
 
         Self {
-            walk_ident: walk_trait_ident(&shape.provider_ident, method.ident()),
+            walk_ident: walk_trait_ident(&shape.trait_ident, method.ident()),
             method_ident: method.ident().clone(),
             form: method.form().clone(),
             marked_index,
@@ -131,7 +131,7 @@ impl MethodWalk {
         self.lifetime == WalkLifetime::QuantifiedLifetimeFree
     }
 
-    /// The walk trait's own parameters: `'__a__` when the walk takes it, the provider trait's other
+    /// The walk trait's own parameters: `'__a__` when the walk takes it, the trait's other
     /// parameters, the callee's parameters, `__Extractor__`, and the associated-type and
     /// imported-type parameters.
     pub(super) fn trait_params(&self, shape: &TraitShape) -> Vec<GenericParam> {
@@ -158,8 +158,8 @@ impl MethodWalk {
     }
 
     /// The walk trait's arguments, with `extractor` in the `__Extractor__` position, and each
-    /// imported type as its walk parameter, or as its projection on the context for the
-    /// `UseDispatch` impl when `projected` is set.
+    /// imported type as its walk parameter, or as its projection on the context for the impl that
+    /// starts the walk when `projected` is set.
     pub(super) fn trait_args(
         &self,
         shape: &TraitShape,
@@ -293,7 +293,7 @@ impl MethodWalk {
         let callee_method =
             shape
                 .callee
-                .item_path(&shape.provider_ident, &inner_provider_args, method_ident);
+                .item_path(&shape.trait_ident, &inner_provider_args, method_ident);
 
         let value_binding = if matches!(self.form, DispatchForm::Mut(_)) && self.is_lifetime_free()
         {
@@ -348,7 +348,7 @@ impl MethodWalk {
 
         let value_predicates = shape.value_predicates();
         let variant_bound = shape.callee.variant_bound(
-            &shape.provider_ident,
+            &shape.trait_ident,
             &inner_provider_args,
             &shape.assoc_types,
         );
@@ -396,10 +396,10 @@ impl MethodWalk {
         ])
     }
 
-    /// The bounds on `P::Fields` that the `UseDispatch` impl needs for this walk: `for<'__a__>`
+    /// The bounds on `P::Fields` that the impl that starts the walk needs: `for<'__a__>`
     /// over the extractor for a quantified walk, or, for a fixed lifetime `'l`, the bound at
     /// `'l` with `P: 'l`, which the extractor's type requires.
-    pub(super) fn to_use_dispatch_predicates(
+    pub(super) fn to_entry_predicates(
         &self,
         shape: &TraitShape,
     ) -> syn::Result<Vec<WherePredicate>> {
@@ -437,7 +437,9 @@ impl MethodWalk {
         }
     }
 
-    /// The entry's method, which calls the walk with the marked argument's extractor.
+    /// The entry's method, which calls the walk with the marked input's extractor: from `self`
+    /// when the signature keeps its receiver, as a plain trait's does, or from the marked
+    /// argument.
     pub(super) fn to_entry_method(&self, shape: &TraitShape) -> syn::Result<DispatchEntryMethod> {
         let param = &shape.param;
         let walk_ident = &self.walk_ident;

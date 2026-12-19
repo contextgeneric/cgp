@@ -192,7 +192,8 @@ impl DispatchSpec {
         &self.generics
     }
 
-    /// The dispatched type parameter.
+    /// The dispatched type parameter, or a plain trait's `__Variants__`, which its generics do
+    /// not name.
     pub fn param(&self) -> &Ident {
         &self.param
     }

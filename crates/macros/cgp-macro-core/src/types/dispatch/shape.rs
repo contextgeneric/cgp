@@ -12,19 +12,21 @@ use crate::types::dispatch::{
     DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, where_predicate_mentions,
 };
 
-/// What every generated item shares: the provider trait's parameters without `P`, its bounds
-/// split by whether they mention `P`, one type parameter per associated type, and, under
+/// What every generated item shares, for the trait that the specification reads, a component's
+/// provider trait or a plain trait: its parameters without the dispatched `P`, its bounds split by
+/// whether they mention `P`, one type parameter per associated type, and, under a component's
 /// receiver dispatch, one per imported type.
 pub(super) struct TraitShape {
-    pub(super) provider_ident: Ident,
+    pub(super) trait_ident: Ident,
     pub(super) vis: syn::Visibility,
-    /// The provider trait's generics, with inline bounds moved to the `where` clause.
+    /// The trait's generics, with inline bounds moved to the `where` clause.
     pub(super) generics: Generics,
-    /// `P`, the dispatched type parameter.
+    /// `P`, the dispatched type parameter, or a plain trait's `__Variants__`, which its generics
+    /// do not name.
     pub(super) param: Ident,
     /// What a matched variant calls.
     pub(super) callee: DispatchCallee,
-    /// The provider trait's parameters other than `P`, as declared, without bounds.
+    /// The trait's parameters other than `P`, as declared, without bounds.
     pub(super) other_params: Vec<GenericParam>,
     /// The same parameters as arguments.
     pub(super) other_args: Vec<GenericArgument>,
@@ -104,7 +106,7 @@ impl TraitShape {
             .collect();
 
         Ok(Self {
-            provider_ident: spec.prefix().clone(),
+            trait_ident: spec.prefix().clone(),
             vis: spec.vis().clone(),
             generics,
             param: param.clone(),
@@ -118,7 +120,7 @@ impl TraitShape {
         })
     }
 
-    /// The provider trait's arguments with `P` replaced by `replacement`.
+    /// The trait's arguments with `P` replaced by `replacement`.
     pub(super) fn provider_args(&self, replacement: &Type) -> Vec<GenericArgument> {
         self.generics
             .params
