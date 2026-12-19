@@ -13,7 +13,7 @@ use super::{ident, parse_trait};
 
 /// The records of a receiver-dispatched trait whose methods `names` each take `&self`, with the
 /// trait's own associated types `associated_types`, as either macro records them.
-fn receiver_records(names: &[&str], associated_types: &[&str]) -> DispatchRecords {
+fn records_at_receivers(names: &[&str], associated_types: &[&str]) -> DispatchRecords {
     DispatchRecords {
         target: DispatchTarget::Receiver,
         methods: names
@@ -58,7 +58,7 @@ fn words_each_rejection_for_its_macro() {
                     fn area(&self) -> f64;
                 }
             },
-            receiver_records(&["area"], &[]),
+            records_at_receivers(&["area"], &[]),
             "`#[derive_dispatch]` cannot serve a trait with an associated const, since nothing \
              makes the variants agree on its value",
             "`#[cgp_auto_dispatch]` cannot serve a trait with an associated const, since nothing \
@@ -70,7 +70,7 @@ fn words_each_rejection_for_its_macro() {
                     fn merge(&self, other: &Self) -> f64;
                 }
             },
-            receiver_records(&["merge"], &[]),
+            records_at_receivers(&["merge"], &[]),
             "the method `merge`'s signature names the dispatched type `Self` outside the \
              `#[dispatch]` value, which a variant's payload could not satisfy",
             "the method `merge`'s signature names the dispatched type `Self` outside the \
@@ -82,7 +82,7 @@ fn words_each_rejection_for_its_macro() {
                     fn double(&self) -> Self;
                 }
             },
-            receiver_records(&["double"], &[]),
+            records_at_receivers(&["double"], &[]),
             "the method `double`'s signature names the dispatched type `Self` outside the \
              `#[dispatch]` value, which a variant's payload could not satisfy",
             "the method `double`'s signature names the dispatched type `Self` outside the \
@@ -94,7 +94,7 @@ fn words_each_rejection_for_its_macro() {
                     fn area(&self) -> Result<f64, Self::Error>;
                 }
             },
-            receiver_records(&["area"], &[]),
+            records_at_receivers(&["area"], &[]),
             "the method `area`'s signature projects a supertrait's associated type on `Self` by \
              hand; import it with `#[use_type]`, so `#[derive_dispatch]` can require each payload \
              to share it",
@@ -108,7 +108,7 @@ fn words_each_rejection_for_its_macro() {
                     fn area(&self) -> Self::Unit;
                 }
             },
-            receiver_records(&["area"], &["Unit"]),
+            records_at_receivers(&["area"], &["Unit"]),
             "an associated type's bounds names the dispatched type `Self` outside the \
              `#[dispatch]` value, which a variant's payload could not satisfy",
             "an associated type's bounds names the dispatched type `Self` outside the receiver, \
@@ -143,7 +143,7 @@ fn accepts_a_trait_that_names_the_dispatched_type_only_in_the_receiver() {
             fn grow(&mut self, by: f64);
         }
     };
-    let records = receiver_records(&["area", "grow"], &["Unit"]);
+    let records = records_at_receivers(&["area", "grow"], &["Unit"]);
 
     for macro_ in [DispatchMacro::DeriveDispatch, DispatchMacro::AutoDispatch] {
         assert_eq!(
@@ -174,7 +174,7 @@ fn names_the_first_problem_in_order() {
             fn merge(&self, other: &Self) -> f64;
         }
     };
-    let records = receiver_records(&["merge"], &["Unit"]);
+    let records = records_at_receivers(&["merge"], &["Unit"]);
     let macro_ = DispatchMacro::AutoDispatch;
 
     assert!(
