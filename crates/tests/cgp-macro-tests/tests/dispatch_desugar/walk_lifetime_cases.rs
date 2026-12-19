@@ -65,7 +65,7 @@ fn check_case(case: &Case) {
         .items
         .iter()
         .find_map(|item| match item {
-            Item::Trait(item_trait) if item_trait.ident == "__Caller__method__m" => {
+            Item::Trait(item_trait) if item_trait.ident == "__CgpDispatchWalk__Caller__m" => {
                 Some(item_trait)
             }
             _ => None,

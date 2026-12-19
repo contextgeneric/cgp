@@ -6,7 +6,7 @@ use syn::{LitStr, bracketed};
 
 use crate::keywords::Only;
 
-/// The part of an expansion that a snapshot pins, written `only: ["__Encoder__", "UseDispatch"]`:
+/// The part of an expansion that a snapshot pins, written `only: ["__CgpDispatch", "UseDispatch"]`:
 /// the items whose names start with one of the prefixes, and the impls whose trait or self type
 /// does, as [`crate::functions::select_items`] defines them.
 #[derive(Clone, Debug, PartialEq, Eq)]

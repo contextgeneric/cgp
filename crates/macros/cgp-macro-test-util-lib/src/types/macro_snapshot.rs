@@ -9,7 +9,7 @@ use crate::functions::{pretty_format, pretty_format_view};
 use crate::types::SnapshotView;
 
 /// The test name, the identifier the snapshot is bound to, the optional view, and the assertion,
-/// written `test_name(output) { … }` or `test_name(output, only: ["__Prefix__"]) { … }`.
+/// written `test_name(output) { … }` or `test_name(output, only: ["__CgpDispatch"]) { … }`.
 pub struct MacroSnapshot {
     /// The generated test's name.
     pub test_name: Ident,

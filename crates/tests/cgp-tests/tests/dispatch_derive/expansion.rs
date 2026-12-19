@@ -13,9 +13,9 @@ use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_component;
 
 // Shows: for `CanEncode<T>` with `#[dispatch] value: &T`, one walk trait
-// `__Encoder__method__encode` with its `Either` and `Void` impls, and a `UseDispatch` impl bounded
-// by `for<'__a__>` the walk over `T::Fields` with `T::ExtractorRef<'__a__>`, with its
-// `IsProviderFor` impl under the same bounds.
+// `__CgpDispatchWalk__Encoder__encode` with its `Either` and `Void` impls, and a `UseDispatch`
+// impl bounded by `for<'__a__>` the walk over `T::Fields` with `T::ExtractorRef<'__a__>`, with
+// its `IsProviderFor` impl under the same bounds.
 snapshot_cgp_component! {
     #[cgp_component(Encoder)]
     #[derive_dispatch]
@@ -24,11 +24,16 @@ snapshot_cgp_component! {
         fn encode(&self, #[dispatch] value: &T) -> Result<String, Error>;
     }
 
-    expand_encoder(output, only: ["__Encoder__", "UseDispatch"]) {
+    expand_encoder(output, only: ["__CgpDispatch", "UseDispatch"]) {
         insta::assert_snapshot!(output, @"
         #[doc(hidden)]
         #[allow(non_camel_case_types)]
-        pub trait __Encoder__method__encode<'__a__, __Context__, __Inner__, __Extractor__>
+        pub trait __CgpDispatchWalk__Encoder__encode<
+            '__a__,
+            __Context__,
+            __Inner__,
+            __Extractor__,
+        >
         where
             __Context__: HasErrorType,
         {
@@ -45,14 +50,14 @@ snapshot_cgp_component! {
             __Tag__,
             __Value__,
             __Rest__,
-        > __Encoder__method__encode<'__a__, __Context__, __Inner__, __Extractor__>
+        > __CgpDispatchWalk__Encoder__encode<'__a__, __Context__, __Inner__, __Extractor__>
         for Either<Field<__Tag__, __Value__>, __Rest__>
         where
             __Context__: HasErrorType,
             __Value__: '__a__,
             __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
             __Inner__: Encoder<__Context__, __Value__>,
-            __Rest__: __Encoder__method__encode<
+            __Rest__: __CgpDispatchWalk__Encoder__encode<
                 '__a__,
                 __Context__,
                 __Inner__,
@@ -74,7 +79,7 @@ snapshot_cgp_component! {
                         >>::encode(__arg_0__, __value__)
                     }
                     ::core::result::Result::Err(__remainder__) => {
-                        <__Rest__ as __Encoder__method__encode<
+                        <__Rest__ as __CgpDispatchWalk__Encoder__encode<
                             '__a__,
                             __Context__,
                             __Inner__,
@@ -89,7 +94,8 @@ snapshot_cgp_component! {
             __Context__,
             __Inner__,
             __Extractor__,
-        > __Encoder__method__encode<'__a__, __Context__, __Inner__, __Extractor__> for Void
+        > __CgpDispatchWalk__Encoder__encode<'__a__, __Context__, __Inner__, __Extractor__>
+        for Void
         where
             __Context__: HasErrorType,
             __Extractor__: FinalizeExtract,
@@ -105,7 +111,7 @@ snapshot_cgp_component! {
         where
             __Context__: HasErrorType,
             T: HasFields + HasExtractorRef,
-            for<'__a__> <T as HasFields>::Fields: __Encoder__method__encode<
+            for<'__a__> <T as HasFields>::Fields: __CgpDispatchWalk__Encoder__encode<
                 '__a__,
                 __Context__,
                 __Inner__,
@@ -116,7 +122,7 @@ snapshot_cgp_component! {
                 __arg_0__: &__Context__,
                 __arg_1__: &T,
             ) -> Result<String, <__Context__ as HasErrorType>::Error> {
-                <<T as HasFields>::Fields as __Encoder__method__encode<
+                <<T as HasFields>::Fields as __CgpDispatchWalk__Encoder__encode<
                     '_,
                     __Context__,
                     __Inner__,
@@ -129,7 +135,7 @@ snapshot_cgp_component! {
         where
             __Context__: HasErrorType,
             T: HasFields + HasExtractorRef,
-            for<'__a__> <T as HasFields>::Fields: __Encoder__method__encode<
+            for<'__a__> <T as HasFields>::Fields: __CgpDispatchWalk__Encoder__encode<
                 '__a__,
                 __Context__,
                 __Inner__,
@@ -150,11 +156,11 @@ snapshot_cgp_component! {
         fn area(#[dispatch] &self) -> f64;
     }
 
-    expand_area_calculator(output, only: ["__AreaCalculator__", "UseDispatch"]) {
+    expand_area_calculator(output, only: ["__CgpDispatch", "UseDispatch"]) {
         insta::assert_snapshot!(output, @"
         #[doc(hidden)]
         #[allow(non_camel_case_types)]
-        pub trait __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__> {
+        pub trait __CgpDispatchWalk__AreaCalculator__area<'__a__, __Inner__, __Extractor__> {
             fn dispatch(__arg_0__: __Extractor__) -> f64;
         }
         impl<
@@ -164,13 +170,13 @@ snapshot_cgp_component! {
             __Tag__,
             __Value__,
             __Rest__,
-        > __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__>
+        > __CgpDispatchWalk__AreaCalculator__area<'__a__, __Inner__, __Extractor__>
         for Either<Field<__Tag__, __Value__>, __Rest__>
         where
             __Value__: '__a__,
             __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
             __Inner__: AreaCalculator<__Value__>,
-            __Rest__: __AreaCalculator__method__area<
+            __Rest__: __CgpDispatchWalk__AreaCalculator__area<
                 '__a__,
                 __Inner__,
                 <__Extractor__ as ExtractField<__Tag__>>::Remainder,
@@ -185,7 +191,7 @@ snapshot_cgp_component! {
                         <__Inner__ as AreaCalculator<__Value__>>::area(__value__)
                     }
                     ::core::result::Result::Err(__remainder__) => {
-                        <__Rest__ as __AreaCalculator__method__area<
+                        <__Rest__ as __CgpDispatchWalk__AreaCalculator__area<
                             '__a__,
                             __Inner__,
                             <__Extractor__ as ExtractField<__Tag__>>::Remainder,
@@ -198,7 +204,7 @@ snapshot_cgp_component! {
             '__a__,
             __Inner__,
             __Extractor__,
-        > __AreaCalculator__method__area<'__a__, __Inner__, __Extractor__> for Void
+        > __CgpDispatchWalk__AreaCalculator__area<'__a__, __Inner__, __Extractor__> for Void
         where
             __Extractor__: FinalizeExtract,
         {
@@ -209,14 +215,14 @@ snapshot_cgp_component! {
         impl<__Context__, __Inner__> AreaCalculator<__Context__> for UseDispatch<__Inner__>
         where
             __Context__: HasFields + HasExtractorRef,
-            for<'__a__> <__Context__ as HasFields>::Fields: __AreaCalculator__method__area<
+            for<'__a__> <__Context__ as HasFields>::Fields: __CgpDispatchWalk__AreaCalculator__area<
                 '__a__,
                 __Inner__,
                 <__Context__ as HasExtractorRef>::ExtractorRef<'__a__>,
             >,
         {
             fn area(__arg_0__: &__Context__) -> f64 {
-                <<__Context__ as HasFields>::Fields as __AreaCalculator__method__area<
+                <<__Context__ as HasFields>::Fields as __CgpDispatchWalk__AreaCalculator__area<
                     '_,
                     __Inner__,
                     _,
@@ -227,7 +233,7 @@ snapshot_cgp_component! {
         for UseDispatch<__Inner__>
         where
             __Context__: HasFields + HasExtractorRef,
-            for<'__a__> <__Context__ as HasFields>::Fields: __AreaCalculator__method__area<
+            for<'__a__> <__Context__ as HasFields>::Fields: __CgpDispatchWalk__AreaCalculator__area<
                 '__a__,
                 __Inner__,
                 <__Context__ as HasExtractorRef>::ExtractorRef<'__a__>,
@@ -238,9 +244,9 @@ snapshot_cgp_component! {
 }
 
 // Shows: for `CanPriceAsync<T>` with an `#[async_trait]` method and `#[dispatch] value: &T`, a
-// walk trait `__AsyncPricer__method__price` without a lifetime parameter, whose `Either` impl
-// bounds the extractor's value by `Borrow<__Value__>` and passes `Borrow::borrow(&__value__)` to
-// `Inner`, and a `UseDispatch` impl bounded `for<'__a__>` over `T::ExtractorRef<'__a__>` that
+// walk trait `__CgpDispatchWalk__AsyncPricer__price` without a lifetime parameter, whose `Either`
+// impl bounds the extractor's value by `Borrow<__Value__>` and passes `Borrow::borrow(&__value__)`
+// to `Inner`, and a `UseDispatch` impl bounded `for<'__a__>` over `T::ExtractorRef<'__a__>` that
 // awaits the walk's future, with its `IsProviderFor` impl under the same bounds.
 snapshot_cgp_component! {
     #[cgp_component(AsyncPricer)]
@@ -250,11 +256,11 @@ snapshot_cgp_component! {
         async fn price(&self, #[dispatch] value: &T) -> u32;
     }
 
-    expand_async_pricer(output, only: ["__AsyncPricer__", "UseDispatch"]) {
+    expand_async_pricer(output, only: ["__CgpDispatch", "UseDispatch"]) {
         insta::assert_snapshot!(output, @"
         #[doc(hidden)]
         #[allow(non_camel_case_types)]
-        pub trait __AsyncPricer__method__price<__Context__, __Inner__, __Extractor__> {
+        pub trait __CgpDispatchWalk__AsyncPricer__price<__Context__, __Inner__, __Extractor__> {
             fn dispatch(
                 __arg_0__: &__Context__,
                 __arg_1__: __Extractor__,
@@ -267,13 +273,13 @@ snapshot_cgp_component! {
             __Tag__,
             __Value__,
             __Rest__,
-        > __AsyncPricer__method__price<__Context__, __Inner__, __Extractor__>
+        > __CgpDispatchWalk__AsyncPricer__price<__Context__, __Inner__, __Extractor__>
         for Either<Field<__Tag__, __Value__>, __Rest__>
         where
             __Extractor__: ExtractField<__Tag__>,
             <__Extractor__ as ExtractField<__Tag__>>::Value: ::core::borrow::Borrow<__Value__>,
             __Inner__: AsyncPricer<__Context__, __Value__>,
-            __Rest__: __AsyncPricer__method__price<
+            __Rest__: __CgpDispatchWalk__AsyncPricer__price<
                 __Context__,
                 __Inner__,
                 <__Extractor__ as ExtractField<__Tag__>>::Remainder,
@@ -299,7 +305,7 @@ snapshot_cgp_component! {
                                 .await
                         }
                         ::core::result::Result::Err(__remainder__) => {
-                            <__Rest__ as __AsyncPricer__method__price<
+                            <__Rest__ as __CgpDispatchWalk__AsyncPricer__price<
                                 __Context__,
                                 __Inner__,
                                 <__Extractor__ as ExtractField<__Tag__>>::Remainder,
@@ -314,7 +320,7 @@ snapshot_cgp_component! {
             __Context__,
             __Inner__,
             __Extractor__,
-        > __AsyncPricer__method__price<__Context__, __Inner__, __Extractor__> for Void
+        > __CgpDispatchWalk__AsyncPricer__price<__Context__, __Inner__, __Extractor__> for Void
         where
             __Extractor__: FinalizeExtract,
         {
@@ -329,14 +335,14 @@ snapshot_cgp_component! {
         impl<__Context__, T, __Inner__> AsyncPricer<__Context__, T> for UseDispatch<__Inner__>
         where
             T: HasFields + HasExtractorRef,
-            for<'__a__> <T as HasFields>::Fields: __AsyncPricer__method__price<
+            for<'__a__> <T as HasFields>::Fields: __CgpDispatchWalk__AsyncPricer__price<
                 __Context__,
                 __Inner__,
                 <T as HasExtractorRef>::ExtractorRef<'__a__>,
             >,
         {
             async fn price(__arg_0__: &__Context__, __arg_1__: &T) -> u32 {
-                <<T as HasFields>::Fields as __AsyncPricer__method__price<
+                <<T as HasFields>::Fields as __CgpDispatchWalk__AsyncPricer__price<
                     __Context__,
                     __Inner__,
                     _,
@@ -348,7 +354,7 @@ snapshot_cgp_component! {
         for UseDispatch<__Inner__>
         where
             T: HasFields + HasExtractorRef,
-            for<'__a__> <T as HasFields>::Fields: __AsyncPricer__method__price<
+            for<'__a__> <T as HasFields>::Fields: __CgpDispatchWalk__AsyncPricer__price<
                 __Context__,
                 __Inner__,
                 <T as HasExtractorRef>::ExtractorRef<'__a__>,

@@ -119,10 +119,16 @@ fn formats_the_selected_items_of_a_real_expansion() {
     )
     .unwrap();
 
-    let view =
-        pretty_format_view(tokens, &["__Caller__".to_owned(), "UseDispatch".to_owned()]).unwrap();
+    let view = pretty_format_view(
+        tokens,
+        &["__CgpDispatch".to_owned(), "UseDispatch".to_owned()],
+    )
+    .unwrap();
 
-    assert!(view.contains("pub trait __Caller__method__call"), "{view}");
+    assert!(
+        view.contains("pub trait __CgpDispatchWalk__Caller__call"),
+        "{view}"
+    );
     assert!(view.contains("for UseDispatch<__Inner__>"), "{view}");
     assert!(!view.contains("pub trait CanCall"), "{view}");
     assert!(!view.contains("pub struct CallerComponent"), "{view}");

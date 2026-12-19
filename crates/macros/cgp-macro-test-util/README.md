@@ -113,7 +113,7 @@ snapshot_cgp_component! {
         fn area(#[dispatch] &self) -> f64;
     }
 
-    expand_area_calculator(output, only: ["__AreaCalculator__", "UseDispatch"]) {
+    expand_area_calculator(output, only: ["__CgpDispatch", "UseDispatch"]) {
         insta::assert_snapshot!(output, @"...the walk and the UseDispatch impls...")
     }
 }
