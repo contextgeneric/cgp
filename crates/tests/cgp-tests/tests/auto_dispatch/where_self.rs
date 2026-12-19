@@ -2,11 +2,14 @@
 //! `where Self: Sized`.
 //!
 //! A trait-level `where Self: Clone` bounds every implementer, as a supertrait does, so it
-//! bounds the enum and each payload. A method's `where Self: Sized` holds for the enum and for
+//! bounds the enum and each payload, and so does a bound on a supertrait's type, as
+//! `where Self::Error: Debug`. A method's `where Self: Sized` holds for the enum and for
 //! each sized payload, and the walk keeps it.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
+
+use core::fmt::Debug;
 
 use cgp::prelude::*;
 
@@ -95,4 +98,51 @@ fn where_self_bounds_the_enum_and_its_payloads() {
 fn self_sized_method_dispatches_to_the_held_variant() {
     assert_eq!(Shape::Circle(Circle).sides(), 0, "the first variant");
     assert_eq!(Shape::Square(Square).sides(), 4, "the last variant");
+}
+
+pub trait HasErrorKind {
+    type Error;
+}
+
+impl HasErrorKind for Shape {
+    type Error = String;
+}
+
+impl HasErrorKind for Circle {
+    type Error = String;
+}
+
+impl HasErrorKind for Square {
+    type Error = String;
+}
+
+#[cgp_auto_dispatch]
+pub trait HasCorners: HasErrorKind
+where
+    Self::Error: Debug,
+{
+    fn corners(&self) -> u8;
+}
+
+impl HasCorners for Circle {
+    fn corners(&self) -> u8 {
+        0
+    }
+}
+
+impl HasCorners for Square {
+    fn corners(&self) -> u8 {
+        4
+    }
+}
+
+// Property: for all variants `Shape::V(p)`, `Shape::V(p).corners()` returns `p.corners()` for a
+//   trait whose `where` clause bounds a supertrait's type on `Self`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: `Square` is `Shape`'s second variant, so its call misses the walk's first step.
+#[test]
+fn where_on_a_supertrait_type_bounds_the_enum_and_its_payloads() {
+    assert_eq!(Shape::Circle(Circle).corners(), 0, "the first variant");
+    assert_eq!(Shape::Square(Square).corners(), 4, "the last variant");
 }

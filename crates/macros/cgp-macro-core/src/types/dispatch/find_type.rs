@@ -118,3 +118,44 @@ impl<'ast> Visit<'ast> for DispatchedTypeFinder<'_> {
         visit::visit_type_path(self, type_path);
     }
 }
+
+/// An associated type projected on `Self`: `Self::X`, or `<Self as Tr>::X` with the trait `Tr`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SelfProjection<'a> {
+    /// The trait's name for `<Self as Tr>::X`, its path's last segment, or `None` for `Self::X`.
+    pub trait_ident: Option<&'a Ident>,
+    /// The associated type's name, `X`.
+    pub assoc_ident: &'a Ident,
+}
+
+/// The associated type that `type_path` projects on `Self`, or `None` for any other path.
+///
+/// Postcondition: `Some` exactly when `type_path` is `Self::X`, without a leading `::`, or
+/// `<Self as Tr>::X` whose path ends at `X`.
+pub fn self_projection(type_path: &TypePath) -> Option<SelfProjection<'_>> {
+    let segments = &type_path.path.segments;
+
+    match &type_path.qself {
+        None if type_path.path.leading_colon.is_none()
+            && segments.len() == 2
+            && segments[0].ident == "Self" =>
+        {
+            Some(SelfProjection {
+                trait_ident: None,
+                assoc_ident: &segments[1].ident,
+            })
+        }
+        Some(qself)
+            if matches!(&*qself.ty, Type::Path(inner)
+                if inner.qself.is_none() && inner.path.is_ident("Self"))
+                && qself.position >= 1
+                && qself.position + 1 == segments.len() =>
+        {
+            Some(SelfProjection {
+                trait_ident: Some(&segments[qself.position - 1].ident),
+                assoc_ident: &segments[qself.position].ident,
+            })
+        }
+        _ => None,
+    }
+}

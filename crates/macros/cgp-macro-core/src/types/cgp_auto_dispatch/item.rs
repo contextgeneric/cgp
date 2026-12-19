@@ -2,7 +2,9 @@ use syn::visit::Visit;
 use syn::{Error, Ident, ItemTrait, TraitItem, TraitItemFn, TraitItemType, Type, TypePath};
 
 use crate::types::cgp_auto_dispatch::PreprocessedCgpAutoDispatch;
-use crate::types::dispatch::{DispatchMacro, associated_const_error, receiver_record};
+use crate::types::dispatch::{
+    DispatchMacro, associated_const_error, receiver_record, self_projection,
+};
 
 /// Raw input stage: the annotated trait. First stage of the `#[cgp_auto_dispatch]` pipeline.
 pub struct ItemCgpAutoDispatch {
@@ -117,18 +119,7 @@ impl<'ast> Visit<'ast> for OwnTypeFinder<'_> {
             return;
         }
 
-        let segments = &type_path.path.segments;
-        let projected = match &type_path.qself {
-            None if segments.len() == 2 && segments[0].ident == "Self" => Some(&segments[1].ident),
-            Some(qself)
-                if matches!(&*qself.ty, Type::Path(inner)
-                    if inner.qself.is_none() && inner.path.is_ident("Self"))
-                    && qself.position + 1 == segments.len() =>
-            {
-                segments.last().map(|segment| &segment.ident)
-            }
-            _ => None,
-        };
+        let projected = self_projection(type_path).map(|projection| projection.assoc_ident);
 
         if let Some(ident) = projected
             && self.own_types.contains(&ident)
@@ -175,16 +166,10 @@ impl<'ast> Visit<'ast> for OtherTraitProjection<'_> {
             return;
         }
 
-        if let Some(qself) = &type_path.qself
-            && matches!(&*qself.ty, Type::Path(inner)
-                if inner.qself.is_none() && inner.path.is_ident("Self"))
-            && qself.position >= 1
-            && type_path
-                .path
-                .segments
-                .iter()
-                .nth(qself.position - 1)
-                .is_some_and(|segment| &segment.ident != self.trait_ident)
+        if let Some(projection) = self_projection(type_path)
+            && projection
+                .trait_ident
+                .is_some_and(|trait_ident| trait_ident != self.trait_ident)
         {
             self.found = Some(Type::Path(type_path.clone()));
             return;

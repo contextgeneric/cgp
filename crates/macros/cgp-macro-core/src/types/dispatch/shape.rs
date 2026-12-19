@@ -9,7 +9,8 @@ use syn::{
 use super::projections::*;
 use crate::functions::parse_internal;
 use crate::types::dispatch::{
-    DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, where_predicate_mentions,
+    DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, self_projection,
+    where_predicate_mentions,
 };
 
 /// What every generated item shares, for the trait that the specification reads, a component's
@@ -242,29 +243,6 @@ pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
     generics
 }
 
-/// The associated type that `type_path` projects on `Self`, written `Self::X` or
-/// `<Self as Tr>::X` with `Tr` named `trait_ident`, or `None` for any other path.
-fn own_assoc_type_projected_on_self<'a>(
-    type_path: &'a syn::TypePath,
-    trait_ident: &Ident,
-) -> Option<&'a Ident> {
-    let segments = &type_path.path.segments;
-
-    match &type_path.qself {
-        None if segments.len() == 2 && segments[0].ident == "Self" => Some(&segments[1].ident),
-        Some(qself)
-            if matches!(&*qself.ty, Type::Path(inner)
-                if inner.qself.is_none() && inner.path.is_ident("Self"))
-                && qself.position >= 1
-                && qself.position + 1 == segments.len()
-                && &segments[qself.position - 1].ident == trait_ident =>
-        {
-            segments.last().map(|segment| &segment.ident)
-        }
-        _ => None,
-    }
-}
-
 /// Replaces `Self::X` and `<Self as Trait>::X` for each of the trait's own associated types `X`
 /// with its parameter, where `Trait` is named `trait_ident`; a projection through another trait
 /// names that trait's type, which stays.
@@ -276,8 +254,14 @@ pub(super) struct ReplaceSelfAssocTypes<'a> {
 impl VisitMut for ReplaceSelfAssocTypes<'_> {
     fn visit_type_mut(&mut self, ty: &mut Type) {
         if let Type::Path(type_path) = ty
-            && let Some(ident) = own_assoc_type_projected_on_self(type_path, self.trait_ident)
-            && let Some((_, param)) = self.assoc_types.iter().find(|(own, _)| own == ident)
+            && let Some(projection) = self_projection(type_path)
+            && projection
+                .trait_ident
+                .is_none_or(|trait_ident| trait_ident == self.trait_ident)
+            && let Some((_, param)) = self
+                .assoc_types
+                .iter()
+                .find(|(own, _)| own == projection.assoc_ident)
         {
             *ty = syn::parse_quote!(#param);
             return;
