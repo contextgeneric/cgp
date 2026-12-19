@@ -131,6 +131,8 @@ impl CanGreet for Square {
 
 // Property: for all variants `Shape::V(p)`, `Shape::V(p).greet() == p.greet()`, where
 //   `p.greet()` calls the supertrait's method on `p`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn subtrait_call_returns_the_held_variants_result() {

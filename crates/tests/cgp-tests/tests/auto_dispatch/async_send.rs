@@ -59,6 +59,8 @@ fn assert_send<T: Send>(value: T) -> T {
 // Property (assumed from the walk's lifetime-free form for async methods): for the concrete
 //   `FooBar` and each receiver form, the dispatched future is `Send`, and awaiting it gives
 //   the payload's result.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: each value is a local `FooBar`, so each borrow is shorter than `'static`.
 #[test]
 fn dispatched_futures_are_send() {

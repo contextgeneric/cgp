@@ -114,6 +114,8 @@ impl CheckCanCallFooBar for FooBar {}
 
 // Property: for all variants `FooBar::V(p)` and arguments `a`, `b`,
 //   `FooBar::V(p).call(a, b) == p.call(a, b)`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn call_with_borrowed_arguments_returns_the_held_variants_result() {

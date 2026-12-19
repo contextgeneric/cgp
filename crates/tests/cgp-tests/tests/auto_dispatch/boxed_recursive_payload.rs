@@ -38,6 +38,8 @@ impl CanEvaluate for Box<Expr> {
 //   can give it the blanket impl's `HasFields` bound; the payload's impl has no `where`
 //   clause, so its body's call on `Expr` is checked apart from the walk's bound.
 // Property: for all `e: Expr`, `Expr::Negate(Box::new(e)).evaluate() == -e.evaluate()`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: the nested value takes the `Negate` step twice before it reaches a `Literal`.
 #[test]
 fn an_enum_that_holds_itself_through_box_dispatches() {

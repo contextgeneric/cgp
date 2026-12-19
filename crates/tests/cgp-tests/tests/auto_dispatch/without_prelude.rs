@@ -59,6 +59,8 @@ impl HasSides for Square {
 // Handled: the expansion names each through `::cgp::macro_prelude`.
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`.
+// Relies on: `#[derive(cgp::prelude::CgpData)]`'s extractors, which yield each variant's
+//   payload and rule it out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn dispatch_works_beside_local_items_named_like_the_walks_names() {

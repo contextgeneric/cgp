@@ -50,6 +50,8 @@ impl HasName for Square {
 //   payloads' impls, so the two walks nest without a cycle.
 // Property: for all `i: Inner`, `Outer::Inner(i).name() == i.name()`, and
 //   `Outer::Leaf(l).name() == l.name()`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: the values reach both steps of the outer walk and both of the inner one.
 #[test]
 fn a_nested_enum_payload_dispatches_through_its_own_walk() {

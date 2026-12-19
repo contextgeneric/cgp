@@ -37,6 +37,8 @@ impl HasLabel for Side {
 //   so a miss passes the value on to the next variant.
 // Property: for both variants `Pair::V(s)`, `Pair::V(s).label() == s.label()` and
 //   `Pair::V(s).into_label() == s.into_label()`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: the two values hold different variants, so the walk takes its first step for
 //   `Left` and its second for `Right`.
 #[test]

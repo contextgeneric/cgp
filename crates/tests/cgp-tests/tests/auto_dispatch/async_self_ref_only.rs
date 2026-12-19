@@ -115,6 +115,8 @@ pub trait CheckCanCallFooBar: CanCall {}
 impl CheckCanCallFooBar for FooBar {}
 
 // Property: for all variants `FooBar::V(p)`, `FooBar::V(p).call().await == p.call().await`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn async_call_returns_the_held_variants_result() {

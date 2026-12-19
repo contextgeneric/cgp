@@ -52,6 +52,8 @@ impl CanScaleArea for Square {
 //   expansion declares no item named after the method alone.
 // Property: for all variants `Shape::V(p)`, each trait's `area` on `Shape::V(p)` returns
 //   what it returns on `p`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 #[test]
 fn method_names_beside_a_free_function_and_another_trait_dispatch() {
     let shape = Shape::Square(Square { side: 3.0 });

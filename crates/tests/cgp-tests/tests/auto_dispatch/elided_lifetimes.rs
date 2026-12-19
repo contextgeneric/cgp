@@ -175,6 +175,8 @@ impl CanMeasure for Square {
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`, and a borrow returned from `&self` lives as long as the enum, not as
 //   long as a borrowed argument.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn elided_lifetimes_keep_the_traits_elision() {

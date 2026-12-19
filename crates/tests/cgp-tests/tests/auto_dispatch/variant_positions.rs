@@ -86,6 +86,8 @@ fn check_every_form(mut value: impl HasId, expected: u8, position: &str) {
 //   whose `FinalizeExtract` call no value can reach.
 // Property: for all positions of `V` in the enum `E`, and each receiver form,
 //   `E::V(p).m() == p.m()`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: the four values hold the only, first, middle, and last variants.
 #[test]
 fn dispatch_reaches_every_variant_position() {

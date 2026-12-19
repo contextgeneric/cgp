@@ -36,6 +36,8 @@ impl HasKind for Square {
 }
 
 // Property: for all variants `Shape::V(p)`, `Shape::V(p).r#type() == p.r#type()`.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn raw_method_name_dispatches_to_each_variant() {

@@ -33,22 +33,17 @@ impl CanLocate for Bar {
 //   included, and each walk method takes the trait method's `#[track_caller]`.
 // Property: for every variant `FooBar::V(p)`, `FooBar::V(p).locate()` returns the location
 //   of that call, the same file and line as a `Location::caller()` read on the call's line.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Bar` is `FooBar`'s second variant, so its call passes the walk's first step.
 #[test]
 fn caller_location_passes_through_the_walk() {
-    let here = Location::caller();
-    let (foo, bar) = (FooBar::Foo(Foo).locate(), FooBar::Bar(Bar).locate());
+    // Each call and the `line!()` beside it share a line, whatever the formatting.
+    let (foo, foo_line) = (FooBar::Foo(Foo).locate(), line!());
+    let (bar, bar_line) = (FooBar::Bar(Bar).locate(), line!());
 
-    for (location, variant) in [(foo, "Foo"), (bar, "Bar")] {
-        assert_eq!(
-            location.file(),
-            here.file(),
-            "the file of the call on {variant}"
-        );
-        assert_eq!(
-            location.line(),
-            here.line() + 1,
-            "the line of the call on {variant}"
-        );
+    for (location, line, variant) in [(foo, foo_line, "Foo"), (bar, bar_line, "Bar")] {
+        assert_eq!(location.file(), file!(), "the file on {variant}");
+        assert_eq!(location.line(), line, "the line on {variant}");
     }
 }

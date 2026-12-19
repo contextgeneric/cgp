@@ -1,4 +1,4 @@
-use syn::{Error, FnArg, GenericParam, ItemTrait, TraitItem, TraitItemFn};
+use syn::{Error, GenericParam, ItemTrait, TraitItem, TraitItemFn};
 
 use crate::types::cgp_auto_dispatch::PreprocessedCgpAutoDispatch;
 use crate::types::dispatch::receiver_record;
@@ -13,7 +13,8 @@ impl ItemCgpAutoDispatch {
     /// Checks that every trait item is a method the macro can dispatch, yielding the next stage.
     ///
     /// Errors, at the first item that has one: an item other than a method; then, in a method, a
-    /// type or const generic parameter, a missing or typed receiver, and an untyped argument.
+    /// type or const generic parameter, and a missing or typed receiver. `syn` already rejects a
+    /// receiver after a method's first input.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpAutoDispatch> {
         for item in &self.item_trait.items {
             match item {
@@ -45,15 +46,6 @@ fn check_method(method: &TraitItemFn) -> syn::Result<()> {
     }
 
     receiver_record(method)?;
-
-    for input in method.sig.inputs.iter().skip(1) {
-        if let FnArg::Receiver(_) = input {
-            return Err(Error::new_spanned(
-                input,
-                "Dispatcher method arguments must be typed",
-            ));
-        }
-    }
 
     Ok(())
 }

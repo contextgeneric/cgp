@@ -53,6 +53,8 @@ impl_can_pick!(Last, 3);
 //   payload's call on a match and to the rest of the walk on a miss.
 // Property: for all values `v` and arguments `a`, `b`, each form `m` gives
 //   `v.m(a, b) == p.m(a, b)` for the payload `p` that `v` holds.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: the value sits in the last variant, so the arguments pass through two missed
 //   steps; the arguments share a type and have distinct values, so a swap changes the result.
 #[test]

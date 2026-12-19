@@ -69,6 +69,8 @@ impl CanCall for Bar {
 //   and `ExtractField::extract_field`.
 // Property: for all variants `FooBar::V(p)`, each method on `FooBar::V(p)` returns what it
 //   returns on `p`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn walk_calls_stay_unambiguous_beside_imported_traits() {

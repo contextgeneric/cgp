@@ -68,6 +68,8 @@ use traits::{HasName, HasSides};
 // Handled: each walk trait takes the trait's own visibility.
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`, called from outside the trait's and the enum's modules.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn dispatch_works_across_modules() {
