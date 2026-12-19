@@ -1,6 +1,8 @@
-//! The walk's lifetime case for each form, lifetime kind, and target, checked through the real
-//! `#[cgp_component]` expansion: the lifetimes the walk trait takes, and the bound with which the
-//! `UseDispatch` impl requires the walk. The expected cases come from the walk's lifetime rules in
+//! What each walk lifetime case gives the real `#[cgp_component]` expansion, under each target:
+//! the lifetimes the walk trait takes, and the bound with which the `UseDispatch` impl requires
+//! the walk. The `dispatch_walk` target's `walk_lifetimes.rs` checks which case each marked input
+//! takes over its whole domain, so this file samples each case once per target. The expected
+//! expansion comes from the walk's lifetime rules in
 //! cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dispatch.md, *Behavior and corner
 //! cases*.
 
@@ -117,17 +119,16 @@ fn check_case(case: &Case) {
     }
 }
 
-// Property: for every marked input, the walk's lifetime case follows its form and its lifetime:
-//   an owned form takes no lifetime; a borrow that names a lifetime the method does not declare,
-//   a trait lifetime or `'static`, is fixed at it, with the dispatched type outliving it; any other
-//   borrow is quantified at `'__a__`, which the walk takes as a parameter unless the method is
-//   async and its signature names `'__a__` only in the marked input; only a fixed walk bounds the
-//   dispatched type by a lifetime.
-// Inputs: the small domain of form (owned, `&`, `&mut`), lifetime kind (elided, method, trait,
-//   `'static`), asynchrony, and a lifetime named outside the marked input, under both targets,
-//   with each case named in the failure message.
+// Property: for every walk lifetime case, the expansion gives the walk and `UseDispatch` its
+//   lifetimes: an owned walk takes none; a walk fixed at a lifetime keeps it, with the dispatched
+//   type outliving it; a quantified walk takes `'__a__` as a parameter, unless it is lifetime-free,
+//   and `UseDispatch` bounds it `for<'__a__>`; only a fixed walk bounds the dispatched type by a
+//   lifetime.
+// Relies on: classify_walk_lifetime's postcondition and the `dispatch_walk` target's test of it.
+// Inputs: each case under both targets, the fixed case at a trait lifetime and at `'static`,
+//   whose walk parameters differ, each named in the failure message.
 #[test]
-fn each_marked_input_takes_its_walk_lifetime_case() {
+fn each_walk_lifetime_case_gives_the_expansion_its_lifetimes() {
     let cases = [
         Case {
             name: "receiver, owned",
@@ -144,16 +145,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             item: quote! {
                 #[derive_dispatch]
                 pub trait CanM { fn m(#[dispatch] &self) -> u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, `&`, method lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { fn m<'b>(#[dispatch] &'b self) -> &'b str; }
             },
             param: "__Context__",
             walk_lifetimes: &["'__a__"],
@@ -180,36 +171,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             use_bound: UseBound::Fixed("'static"),
         },
         Case {
-            name: "receiver, `&mut`, elided",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { fn m(#[dispatch] &mut self, k: u8); }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, `&mut`, trait lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<'t> { fn m(#[dispatch] &'t mut self) -> &'t mut u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'t"],
-            use_bound: UseBound::Fixed("'t"),
-        },
-        Case {
-            name: "receiver, async owned",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m(#[dispatch] self) -> u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Plain,
-        },
-        Case {
             name: "receiver, async `&`, lifetime only in the receiver",
             item: quote! {
                 #[derive_dispatch]
@@ -217,76 +178,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             },
             param: "__Context__",
             walk_lifetimes: &[],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, async `&`, output borrows the receiver",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m(#[dispatch] &self) -> &str; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, async `&mut`, lifetime only in the receiver",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m(#[dispatch] &mut self) -> u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, `&mut`, method lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { fn m<'b>(#[dispatch] &'b mut self) -> &'b mut u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, `&mut`, `'static`",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { fn m(#[dispatch] &'static mut self) -> u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Fixed("'static"),
-        },
-        Case {
-            name: "receiver, async `&mut`, output borrows the receiver",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m(#[dispatch] &mut self) -> &mut u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, async `&`, method lifetime only in the receiver",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m<'b>(#[dispatch] &'b self) -> u8; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "receiver, async `&`, method lifetime named in the output",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM { async fn m<'b>(#[dispatch] &'b self) -> &'b str; }
-            },
-            param: "__Context__",
-            walk_lifetimes: &["'__a__"],
             use_bound: UseBound::Quantified,
         },
         Case {
@@ -304,16 +195,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             item: quote! {
                 #[derive_dispatch]
                 pub trait CanM<T> { fn m(&self, #[dispatch] value: &T) -> u8; }
-            },
-            param: "T",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "argument, `&`, method lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { fn m<'b>(&self, #[dispatch] value: &'b T) -> &'b str; }
             },
             param: "T",
             walk_lifetimes: &["'__a__"],
@@ -340,26 +221,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             use_bound: UseBound::Fixed("'static"),
         },
         Case {
-            name: "argument, `&mut`, elided",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { fn m(&self, #[dispatch] value: &mut T); }
-            },
-            param: "T",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "argument, `&mut`, method lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { fn m<'b>(&self, #[dispatch] value: &'b mut T) -> &'b mut u8; }
-            },
-            param: "T",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
             name: "argument, async `&`, lifetime only in the argument",
             item: quote! {
                 #[derive_dispatch]
@@ -367,58 +228,6 @@ fn each_marked_input_takes_its_walk_lifetime_case() {
             },
             param: "T",
             walk_lifetimes: &[],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "argument, async `&`, lifetime named in another input and the output",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> {
-                    async fn m<'b>(&self, #[dispatch] value: &'b T, other: &'b str) -> &'b str;
-                }
-            },
-            param: "T",
-            walk_lifetimes: &["'__a__"],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "argument, `&mut`, trait lifetime",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<'t, T> { fn m(&self, #[dispatch] value: &'t mut T) -> &'t mut u8; }
-            },
-            param: "T",
-            walk_lifetimes: &["'t"],
-            use_bound: UseBound::Fixed("'t"),
-        },
-        Case {
-            name: "argument, `&mut`, `'static`",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { fn m(&self, #[dispatch] value: &'static mut T) -> u8; }
-            },
-            param: "T",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Fixed("'static"),
-        },
-        Case {
-            name: "argument, async `&mut`, lifetime only in the argument",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { async fn m(&self, #[dispatch] value: &mut T) -> u8; }
-            },
-            param: "T",
-            walk_lifetimes: &[],
-            use_bound: UseBound::Quantified,
-        },
-        Case {
-            name: "argument, async `&mut`, method lifetime named in another input and the output",
-            item: quote! {
-                #[derive_dispatch]
-                pub trait CanM<T> { async fn m<'b>(&self, #[dispatch] value: &'b mut T, other: &'b str) -> &'b str; }
-            },
-            param: "T",
-            walk_lifetimes: &["'__a__"],
             use_bound: UseBound::Quantified,
         },
     ];
