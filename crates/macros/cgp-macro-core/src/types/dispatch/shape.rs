@@ -2,17 +2,14 @@ use quote::format_ident;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    GenericArgument, GenericParam, Generics, Ident, ImplItem, ItemImpl, ItemTrait, PathArguments,
-    Type, TypeParamBound, WherePredicate,
+    GenericArgument, GenericParam, Generics, Ident, PathArguments, Type, TypeParamBound,
+    WherePredicate,
 };
 
 use super::projections::*;
-use super::walk::*;
-use crate::exports::{HasFields, UseDispatch};
 use crate::functions::parse_internal;
 use crate::types::dispatch::{
-    DispatchCallee, DispatchSpec, DispatchTarget, assoc_helper_ident, dispatched_bounds,
-    where_predicate_mentions,
+    DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, where_predicate_mentions,
 };
 
 /// What every generated item shares: the provider trait's parameters without `P`, its bounds
@@ -180,83 +177,6 @@ impl TraitShape {
     /// The bounds that mention `P`, rewritten for `__Value__`.
     pub(super) fn value_predicates(&self) -> Vec<WherePredicate> {
         dispatched_bounds(&self.generics, &self.param, &syn::parse_quote!(__Value__))
-    }
-
-    /// The `UseDispatch<__Inner__>` impl of the provider trait.
-    pub(super) fn to_use_dispatch_impl(
-        &self,
-        walks: &[MethodWalk],
-        provider_trait: &ItemTrait,
-    ) -> syn::Result<ItemImpl> {
-        let param = &self.param;
-        let provider_ident = &self.provider_ident;
-        let provider_args = self.provider_args(&parse_internal!(#param));
-        let other_args = &self.other_args;
-        let callee_args = self.callee.walk_args();
-        let assoc_params = self.assoc_params();
-
-        let mut generics = self.generics.clone();
-        generics.params.extend(self.callee.walk_params());
-
-        for param_ident in &assoc_params {
-            generics.params.push(parse_internal!(#param_ident));
-        }
-
-        let mut predicates: Vec<WherePredicate> = Vec::new();
-
-        let mut extractor_traits: Vec<Type> = Vec::new();
-        for walk in walks {
-            let extractor_trait = walk.form.extractor_trait();
-            if !extractor_traits.iter().any(|ty| ty == &extractor_trait) {
-                extractor_traits.push(extractor_trait);
-            }
-        }
-
-        predicates.push(parse_internal!(#param: #HasFields #(+ #extractor_traits)*));
-
-        for ((ident, assoc_param), bounds) in self.assoc_types.iter().zip(&self.assoc_bounds) {
-            let helper_ident = assoc_helper_ident(&self.provider_ident, ident);
-            predicates.push(parse_internal! {
-                <#param as #HasFields>::Fields:
-                    #helper_ident < #(#other_args,)* #(#callee_args,)* #ident = #assoc_param >
-            });
-
-            if !bounds.is_empty() {
-                predicates.push(parse_internal!(#assoc_param: #bounds));
-            }
-        }
-
-        for walk in walks {
-            predicates.extend(walk.to_use_dispatch_predicates(self)?);
-        }
-
-        generics.make_where_clause().predicates.extend(predicates);
-
-        let mut items: Vec<ImplItem> = Vec::new();
-
-        for (ident, assoc_param) in &self.assoc_types {
-            items.push(parse_internal!(type #ident = #assoc_param;));
-        }
-
-        for walk in walks {
-            items.push(ImplItem::Fn(walk.to_use_dispatch_method(self)?));
-        }
-
-        Ok(ItemImpl {
-            attrs: provider_trait.attrs.clone(),
-            defaultness: None,
-            unsafety: provider_trait.unsafety,
-            impl_token: Default::default(),
-            generics,
-            trait_: Some((
-                None,
-                parse_internal!(#provider_ident < #(#provider_args),* >),
-                Default::default(),
-            )),
-            self_ty: Box::new(parse_internal!(#UseDispatch<__Inner__>)),
-            brace_token: Default::default(),
-            items,
-        })
     }
 }
 

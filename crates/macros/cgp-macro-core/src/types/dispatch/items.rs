@@ -1,16 +1,16 @@
-use syn::{Error, Ident, Item, ItemImpl, ItemTrait};
+use syn::{Error, Ident, Item, ItemTrait};
 
 use super::shape::*;
 use super::walk::*;
-use crate::types::dispatch::{DispatchRecords, DispatchSpec, DispatchTarget};
+use crate::types::dispatch::{DispatchEntry, DispatchRecords, DispatchSpec, DispatchTarget};
 
 /// The items generated for one `#[derive_dispatch]` component.
 pub struct DispatchItems {
     /// The hidden helper and walk traits with their impls, in order: one helper per associated
     /// type, then one walk per method.
     pub items: Vec<Item>,
-    /// The impl of the provider trait for `UseDispatch<__Inner__>`.
-    pub use_dispatch_impl: ItemImpl,
+    /// What the `UseDispatch` impl of the provider trait needs, apart from its header.
+    pub entry: DispatchEntry,
 }
 
 /// Generates the walk for a component that dispatches on an argument of type parameter `P`.
@@ -20,9 +20,9 @@ pub struct DispatchItems {
 /// method's arguments in the consumer trait's order, its receiver first as the context argument.
 ///
 /// Postcondition: one helper trait with its `Either` impl per associated type, then one walk
-/// trait with its `Either` and `Void` impls per method, in the trait's order, and the
-/// `UseDispatch` impl, whose method `m` calls `m`'s walk with the marked argument's extractor in
-/// its place and every other argument by position. The `Either` impl of a walk calls `__Inner__`
+/// trait with its `Either` and `Void` impls per method, in the trait's order, and the entry of
+/// the `UseDispatch` impl, whose method `m` calls `m`'s walk with the marked argument's extractor
+/// in its place and every other argument by position. The `Either` impl of a walk calls `__Inner__`
 /// on a matched payload with the other arguments unchanged, and passes the remainder and the
 /// same arguments to the rest of the walk on a miss. A walk method carries the provider method's
 /// `#[track_caller]` and no other attribute of it.
@@ -40,7 +40,7 @@ pub fn to_argument_dispatch_items(
 
     // Argument dispatch reads no context, so `param` stands in for it.
     let spec = DispatchSpec::for_component(provider_trait, consumer_trait, records, param)?;
-    build_dispatch_items(&spec, provider_trait)
+    build_dispatch_items(&spec)
 }
 
 /// Generates the walk for a component whose methods mark their receiver, so it dispatches on
@@ -52,11 +52,11 @@ pub fn to_argument_dispatch_items(
 ///
 /// Postcondition: the items of [`to_argument_dispatch_items`] with the context in the role of
 /// `P`: each walk drops the context argument, its `Either` impl calls `__Inner__` with the
-/// payload as the context, and the `UseDispatch` impl reads the extractor from the context.
+/// payload as the context, and the entry reads the extractor from the context.
 /// Each type in `records.imported_types` that a method's signature projects on the context, as
 /// `<__Context__ as Tr>::X`, becomes a walk parameter such as `__X__`. The `Either` impl requires
-/// the payload to share it through `__Value__: Tr<X = __X__>`, and the `UseDispatch` impl sets
-/// it to the context's projection.
+/// the payload to share it through `__Value__: Tr<X = __X__>`, and the entry sets it to the
+/// context's projection.
 pub fn to_receiver_dispatch_items(
     provider_trait: &ItemTrait,
     consumer_trait: &ItemTrait,
@@ -71,15 +71,11 @@ pub fn to_receiver_dispatch_items(
     }
 
     let spec = DispatchSpec::for_component(provider_trait, consumer_trait, records, context_ident)?;
-    build_dispatch_items(&spec, provider_trait)
+    build_dispatch_items(&spec)
 }
 
-/// The items for the trait that `spec` describes, with the `UseDispatch` impl taking
-/// `provider_trait`'s attributes and safety.
-pub(super) fn build_dispatch_items(
-    spec: &DispatchSpec,
-    provider_trait: &ItemTrait,
-) -> syn::Result<DispatchItems> {
+/// The items for the trait that `spec` describes.
+pub(super) fn build_dispatch_items(spec: &DispatchSpec) -> syn::Result<DispatchItems> {
     let shape = TraitShape::new(spec)?;
 
     let mut items = Vec::new();
@@ -96,10 +92,7 @@ pub(super) fn build_dispatch_items(
         walks.push(walk);
     }
 
-    let use_dispatch_impl = shape.to_use_dispatch_impl(&walks, provider_trait)?;
+    let entry = shape.to_entry(&walks)?;
 
-    Ok(DispatchItems {
-        items,
-        use_dispatch_impl,
-    })
+    Ok(DispatchItems { items, entry })
 }

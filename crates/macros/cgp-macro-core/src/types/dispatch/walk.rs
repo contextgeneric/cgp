@@ -17,7 +17,9 @@ use crate::exports::{
     HasFields, Void,
 };
 use crate::functions::parse_internal;
-use crate::types::dispatch::{DispatchForm, DispatchMethodSpec, walk_trait_ident};
+use crate::types::dispatch::{
+    DispatchEntryMethod, DispatchForm, DispatchMethodSpec, walk_trait_ident,
+};
 
 impl DispatchForm {
     pub(super) fn extractor_trait(&self) -> Type {
@@ -439,12 +441,8 @@ impl MethodWalk {
         }
     }
 
-    /// The `UseDispatch` impl's method, which calls the walk with the marked argument's
-    /// extractor.
-    pub(super) fn to_use_dispatch_method(
-        &self,
-        shape: &TraitShape,
-    ) -> syn::Result<syn::ImplItemFn> {
+    /// The entry's method, which calls the walk with the marked argument's extractor.
+    pub(super) fn to_entry_method(&self, shape: &TraitShape) -> syn::Result<DispatchEntryMethod> {
         let param = &shape.param;
         let walk_ident = &self.walk_ident;
         let marked = positional_ident(self.marked_index);
@@ -476,12 +474,9 @@ impl MethodWalk {
             parse_internal!({ #call })
         };
 
-        Ok(syn::ImplItemFn {
-            attrs: Vec::new(),
-            vis: syn::Visibility::Inherited,
-            defaultness: None,
-            sig,
-            block,
+        Ok(DispatchEntryMethod {
+            signature: sig,
+            body: block,
         })
     }
 }
