@@ -3,7 +3,8 @@
 //! a method without a `self` receiver, a typed receiver such as `self: Box<Self>`, and any
 //! attribute argument. It also rejects `Self` outside the receiver: in an argument, in a return
 //! type, in a method's bounds other than `Self: Sized`, and a supertrait's associated type
-//! projected on `Self`; and a trait `where` clause that names the trait's own associated type.
+//! projected on `Self`, also through a supertrait whose type shares an own type's name; and a
+//! trait `where` clause that names the trait's own associated type.
 //! Each case pins the rejection's message.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
@@ -92,7 +93,7 @@ fn rejects_attribute_arguments() {
 fn rejects_generic_associated_type() {
     assert_macro_rejects_with(
         "cgp_auto_dispatch with a generic associated type",
-        "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters",
+        "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters or a `where` clause",
         || {
             cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
@@ -218,6 +219,26 @@ fn rejects_where_clause_on_own_associated_type() {
                         type Unit;
 
                         fn unit(&self) -> Self::Unit;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_supertrait_projection_named_as_an_own_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with `<Self as Other>::Unit` beside its own `Unit`",
+        "the method `other`'s signature projects a supertrait's associated type on `Self`, which `#[cgp_auto_dispatch]` cannot require each payload to share",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit: HasOtherUnit {
+                        type Unit;
+
+                        fn other(&self) -> <Self as HasOtherUnit>::Unit;
                     }
                 ),
             )

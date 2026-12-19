@@ -2,7 +2,8 @@
 //!
 //! The walk's method keeps the parameters, each variant's bound names none of them, and every
 //! call through the walk names them explicitly, so a parameter that no input names still reaches
-//! the payload.
+//! the payload. The explicit arguments sit beside an `impl Trait` argument and an early-bound
+//! lifetime, which they leave to inference.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
@@ -174,4 +175,58 @@ fn count_passes_each_method_parameter_to_the_held_variant() {
     assert_eq!(FooBar::Bar(Bar).repeat::<1>(), ["bar"], "repeat on Bar");
     assert_eq!(FooBar::Foo(Foo).make::<u8>(), "foo 0", "make on Foo");
     assert_eq!(FooBar::Bar(Bar).make::<bool>(), "bar false", "make on Bar");
+}
+
+#[cgp_auto_dispatch]
+pub trait CanMix {
+    /// `T` beside an `impl Trait` argument, which takes no explicit argument.
+    fn mix<T: Display>(&self, first: impl Display, second: T) -> String;
+
+    /// `T` beside the early-bound `'a`, which the call leaves to inference.
+    fn pick<'a, T>(&self, items: &'a [T]) -> &'a T
+    where
+        T: 'a;
+}
+
+impl CanMix for Foo {
+    fn mix<T: Display>(&self, first: impl Display, second: T) -> String {
+        format!("foo {first} {second}")
+    }
+
+    fn pick<'a, T>(&self, items: &'a [T]) -> &'a T
+    where
+        T: 'a,
+    {
+        &items[0]
+    }
+}
+
+impl CanMix for Bar {
+    fn mix<T: Display>(&self, first: impl Display, second: T) -> String {
+        format!("bar {first} {second}")
+    }
+
+    fn pick<'a, T>(&self, items: &'a [T]) -> &'a T
+    where
+        T: 'a,
+    {
+        &items[items.len() - 1]
+    }
+}
+
+// Concern: the walk names a method's type parameters explicitly, and a call cannot name an
+//   `impl Trait` argument's type or a late-bound lifetime.
+// Handled: the explicit arguments list the method's type and const parameters only, which Rust
+//   accepts beside an `impl Trait` argument, and leave every lifetime to inference.
+// Property: for all variants `FooBar::V(p)`, `mix` and `pick` on `FooBar::V(p)` return what they
+//   return on `p`.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
+#[test]
+fn mixed_method_parameters_reach_the_held_variant() {
+    assert_eq!(FooBar::Foo(Foo).mix(1, 'x'), "foo 1 x", "mix on Foo");
+    assert_eq!(FooBar::Bar(Bar).mix("a", 2.5), "bar a 2.5", "mix on Bar");
+    assert_eq!(*FooBar::Foo(Foo).pick(&[1, 2, 3]), 1, "pick on Foo");
+    assert_eq!(*FooBar::Bar(Bar).pick(&[1, 2, 3]), 3, "pick on Bar");
 }

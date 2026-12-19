@@ -1,5 +1,5 @@
 use syn::visit::Visit;
-use syn::{Error, Ident, ItemTrait, TraitItem, TraitItemType, Type, TypePath};
+use syn::{Error, Ident, ItemTrait, TraitItem, TraitItemFn, TraitItemType, Type, TypePath};
 
 use crate::types::cgp_auto_dispatch::PreprocessedCgpAutoDispatch;
 use crate::types::dispatch::{DispatchMacro, associated_const_error, receiver_record};
@@ -16,8 +16,10 @@ impl ItemCgpAutoDispatch {
     ///
     /// Errors: first, a trait `where` clause that names one of the trait's own associated types;
     /// then, at the first item that has one, an associated const; an associated type with generic
-    /// parameters; an item other than a method or an associated type; and, in a method, a missing
-    /// or typed receiver. `syn` already rejects a receiver after a method's first input.
+    /// parameters or a `where` clause; an item other than a method or an associated type; and, in
+    /// a method, a missing or typed receiver, and a type projected on `Self` through another
+    /// trait, as `<Self as Other>::X`. `syn` already rejects a receiver after a method's first
+    /// input.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpAutoDispatch> {
         check_where_clause(&self.item_trait)?;
 
@@ -25,6 +27,7 @@ impl ItemCgpAutoDispatch {
             match item {
                 TraitItem::Fn(method) => {
                     receiver_record(method)?;
+                    check_projections(method, &self.item_trait.ident)?;
                 }
                 TraitItem::Type(item_type) => check_associated_type(item_type)?,
                 TraitItem::Const(item_const) => {
@@ -48,13 +51,14 @@ impl ItemCgpAutoDispatch {
     }
 }
 
-/// Rejects an associated type with generic parameters, whose helper trait would have to take
-/// them.
+/// Rejects an associated type with generic parameters or a `where` clause, whose helper trait
+/// would have to take them.
 fn check_associated_type(item_type: &TraitItemType) -> syn::Result<()> {
     if !item_type.generics.params.is_empty() || item_type.generics.where_clause.is_some() {
         return Err(Error::new_spanned(
             &item_type.generics,
-            "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters",
+            "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters or a \
+             `where` clause",
         ));
     }
 
@@ -130,6 +134,59 @@ impl<'ast> Visit<'ast> for OwnTypeFinder<'_> {
             && self.own_types.contains(&ident)
         {
             self.found = Some((Type::Path(type_path.clone()), ident.clone()));
+            return;
+        }
+
+        syn::visit::visit_type_path(self, type_path);
+    }
+}
+
+/// Rejects a type that `method` projects on `Self` through a trait other than `trait_ident`, as
+/// `<Self as Other>::X`, which names a supertrait's type even when the trait has its own `X`.
+fn check_projections(method: &TraitItemFn, trait_ident: &Ident) -> syn::Result<()> {
+    let mut finder = OtherTraitProjection {
+        trait_ident,
+        found: None,
+    };
+    finder.visit_signature(&method.sig);
+
+    match finder.found {
+        Some(ty) => Err(Error::new_spanned(
+            ty,
+            format!(
+                "the method `{}`'s signature projects a supertrait's associated type on `Self`, \
+                 which `#[cgp_auto_dispatch]` cannot require each payload to share",
+                method.sig.ident
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Finds the first `<Self as Tr>::X` whose `Tr` is not named `trait_ident`.
+struct OtherTraitProjection<'a> {
+    trait_ident: &'a Ident,
+    found: Option<Type>,
+}
+
+impl<'ast> Visit<'ast> for OtherTraitProjection<'_> {
+    fn visit_type_path(&mut self, type_path: &'ast TypePath) {
+        if self.found.is_some() {
+            return;
+        }
+
+        if let Some(qself) = &type_path.qself
+            && matches!(&*qself.ty, Type::Path(inner)
+                if inner.qself.is_none() && inner.path.is_ident("Self"))
+            && qself.position >= 1
+            && type_path
+                .path
+                .segments
+                .iter()
+                .nth(qself.position - 1)
+                .is_some_and(|segment| &segment.ident != self.trait_ident)
+        {
+            self.found = Some(Type::Path(type_path.clone()));
             return;
         }
 

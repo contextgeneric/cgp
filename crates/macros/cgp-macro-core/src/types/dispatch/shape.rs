@@ -93,6 +93,7 @@ impl TraitShape {
             .map(|assoc_type| {
                 let mut bounds = assoc_type.bounds.clone();
                 let mut replacer = ReplaceSelfAssocTypes {
+                    trait_ident: spec.prefix(),
                     assoc_types: &assoc_types,
                 };
 
@@ -242,8 +243,11 @@ pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
 }
 
 /// The associated type that `type_path` projects on `Self`, written `Self::X` or
-/// `<Self as Tr>::X`, or `None` for any other path.
-fn own_assoc_type_projected_on_self(type_path: &syn::TypePath) -> Option<&Ident> {
+/// `<Self as Tr>::X` with `Tr` named `trait_ident`, or `None` for any other path.
+fn own_assoc_type_projected_on_self<'a>(
+    type_path: &'a syn::TypePath,
+    trait_ident: &Ident,
+) -> Option<&'a Ident> {
     let segments = &type_path.path.segments;
 
     match &type_path.qself {
@@ -251,7 +255,9 @@ fn own_assoc_type_projected_on_self(type_path: &syn::TypePath) -> Option<&Ident>
         Some(qself)
             if matches!(&*qself.ty, Type::Path(inner)
                 if inner.qself.is_none() && inner.path.is_ident("Self"))
-                && qself.position + 1 == segments.len() =>
+                && qself.position >= 1
+                && qself.position + 1 == segments.len()
+                && &segments[qself.position - 1].ident == trait_ident =>
         {
             segments.last().map(|segment| &segment.ident)
         }
@@ -259,16 +265,18 @@ fn own_assoc_type_projected_on_self(type_path: &syn::TypePath) -> Option<&Ident>
     }
 }
 
-/// Replaces `Self::X` and `<Self as Tr>::X` for each of the trait's own associated types `X` with
-/// its parameter.
+/// Replaces `Self::X` and `<Self as Trait>::X` for each of the trait's own associated types `X`
+/// with its parameter, where `Trait` is named `trait_ident`; a projection through another trait
+/// names that trait's type, which stays.
 pub(super) struct ReplaceSelfAssocTypes<'a> {
+    pub(super) trait_ident: &'a Ident,
     pub(super) assoc_types: &'a [(Ident, Ident)],
 }
 
 impl VisitMut for ReplaceSelfAssocTypes<'_> {
     fn visit_type_mut(&mut self, ty: &mut Type) {
         if let Type::Path(type_path) = ty
-            && let Some(ident) = own_assoc_type_projected_on_self(type_path)
+            && let Some(ident) = own_assoc_type_projected_on_self(type_path, self.trait_ident)
             && let Some((_, param)) = self.assoc_types.iter().find(|(own, _)| own == ident)
         {
             *ty = syn::parse_quote!(#param);

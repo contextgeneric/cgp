@@ -75,6 +75,7 @@ impl MethodWalk {
 
         let mut signature = impl_signature.clone();
         let mut replacer = ReplaceSelfAssocTypes {
+            trait_ident: &shape.trait_ident,
             assoc_types: &shape.assoc_types,
         };
         replacer.visit_signature_mut(&mut signature);
