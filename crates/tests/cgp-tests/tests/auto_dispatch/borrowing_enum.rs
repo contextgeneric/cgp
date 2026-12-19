@@ -38,8 +38,8 @@ impl<'a> CanPrefix<'a> for Count {
 //   keeps `'a`, and the blanket impl bounds it at `'a` with `__Variants__: 'a`, without a
 //   `for<'__a__>` bound.
 // Property (assumed from `#[derive_dispatch]`'s receiver form, which the shared walk
-//   gives this macro): for all variants `Borrowing::V(p)`, `Borrowing::V(p).prefix() ==
-//   p.prefix()`, for a `Borrowing` shorter-lived than `'static`.
+//   gives this macro): for all variants `Borrowing::V(p)` of a `Borrowing` shorter-lived
+//   than `'static`, `Borrowing::V(p).prefix() == p.prefix()`.
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
 // Reaches: the word borrows a local `String`, so the enum's lifetime is shorter than

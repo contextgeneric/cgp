@@ -28,7 +28,7 @@ impl CanLocate for Bar {
 }
 
 // Concern: the blanket impl and the walk stand between the call and the payload's impl, so
-//   either one without `#[track_caller]` would stop the caller's location in generated code.
+//   either one without `#[track_caller]` would report a location in generated code instead.
 // Handled: the trait's `#[track_caller]` applies to every impl of it, the blanket impl
 //   included, and each walk method takes the trait method's `#[track_caller]`.
 // Property: for every variant `FooBar::V(p)`, `FooBar::V(p).locate()` returns the location

@@ -767,12 +767,13 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
     `#[cgp_auto_dispatch]` implements a trait for every extensible enum whose
     variants' payloads implement it.
 
-    The trait is kept unchanged. The macro adds a blanket impl that matches the
-    enum's current variant and calls the same method on its payload, through a
-    hidden walk over the enum's variants for each method. A variant's behavior
-    is its payload's own impl, so the trait needs no component or wiring. Every
-    method must take `self`, `&self`, or `&mut self`, and must not have type or
-    const generic parameters; the attribute takes no arguments.
+    The macro keeps the trait as written and adds a blanket impl of it for every
+    extensible enum. Each method of that impl walks the enum's variants, finds
+    the one the value holds, and calls the same method on its payload. A
+    variant's behavior is its payload's own impl, so the trait needs no
+    component or wiring. Every method must take `self`, `&self`, or
+    `&mut self`, and must not have type or const generic parameters. The
+    attribute takes no arguments.
 
     ## Example
 

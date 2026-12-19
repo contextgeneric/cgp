@@ -63,8 +63,8 @@ mod shapes {
 use shapes::{Circle, Shape, Square};
 use traits::{HasName, HasSides};
 
-// Concern: a walk trait less visible than the trait would leave the blanket impl
-//   unusable, or private, outside the trait's module.
+// Concern: a walk trait less visible than the trait could keep the blanket impl from
+//   applying outside the trait's module.
 // Handled: each walk trait takes the trait's own visibility.
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`, called from outside the trait's and the enum's modules.

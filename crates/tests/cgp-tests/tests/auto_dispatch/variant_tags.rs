@@ -1,5 +1,5 @@
 //! An enum with two variants of one payload type, so a walk step must match the variant
-//! that the value holds by its tag, not by its payload's type.
+//! that the value holds by its tag.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 

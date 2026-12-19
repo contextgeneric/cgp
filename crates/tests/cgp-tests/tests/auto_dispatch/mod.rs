@@ -53,10 +53,10 @@ pub mod async_self_mut_only;
 pub mod async_self_only;
 pub mod async_self_ref_only;
 
-// The names and items the macro generates: imported traits whose methods would
-// make an unqualified call in the walk ambiguous, a module item sharing a method's
-// name, a method named with a raw identifier, and a module without the prelude,
-// where only qualified paths resolve.
+// The names and items the macro generates: imported traits whose names or methods
+// the walk's calls use, a module item sharing a method's name, a method named with a
+// raw identifier, and a module without the prelude, where only qualified paths
+// resolve.
 pub mod consumer_traits_in_scope;
 pub mod method_name_in_scope;
 pub mod raw_method_name;

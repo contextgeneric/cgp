@@ -1,9 +1,9 @@
 //! `#[cgp_auto_dispatch]` in a module that already holds a free function with the
 //! same name as a trait's method, and two dispatch traits that share a method name.
-//! The macro emits no item named after a method: each method's walk is a hidden trait
-//! named after its trait and method, `__CgpDispatchWalk__HasArea__area`, whose method is
-//! `dispatch`. So neither the module's `area` nor a second trait's `area` collides with
-//! the expansion (`E0428`).
+//! The macro emits no item named after a method alone: each method's walk is a hidden
+//! trait named after its trait and method, `__CgpDispatchWalk__HasArea__area`, whose
+//! method is `dispatch`. So neither the module's `area` nor a second trait's `area`
+//! collides with the expansion (`E0428`).
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 

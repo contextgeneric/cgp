@@ -3,7 +3,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Error, ItemTrait, parse2};
 
-/// Implement a trait for every extensible enum whose payloads implement it, through each variant.
+/// Implement a trait for every extensible enum by calling the trait on the held variant's payload.
 ///
 /// See [`cgp_auto_dispatch`](https://contextgeneric.dev/docs/reference/macros/cgp_auto_dispatch).
 pub fn cgp_auto_dispatch(attr: TokenStream, body: TokenStream) -> syn::Result<TokenStream> {
