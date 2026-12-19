@@ -3,8 +3,7 @@
 //! requires the walk. The `dispatch_walk` target's `walk_lifetimes.rs` checks which case each
 //! marked input takes over its whole domain, so this file samples each case once per target. The
 //! expected expansion comes from the walk's lifetime rules in
-//! cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dispatch.md, *Behavior and corner
-//! cases*.
+//! cgp-knowledge-base/cgp/implementation/asts/dispatch.md, *Behavior and corner cases*.
 
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};

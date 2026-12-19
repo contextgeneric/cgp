@@ -2,8 +2,8 @@
 //! fixed at `'static` on the receiver and on an argument, a marked argument fixed at a trait
 //! lifetime, a `&mut` receiver fixed at a trait lifetime, a `&mut` argument named by the
 //! method, and async walks over a borrow that keep their `'__a__` because the output names it.
-//! The knowledge base's `cgp/implementation/asts/attributes/derive_dispatch.md` states the
-//! rules each case follows.
+//! The knowledge base's `cgp/implementation/asts/dispatch.md` states the rules each case
+//! follows.
 
 use cgp::core::component::UseDispatch;
 use cgp::core::field::types::Life;

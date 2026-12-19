@@ -1,8 +1,7 @@
 //! `classify_walk_lifetime` over the small domain of a marked input's position, form, lifetime
 //! kind, asynchrony, and the places that name its lifetime. The expected case comes from a model
-//! of the walk's lifetime rules in
-//! cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dispatch.md, *Behavior and corner
-//! cases*, over the case's parameters rather than its signature.
+//! of the walk's lifetime rules in cgp-knowledge-base/cgp/implementation/asts/dispatch.md,
+//! *Behavior and corner cases*, over the case's parameters rather than its signature.
 
 use cgp_macro_core::types::dispatch::{
     DispatchForm, DispatchPosition, WalkLifetime, classify_walk_lifetime,
