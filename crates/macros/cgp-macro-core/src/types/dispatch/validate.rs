@@ -1,5 +1,8 @@
 use syn::visit::{self, Visit};
-use syn::{Error, FnArg, GenericParam, Ident, ItemTrait, ReturnType, TraitItem, TraitItemFn, Type};
+use syn::{
+    Error, FnArg, GenericParam, Ident, ItemTrait, ReturnType, TraitItem, TraitItemConst,
+    TraitItemFn, Type,
+};
 
 use crate::types::dispatch::{
     DispatchMethodRecord, DispatchPosition, DispatchRecords, DispatchTarget, DispatchedTypeUse,
@@ -43,18 +46,24 @@ impl DispatchMacro {
 pub fn reject_associated_consts(item_trait: &ItemTrait, macro_: DispatchMacro) -> syn::Result<()> {
     for item in &item_trait.items {
         if let TraitItem::Const(item_const) = item {
-            return Err(Error::new_spanned(
-                &item_const.ident,
-                format!(
-                    "{} cannot serve a trait with an associated const, since nothing makes the \
-                     variants agree on its value",
-                    macro_.attribute()
-                ),
-            ));
+            return Err(associated_const_error(item_const, macro_));
         }
     }
 
     Ok(())
+}
+
+/// The rejection of the associated const `item_const`, worded for `macro_` and spanned on its
+/// name.
+pub fn associated_const_error(item_const: &TraitItemConst, macro_: DispatchMacro) -> Error {
+    Error::new_spanned(
+        &item_const.ident,
+        format!(
+            "{} cannot serve a trait with an associated const, since nothing makes the variants \
+             agree on its value",
+            macro_.attribute()
+        ),
+    )
 }
 
 /// Rejects the shapes of a dispatched trait that no walk can serve, whichever macro recorded its

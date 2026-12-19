@@ -6,7 +6,7 @@ use syn::{
 
 use crate::types::dispatch::{
     DispatchForm, DispatchMacro, DispatchMethodRecord, DispatchPosition, DispatchRecords,
-    DispatchTarget, reject_associated_consts, validate_dispatch,
+    DispatchTarget, associated_const_error, validate_dispatch,
 };
 
 /// Removes every `#[dispatch]` marker from a `#[derive_dispatch]` trait, records each one, and
@@ -32,10 +32,6 @@ pub fn extract_dispatch(
     item_trait: &ItemTrait,
     imported_types: &[Ident],
 ) -> syn::Result<(ItemTrait, DispatchRecords)> {
-    // Consts first, so a trait with a const and a bad marker keeps the const's error, which the
-    // single pass that checked items in order gave it; `validate_dispatch` checks them again.
-    reject_associated_consts(item_trait, DispatchMacro::DeriveDispatch)?;
-
     let (stripped, records) = extract_dispatch_markers(item_trait, imported_types)?;
     validate_dispatch(&stripped, &records, DispatchMacro::DeriveDispatch)?;
 
@@ -43,19 +39,20 @@ pub fn extract_dispatch(
 }
 
 /// The marker pass of a `#[derive_dispatch]` trait: removes every `#[dispatch]` marker and
-/// records each one, rejecting the markers that do not name one dispatched value per method.
+/// records each one, rejecting the associated consts and the markers that do not name one
+/// dispatched value per method.
 ///
 /// Precondition: as for [`extract_dispatch`].
 ///
 /// Postcondition: on `Ok((stripped, records))`, `stripped` is `item_trait` with every
 /// `#[dispatch]` attribute removed and nothing else changed, and `records` satisfies the
 /// invariant of [`DispatchRecords`], with `imported_types` copied under receiver dispatch. The
-/// pass leaves the trait's shape, such as its associated consts and where the dispatched type
-/// appears, to [`validate_dispatch`].
+/// pass leaves where the dispatched type appears to [`validate_dispatch`].
 ///
-/// Errors: a trait without methods; a method with no marker or with two; a `#[dispatch]` with
-/// arguments; a marked argument whose type is not `P`, `&P`, or `&mut P` for a type parameter
-/// `P` of the trait; a typed receiver; and methods that dispatch on different types.
+/// Errors, at the first item that has one: an associated const; a method with no marker or with
+/// two; a `#[dispatch]` with arguments; a marked argument whose type is not `P`, `&P`, or `&mut P`
+/// for a type parameter `P` of the trait; a typed receiver; and a method that dispatches on
+/// another type than the first one; then, after the items, a trait without methods.
 pub fn extract_dispatch_markers(
     item_trait: &ItemTrait,
     imported_types: &[Ident],
@@ -85,6 +82,13 @@ pub fn extract_dispatch_markers(
     let mut methods = Vec::new();
 
     for item in &mut stripped.items {
+        if let TraitItem::Const(item_const) = item {
+            return Err(associated_const_error(
+                item_const,
+                DispatchMacro::DeriveDispatch,
+            ));
+        }
+
         if let TraitItem::Fn(method) = item {
             let (record, method_target, marker_span) =
                 extract_method_marker(method, &trait_type_params)?;
