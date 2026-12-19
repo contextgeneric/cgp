@@ -1,20 +1,32 @@
-//! `#[cgp_auto_dispatch]` in a module that imports the computer consumer traits.
+//! `#[cgp_auto_dispatch]` in a module that imports the extractor traits the walk calls,
+//! and a trait whose method `dispatch` every type implements.
 //!
-//! The generated method calls the matcher through its provider trait, so importing
-//! `CanCompute` and `CanComputeAsync` beside the provider traits `Computer` and
-//! `AsyncComputer` leaves the call unambiguous for a synchronous method with an
-//! argument and for an async `&self` method, both dispatched over `FooBar`.
+//! The walk calls `ExtractField::extract_field`, the extractor constructors such as
+//! `HasExtractorRef::extractor_ref`, and its own `dispatch` by qualified paths, so the
+//! imports below leave each call unambiguous, for a synchronous method with an argument
+//! and for an async `&self` method, both dispatched over `FooBar`.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 
-// Only their presence in scope matters: together they make a bare `compute` call ambiguous,
-// which the generated calls avoid by naming the provider trait by path.
+// Only their presence in scope matters: each names a method or a trait that the walk's
+// calls use.
 #[allow(unused_imports)]
-use cgp::extra::handler::{AsyncComputer, CanCompute, CanComputeAsync, Computer};
+use cgp::core::field::traits::{ExtractField, HasExtractorRef};
 use cgp::prelude::*;
 use futures::executor::block_on;
 
 use super::types::{Bar, Foo, FooBar};
+
+/// A trait in scope with a method named like the walk's, implemented for every type.
+pub trait CanDispatch {
+    fn dispatch(&self) -> u8;
+}
+
+impl<T> CanDispatch for T {
+    fn dispatch(&self) -> u8 {
+        0
+    }
+}
 
 #[cgp_auto_dispatch]
 pub trait CanGreet {
@@ -51,8 +63,19 @@ impl CanCall for Bar {
     }
 }
 
+// Concern: a `dispatch` method that every type implements, or the extractor traits in
+//   scope, could make one of the walk's calls ambiguous.
+// Handled: the walk names each trait it calls by its path, as `<__Rest__ as Walk>::dispatch`
+//   and `ExtractField::extract_field`.
+// Property: for all variants `FooBar::V(p)`, each method on `FooBar::V(p)` returns what it
+//   returns on `p`.
 #[test]
-fn test_consumer_traits_in_scope() {
-    assert_eq!(FooBar::Bar(Bar).greet("ann"), "bar greets ann");
-    assert_eq!(block_on(FooBar::Foo(Foo).call()), "foo");
+fn walk_calls_stay_unambiguous_beside_imported_traits() {
+    assert_eq!(
+        FooBar::Bar(Bar).greet("ann"),
+        "bar greets ann",
+        "greet on Bar"
+    );
+    assert_eq!(block_on(FooBar::Foo(Foo).call()), "foo", "call on Foo");
+    assert_eq!(FooBar::Foo(Foo).dispatch(), 0, "the local trait's method");
 }

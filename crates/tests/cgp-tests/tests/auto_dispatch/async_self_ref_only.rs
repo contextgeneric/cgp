@@ -10,6 +10,8 @@ use futures::executor::block_on;
 
 use super::types::{Bar, Foo, FooBar};
 
+// Shows: an async walk without `'__a__`, returning a future and reading the payload
+// through `Borrow`, and a blanket impl whose `async fn` awaits it.
 snapshot_cgp_auto_dispatch! {
     #[cgp_auto_dispatch]
     #[async_trait]
@@ -23,113 +25,76 @@ snapshot_cgp_auto_dispatch! {
         pub trait CanCall {
             async fn call(&self) -> &'static str;
         }
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __CgpDispatchWalk__CanCall__call<__Extractor__> {
+            fn dispatch(
+                __arg_0__: __Extractor__,
+            ) -> impl ::core::future::Future<Output = &'static str>;
+        }
+        impl<
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __CgpDispatchWalk__CanCall__call<__Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Extractor__: ExtractField<__Tag__>,
+            <__Extractor__ as ExtractField<__Tag__>>::Value: ::core::borrow::Borrow<__Value__>,
+            __Value__: CanCall,
+            __Rest__: __CgpDispatchWalk__CanCall__call<
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(
+                __arg_0__: __Extractor__,
+            ) -> impl ::core::future::Future<Output = &'static str> {
+                async move {
+                    match ExtractField::extract_field(
+                        __arg_0__,
+                        ::core::marker::PhantomData::<__Tag__>,
+                    ) {
+                        ::core::result::Result::Ok(__value__) => {
+                            <__Value__ as CanCall>::call(
+                                    ::core::borrow::Borrow::<__Value__>::borrow(&__value__),
+                                )
+                                .await
+                        }
+                        ::core::result::Result::Err(__remainder__) => {
+                            <__Rest__ as __CgpDispatchWalk__CanCall__call<
+                                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                            >>::dispatch(__remainder__)
+                                .await
+                        }
+                    }
+                }
+            }
+        }
+        impl<__Extractor__> __CgpDispatchWalk__CanCall__call<__Extractor__> for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(
+                __arg_0__: __Extractor__,
+            ) -> impl ::core::future::Future<Output = &'static str> {
+                async move { FinalizeExtract::finalize_extract(__arg_0__) }
+            }
+        }
         impl<__Variants__> CanCall for __Variants__
         where
-            MatchWithValueHandlersRef<
-                ComputeCall,
-            >: for<'__a__> AsyncComputer<(), (), &'__a__ __Variants__, Output = &'static str>,
-            __Variants__: HasExtractor,
+            __Variants__: HasFields + HasExtractorRef,
+            for<'__a__> <__Variants__ as HasFields>::Fields: __CgpDispatchWalk__CanCall__call<
+                <__Variants__ as HasExtractorRef>::ExtractorRef<'__a__>,
+            >,
         {
             async fn call(&self) -> &'static str {
-                <MatchWithValueHandlersRef<
-                    ComputeCall,
-                > as AsyncComputer<
+                <<__Variants__ as HasFields>::Fields as __CgpDispatchWalk__CanCall__call<
                     _,
-                    _,
-                    _,
-                >>::compute_async(&(), ::core::marker::PhantomData::<()>, self)
+                >>::dispatch(HasExtractorRef::extractor_ref(self))
                     .await
             }
         }
-        async fn __compute_call__<'__a__, __Variants__: CanCall>(
-            __Variants__: &'__a__ __Variants__,
-        ) -> &'static str {
-            __Variants__.call().await
-        }
-        impl<
-            '__a__,
-            __Variants__: CanCall,
-            __Context__,
-            __Code__,
-        > AsyncComputer<__Context__, __Code__, (&'__a__ __Variants__)> for ComputeCall {
-            type Output = &'static str;
-            async fn compute_async(
-                _context: &__Context__,
-                _code: ::core::marker::PhantomData<__Code__>,
-                (arg_0): (&'__a__ __Variants__),
-            ) -> Self::Output {
-                __compute_call__(arg_0).await
-            }
-        }
-        impl<
-            '__a__,
-            __Variants__: CanCall,
-            __Context__,
-            __Code__,
-        > IsProviderFor<AsyncComputerComponent, __Context__, (__Code__, (&'__a__ __Variants__))>
-        for ComputeCall {}
-        ///Provider `ComputeCall` for [`AsyncComputer`](cgp::macro_prelude::AsyncComputer).
-        pub struct ComputeCall;
-        impl DelegateComponent<AsyncComputerRefComponent> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-        {
-            type Delegate = <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-            <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerRefComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerComponent> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<HandlerComponent>,
-        {
-            type Delegate = <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<HandlerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerComponent, __Context__, __Params__> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<HandlerComponent>,
-            <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerComponent,
-            >>::Delegate: IsProviderFor<HandlerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerRefComponent> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<HandlerRefComponent>,
-        {
-            type Delegate = <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<HandlerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerRefComponent, __Context__, __Params__> for ComputeCall
-        where
-            PromoteAsyncComputer<Self>: DelegateComponent<HandlerRefComponent>,
-            <PromoteAsyncComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerRefComponent,
-            >>::Delegate: IsProviderFor<HandlerRefComponent, __Context__, __Params__>,
-        {}
         ")
     }
 }
@@ -149,7 +114,13 @@ impl CanCall for Bar {
 pub trait CheckCanCallFooBar: CanCall {}
 impl CheckCanCallFooBar for FooBar {}
 
+// Property: for all variants `FooBar::V(p)`, `FooBar::V(p).call().await == p.call().await`.
 #[test]
-fn test_call_async_self_ref_only() {
-    assert_eq!(block_on(FooBar::Foo(Foo).call()), "foo");
+fn async_call_returns_the_held_variants_result() {
+    assert_eq!(
+        block_on(FooBar::Foo(Foo).call()),
+        "foo",
+        "the first variant"
+    );
+    assert_eq!(block_on(FooBar::Bar(Bar).call()), "bar", "the last variant");
 }

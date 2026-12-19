@@ -1,10 +1,9 @@
 //! A dispatch trait declared in one module, its payloads and enum in another,
 //! and the dispatched method called from a third.
 //!
-//! The generated per-variant computer and the enum-level blanket impl are emitted
-//! beside the trait, so they must stay reachable wherever the trait is: the
-//! computer struct is public, and the helper function it calls is private to the
-//! trait's module.
+//! The walk and helper traits and the blanket impl are emitted beside the trait, and
+//! the walk traits take the trait's visibility, so they stay reachable wherever the trait
+//! is: here a `pub` trait and a `pub(crate)` one.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 
@@ -15,12 +14,17 @@ mod traits {
     pub trait HasName {
         fn name(&self) -> &'static str;
     }
+
+    #[cgp_auto_dispatch]
+    pub(crate) trait HasSides {
+        fn sides(&self) -> u8;
+    }
 }
 
 mod shapes {
     use cgp::prelude::*;
 
-    use super::traits::HasName;
+    use super::traits::{HasName, HasSides};
 
     pub struct Circle;
     pub struct Square;
@@ -42,12 +46,32 @@ mod shapes {
             "square"
         }
     }
+
+    impl HasSides for Circle {
+        fn sides(&self) -> u8 {
+            0
+        }
+    }
+
+    impl HasSides for Square {
+        fn sides(&self) -> u8 {
+            4
+        }
+    }
 }
 
-use shapes::{Shape, Square};
-use traits::HasName;
+use shapes::{Circle, Shape, Square};
+use traits::{HasName, HasSides};
 
+// Concern: a walk trait less visible than the trait would leave the blanket impl
+//   unusable, or private, outside the trait's module.
+// Handled: each walk trait takes the trait's own visibility.
+// Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
+//   returns on `p`, called from outside the trait's and the enum's modules.
 #[test]
-fn test_dispatch_across_modules() {
-    assert_eq!(Shape::Square(Square).name(), "square");
+fn dispatch_works_across_modules() {
+    assert_eq!(Shape::Circle(Circle).name(), "circle", "a pub trait");
+    assert_eq!(Shape::Square(Square).name(), "square", "a pub trait");
+    assert_eq!(Shape::Circle(Circle).sides(), 0, "a pub(crate) trait");
+    assert_eq!(Shape::Square(Square).sides(), 4, "a pub(crate) trait");
 }

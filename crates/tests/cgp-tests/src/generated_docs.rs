@@ -174,7 +174,7 @@ pub fn probe_producer() -> u32 {
     1
 }
 
-/// A dispatch trait, whose provider struct the macro documents.
+/// A dispatch trait, whose walk traits the macro hides from the docs with `#[doc(hidden)]`.
 #[cgp_auto_dispatch]
 pub trait CanProbeDispatch {
     /// Dispatches.

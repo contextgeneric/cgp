@@ -1,9 +1,8 @@
-//! `#[cgp_auto_dispatch]` rejects dispatch traits it cannot lower: a non-method
+//! `#[cgp_auto_dispatch]` rejects dispatch traits it does not lower: a non-method
 //! trait item, a method without a `self` receiver, and a method with a type
-//! generic parameter, which the blanket impl could only bound with a quantified
-//! constraint Rust does not have. Associated consts and const generic methods are
+//! generic parameter. Associated consts and const generic methods are
 //! rejected the same way as associated types and type generic methods. A typed
-//! receiver such as `self: Box<Self>`, which no matcher can take, and any
+//! receiver such as `self: Box<Self>`, which no walk can take, and any
 //! attribute argument are rejected too. Each case pins the rejection's message.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
@@ -20,7 +19,7 @@ fn rejects_associated_type() {
         "cgp_auto_dispatch with an associated type",
         "Only function items are allowed in a dispatch trait",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -40,7 +39,7 @@ fn rejects_method_without_receiver() {
         "cgp_auto_dispatch on a method without self",
         "Dispatcher method must have a self argument",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -58,7 +57,7 @@ fn rejects_generic_method() {
         "cgp_auto_dispatch on a generic method",
         "Dispatch trait methods cannot contain non-lifetime generic parameters due to the lack of quantified constraints in Rust",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait CanScale {
@@ -76,7 +75,7 @@ fn rejects_associated_const() {
         "cgp_auto_dispatch with an associated const",
         "Only function items are allowed in a dispatch trait",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -96,7 +95,7 @@ fn rejects_const_generic_method() {
         "cgp_auto_dispatch on a const-generic method",
         "Dispatch trait methods cannot contain non-lifetime generic parameters due to the lack of quantified constraints in Rust",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait CanScale {
@@ -114,7 +113,7 @@ fn rejects_typed_receiver() {
         "cgp_auto_dispatch on a method with a typed receiver",
         "Dispatcher method receiver must be `self`, `&self`, or `&mut self`",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -132,7 +131,7 @@ fn rejects_attribute_arguments() {
         "cgp_auto_dispatch with an attribute argument",
         "`#[cgp_auto_dispatch]` takes no arguments",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(AreaDispatcher),
                 quote!(
                     pub trait HasArea {

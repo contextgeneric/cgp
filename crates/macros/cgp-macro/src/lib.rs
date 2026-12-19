@@ -764,6 +764,43 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /**
+    `#[cgp_auto_dispatch]` implements a trait for every extensible enum whose
+    variants' payloads implement it.
+
+    The trait is kept unchanged. The macro adds a blanket impl that matches the
+    enum's current variant and calls the same method on its payload, through a
+    hidden walk over the enum's variants for each method. A variant's behavior
+    is its payload's own impl, so the trait needs no component or wiring. Every
+    method must take `self`, `&self`, or `&mut self`, and must not have type or
+    const generic parameters; the attribute takes no arguments.
+
+    ## Example
+
+    ```rust,ignore
+    #[cgp_auto_dispatch]
+    pub trait HasArea {
+        fn area(&self) -> f64;
+    }
+
+    #[derive(CgpData)]
+    pub enum Shape {
+        Circle(Circle),
+        Rectangle(Rectangle),
+    }
+    ```
+
+    With `HasArea` implemented for `Circle` and `Rectangle`, `Shape` implements
+    it too. The full reference is at
+    <https://contextgeneric.dev/docs/reference/macros/cgp_auto_dispatch>.
+*/
+#[proc_macro_attribute]
+pub fn cgp_auto_dispatch(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_auto_dispatch(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/**
     The `Symbol!` macro is used to create a type-level string through the string literal
     given to the macro.
 

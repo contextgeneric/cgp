@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 mod blanket_trait;
+mod cgp_auto_dispatch;
 mod cgp_auto_getter;
 mod cgp_builder;
 mod cgp_component;
@@ -34,6 +35,7 @@ mod sum;
 mod symbol;
 
 pub use blanket_trait::*;
+pub use cgp_auto_dispatch::*;
 pub use cgp_auto_getter::*;
 pub use cgp_builder::*;
 pub use cgp_component::*;

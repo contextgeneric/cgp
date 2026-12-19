@@ -25,6 +25,7 @@ pub trait HasName {
     fn name(&self) -> &'static str;
 }
 
+// Shows: the supertrait `HasName` as a bound on `__Variants__` in the blanket impl.
 snapshot_cgp_auto_dispatch! {
     #[cgp_auto_dispatch]
     pub trait CanGreet: HasName {
@@ -36,189 +37,70 @@ snapshot_cgp_auto_dispatch! {
         pub trait CanGreet: HasName {
             fn greet(&self) -> String;
         }
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __CgpDispatchWalk__CanGreet__greet<'__a__, __Extractor__> {
+            fn dispatch(__arg_0__: __Extractor__) -> String;
+        }
+        impl<
+            '__a__,
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __CgpDispatchWalk__CanGreet__greet<'__a__, __Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Value__: '__a__,
+            __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
+            __Value__: CanGreet,
+            __Rest__: __CgpDispatchWalk__CanGreet__greet<
+                '__a__,
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(__arg_0__: __Extractor__) -> String {
+                match ExtractField::extract_field(
+                    __arg_0__,
+                    ::core::marker::PhantomData::<__Tag__>,
+                ) {
+                    ::core::result::Result::Ok(__value__) => {
+                        <__Value__ as CanGreet>::greet(__value__)
+                    }
+                    ::core::result::Result::Err(__remainder__) => {
+                        <__Rest__ as __CgpDispatchWalk__CanGreet__greet<
+                            '__a__,
+                            <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                        >>::dispatch(__remainder__)
+                    }
+                }
+            }
+        }
+        impl<'__a__, __Extractor__> __CgpDispatchWalk__CanGreet__greet<'__a__, __Extractor__>
+        for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(__arg_0__: __Extractor__) -> String {
+                FinalizeExtract::finalize_extract(__arg_0__)
+            }
+        }
         impl<__Variants__> CanGreet for __Variants__
         where
-            MatchWithValueHandlersRef<
-                ComputeGreet,
-            >: for<'__a__> Computer<(), (), &'__a__ __Variants__, Output = String>,
-            __Variants__: HasExtractor,
+            __Variants__: HasFields + HasExtractorRef,
+            for<'__a__> <__Variants__ as HasFields>::Fields: __CgpDispatchWalk__CanGreet__greet<
+                '__a__,
+                <__Variants__ as HasExtractorRef>::ExtractorRef<'__a__>,
+            >,
             __Variants__: HasName,
         {
             fn greet(&self) -> String {
-                <MatchWithValueHandlersRef<
-                    ComputeGreet,
-                > as Computer<_, _, _>>::compute(&(), ::core::marker::PhantomData::<()>, self)
+                <<__Variants__ as HasFields>::Fields as __CgpDispatchWalk__CanGreet__greet<
+                    '_,
+                    _,
+                >>::dispatch(HasExtractorRef::extractor_ref(self))
             }
         }
-        fn __compute_greet__<'__a__, __Variants__: CanGreet>(
-            __Variants__: &'__a__ __Variants__,
-        ) -> String {
-            __Variants__.greet()
-        }
-        impl<
-            '__a__,
-            __Variants__: CanGreet,
-            __Context__,
-            __Code__,
-        > Computer<__Context__, __Code__, (&'__a__ __Variants__)> for ComputeGreet {
-            type Output = String;
-            fn compute(
-                _context: &__Context__,
-                _code: ::core::marker::PhantomData<__Code__>,
-                (arg_0): (&'__a__ __Variants__),
-            ) -> Self::Output {
-                __compute_greet__(arg_0)
-            }
-        }
-        impl<
-            '__a__,
-            __Variants__: CanGreet,
-            __Context__,
-            __Code__,
-        > IsProviderFor<ComputerComponent, __Context__, (__Code__, (&'__a__ __Variants__))>
-        for ComputeGreet {}
-        ///Provider `ComputeGreet` for [`Computer`](cgp::macro_prelude::Computer).
-        pub struct ComputeGreet;
-        impl DelegateComponent<ComputerRefComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<ComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<ComputerRefComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                ComputerRefComponent,
-            >>::Delegate: IsProviderFor<ComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerComponent,
-            >>::Delegate: IsProviderFor<TryComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerRefComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerRefComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerRefComponent,
-            >>::Delegate: IsProviderFor<TryComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerRefComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerRefComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerComponent,
-            >>::Delegate: IsProviderFor<HandlerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerRefComponent> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerRefComponent, __Context__, __Params__> for ComputeGreet
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerRefComponent,
-            >>::Delegate: IsProviderFor<HandlerRefComponent, __Context__, __Params__>,
-        {}
         ")
     }
 }
@@ -247,7 +129,18 @@ impl CanGreet for Square {
     }
 }
 
+// Property: for all variants `Shape::V(p)`, `Shape::V(p).greet() == p.greet()`, where
+//   `p.greet()` calls the supertrait's method on `p`.
 #[test]
-fn test_supertrait() {
-    assert_eq!(Shape::Square(Square).greet(), "hi, square");
+fn subtrait_call_returns_the_held_variants_result() {
+    assert_eq!(
+        Shape::Circle(Circle).greet(),
+        "hello, circle",
+        "the first variant"
+    );
+    assert_eq!(
+        Shape::Square(Square).greet(),
+        "hi, square",
+        "the last variant"
+    );
 }

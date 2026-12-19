@@ -10,6 +10,8 @@ use cgp_macro_test_util::snapshot_cgp_auto_dispatch;
 
 use super::types::{Bar, Foo, FooBar};
 
+// Shows: the trait's parameter `T` as each walk's parameter, a borrowed and an owned
+// receiver in one blanket impl, and an owned receiver whose return borrows an argument.
 snapshot_cgp_auto_dispatch! {
     #[cgp_auto_dispatch]
     pub trait CanCall<T> {
@@ -24,399 +26,133 @@ snapshot_cgp_auto_dispatch! {
             fn call_a(&self, _a: u64, _b: &T) -> String;
             fn call_b(self, _a: u64, b: &mut T) -> &str;
         }
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __CgpDispatchWalk__CanCall__call_a<'__a__, T, __Extractor__> {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: u64, __arg_2__: &T) -> String;
+        }
+        impl<
+            '__a__,
+            T,
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __CgpDispatchWalk__CanCall__call_a<'__a__, T, __Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Value__: '__a__,
+            __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
+            __Value__: CanCall<T>,
+            __Rest__: __CgpDispatchWalk__CanCall__call_a<
+                '__a__,
+                T,
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: u64, __arg_2__: &T) -> String {
+                match ExtractField::extract_field(
+                    __arg_0__,
+                    ::core::marker::PhantomData::<__Tag__>,
+                ) {
+                    ::core::result::Result::Ok(__value__) => {
+                        <__Value__ as CanCall<T>>::call_a(__value__, __arg_1__, __arg_2__)
+                    }
+                    ::core::result::Result::Err(__remainder__) => {
+                        <__Rest__ as __CgpDispatchWalk__CanCall__call_a<
+                            '__a__,
+                            T,
+                            <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                        >>::dispatch(__remainder__, __arg_1__, __arg_2__)
+                    }
+                }
+            }
+        }
+        impl<
+            '__a__,
+            T,
+            __Extractor__,
+        > __CgpDispatchWalk__CanCall__call_a<'__a__, T, __Extractor__> for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(__arg_0__: __Extractor__, _: u64, _: &T) -> String {
+                FinalizeExtract::finalize_extract(__arg_0__)
+            }
+        }
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __CgpDispatchWalk__CanCall__call_b<T, __Extractor__> {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: u64, __arg_2__: &mut T) -> &str;
+        }
+        impl<
+            T,
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __CgpDispatchWalk__CanCall__call_b<T, __Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Extractor__: ExtractField<__Tag__, Value = __Value__>,
+            __Value__: CanCall<T>,
+            __Rest__: __CgpDispatchWalk__CanCall__call_b<
+                T,
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: u64, __arg_2__: &mut T) -> &str {
+                match ExtractField::extract_field(
+                    __arg_0__,
+                    ::core::marker::PhantomData::<__Tag__>,
+                ) {
+                    ::core::result::Result::Ok(__value__) => {
+                        <__Value__ as CanCall<T>>::call_b(__value__, __arg_1__, __arg_2__)
+                    }
+                    ::core::result::Result::Err(__remainder__) => {
+                        <__Rest__ as __CgpDispatchWalk__CanCall__call_b<
+                            T,
+                            <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                        >>::dispatch(__remainder__, __arg_1__, __arg_2__)
+                    }
+                }
+            }
+        }
+        impl<T, __Extractor__> __CgpDispatchWalk__CanCall__call_b<T, __Extractor__> for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(__arg_0__: __Extractor__, _: u64, _: &mut T) -> &str {
+                FinalizeExtract::finalize_extract(__arg_0__)
+            }
+        }
         impl<__Variants__, T> CanCall<T> for __Variants__
         where
-            MatchFirstWithValueHandlersRef<
-                ComputeCallA,
-            >: for<'__a__, '__a1__> Computer<
-                (),
-                (),
-                (&'__a__ __Variants__, (u64, &'__a1__ T)),
-                Output = String,
+            __Variants__: HasFields + HasExtractorRef + HasExtractor,
+            for<'__a__> <__Variants__ as HasFields>::Fields: __CgpDispatchWalk__CanCall__call_a<
+                '__a__,
+                T,
+                <__Variants__ as HasExtractorRef>::ExtractorRef<'__a__>,
             >,
-            MatchFirstWithValueHandlers<
-                ComputeCallB,
-            >: for<'__a1__> Computer<
-                (),
-                (),
-                (__Variants__, (u64, &'__a1__ mut T)),
-                Output = &'__a1__ str,
+            <__Variants__ as HasFields>::Fields: __CgpDispatchWalk__CanCall__call_b<
+                T,
+                <__Variants__ as HasExtractor>::Extractor,
             >,
-            __Variants__: HasExtractor,
         {
-            fn call_a(&self, arg_0: u64, arg_1: &T) -> String {
-                <MatchFirstWithValueHandlersRef<
-                    ComputeCallA,
-                > as Computer<
+            fn call_a(&self, __arg_1__: u64, __arg_2__: &T) -> String {
+                <<__Variants__ as HasFields>::Fields as __CgpDispatchWalk__CanCall__call_a<
+                    '_,
+                    T,
                     _,
-                    _,
-                    _,
-                >>::compute(&(), ::core::marker::PhantomData::<()>, (self, (arg_0, arg_1)))
+                >>::dispatch(HasExtractorRef::extractor_ref(self), __arg_1__, __arg_2__)
             }
-            fn call_b(self, arg_0: u64, arg_1: &mut T) -> &str {
-                <MatchFirstWithValueHandlers<
-                    ComputeCallB,
-                > as Computer<
+            fn call_b(self, __arg_1__: u64, __arg_2__: &mut T) -> &str {
+                <<__Variants__ as HasFields>::Fields as __CgpDispatchWalk__CanCall__call_b<
+                    T,
                     _,
-                    _,
-                    _,
-                >>::compute(&(), ::core::marker::PhantomData::<()>, (self, (arg_0, arg_1)))
+                >>::dispatch(HasExtractor::to_extractor(self), __arg_1__, __arg_2__)
             }
         }
-        fn __compute_call_a__<'__a__, '__a1__, __Variants__: CanCall<T>, T>(
-            __Variants__: &'__a__ __Variants__,
-            (arg_0, arg_1): (u64, &'__a1__ T),
-        ) -> String {
-            __Variants__.call_a(arg_0, arg_1)
-        }
-        impl<
-            '__a__,
-            '__a1__,
-            __Variants__: CanCall<T>,
-            T,
-            __Context__,
-            __Code__,
-        > Computer<__Context__, __Code__, (&'__a__ __Variants__, (u64, &'__a1__ T))>
-        for ComputeCallA {
-            type Output = String;
-            fn compute(
-                _context: &__Context__,
-                _code: ::core::marker::PhantomData<__Code__>,
-                (arg_0, arg_1): (&'__a__ __Variants__, (u64, &'__a1__ T)),
-            ) -> Self::Output {
-                __compute_call_a__(arg_0, arg_1)
-            }
-        }
-        impl<
-            '__a__,
-            '__a1__,
-            __Variants__: CanCall<T>,
-            T,
-            __Context__,
-            __Code__,
-        > IsProviderFor<
-            ComputerComponent,
-            __Context__,
-            (__Code__, (&'__a__ __Variants__, (u64, &'__a1__ T))),
-        > for ComputeCallA {}
-        ///Provider `ComputeCallA` for [`Computer`](cgp::macro_prelude::Computer).
-        pub struct ComputeCallA;
-        impl DelegateComponent<ComputerRefComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<ComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<ComputerRefComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                ComputerRefComponent,
-            >>::Delegate: IsProviderFor<ComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerComponent,
-            >>::Delegate: IsProviderFor<TryComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerRefComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerRefComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerRefComponent,
-            >>::Delegate: IsProviderFor<TryComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerRefComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerRefComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerComponent,
-            >>::Delegate: IsProviderFor<HandlerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerRefComponent> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerRefComponent, __Context__, __Params__> for ComputeCallA
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerRefComponent,
-            >>::Delegate: IsProviderFor<HandlerRefComponent, __Context__, __Params__>,
-        {}
-        fn __compute_call_b__<'__a1__, __Variants__: CanCall<T>, T>(
-            __Variants__: __Variants__,
-            (arg_0, arg_1): (u64, &'__a1__ mut T),
-        ) -> &'__a1__ str {
-            __Variants__.call_b(arg_0, arg_1)
-        }
-        impl<
-            '__a1__,
-            __Variants__: CanCall<T>,
-            T,
-            __Context__,
-            __Code__,
-        > Computer<__Context__, __Code__, (__Variants__, (u64, &'__a1__ mut T))>
-        for ComputeCallB {
-            type Output = &'__a1__ str;
-            fn compute(
-                _context: &__Context__,
-                _code: ::core::marker::PhantomData<__Code__>,
-                (arg_0, arg_1): (__Variants__, (u64, &'__a1__ mut T)),
-            ) -> Self::Output {
-                __compute_call_b__(arg_0, arg_1)
-            }
-        }
-        impl<
-            '__a1__,
-            __Variants__: CanCall<T>,
-            T,
-            __Context__,
-            __Code__,
-        > IsProviderFor<
-            ComputerComponent,
-            __Context__,
-            (__Code__, (__Variants__, (u64, &'__a1__ mut T))),
-        > for ComputeCallB {}
-        ///Provider `ComputeCallB` for [`Computer`](cgp::macro_prelude::Computer).
-        pub struct ComputeCallB;
-        impl DelegateComponent<ComputerRefComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<ComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<ComputerRefComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                ComputerRefComponent,
-            >>::Delegate: IsProviderFor<ComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerComponent,
-            >>::Delegate: IsProviderFor<TryComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerRefComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerRefComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerRefComponent,
-            >>::Delegate: IsProviderFor<TryComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerRefComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerRefComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerComponent,
-            >>::Delegate: IsProviderFor<HandlerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerRefComponent> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerRefComponent, __Context__, __Params__> for ComputeCallB
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerRefComponent,
-            >>::Delegate: IsProviderFor<HandlerRefComponent, __Context__, __Params__>,
-        {}
         ")
     }
 }
@@ -444,7 +180,20 @@ impl<T> CanCall<T> for Bar {
 pub trait CheckCanCallFooBar: CanCall<String> {}
 impl CheckCanCallFooBar for FooBar {}
 
+// Property: for all `T` and variants `FooBar::V(p)` whose payloads implement
+//   `CanCall<T>`, each method on `FooBar::V(p)` returns what it returns on `p`.
 #[test]
-fn test_call_generics() {
-    assert_eq!(FooBar::Foo(Foo).call_a(42, &"extra"), "foo-extra");
+fn generic_trait_calls_return_the_held_variants_result() {
+    assert_eq!(
+        FooBar::Foo(Foo).call_a(42, &"extra"),
+        "foo-extra",
+        "call_a on Foo"
+    );
+    assert_eq!(
+        FooBar::Bar(Bar).call_a(42, &"extra"),
+        "bar",
+        "call_a on Bar"
+    );
+    assert_eq!(FooBar::Foo(Foo).call_b(42, &mut 1), "foo", "call_b on Foo");
+    assert_eq!(FooBar::Bar(Bar).call_b(42, &mut 1), "bar", "call_b on Bar");
 }
