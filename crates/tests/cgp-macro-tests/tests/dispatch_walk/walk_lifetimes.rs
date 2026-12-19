@@ -56,6 +56,8 @@ enum Elsewhere {
     OtherInput,
     /// Both another input and the output are such references.
     Both,
+    /// A type parameter of the method is bounded by the borrow's lifetime when it has a name.
+    Bound,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -106,10 +108,13 @@ impl Case {
             Asyncness::AsyncFn => ("async ", value),
             Asyncness::ImplFuture => ("", format!("impl ::core::future::Future<Output = {value}>")),
         };
-        let generics = if self.kind == Kind::Method {
-            "<'b>"
-        } else {
-            ""
+        let generics = match (self.kind, self.elsewhere) {
+            (Kind::Method, Elsewhere::Bound) => "<'b, U: 'b>",
+            (Kind::Method, _) => "<'b>",
+            (Kind::Trait, Elsewhere::Bound) => "<U: 't>",
+            (Kind::Static, Elsewhere::Bound) => "<U: 'static>",
+            (Kind::Elided, Elsewhere::Bound) => "<U>",
+            _ => "",
         };
 
         let text = format!("{asyncness}fn m{generics}({marked}{other}) -> {output}");
@@ -167,7 +172,7 @@ impl Case {
             (_, Elsewhere::Nowhere) => false,
             (Kind::Method, _) => true,
             (_, Elsewhere::Output | Elsewhere::Both) => receiver,
-            (_, Elsewhere::OtherInput) => false,
+            (_, Elsewhere::OtherInput | Elsewhere::Bound) => false,
         };
 
         if self.asyncness != Asyncness::Sync && !named_elsewhere {
@@ -192,6 +197,7 @@ fn cases() -> Vec<Case> {
                 Elsewhere::Output,
                 Elsewhere::OtherInput,
                 Elsewhere::Both,
+                Elsewhere::Bound,
             ] {
                 cases.push(Case {
                     place,

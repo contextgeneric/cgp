@@ -68,10 +68,15 @@ fn argument_dispatch_counts_the_context_only_after_a_receiver() {
     assert_eq!(
         spec.associated_types()
             .iter()
-            .map(|assoc_type| assoc_type.ident.to_string())
+            .map(|assoc_type| {
+                (
+                    assoc_type.ident.to_string(),
+                    assoc_type.bounds.to_token_stream().to_string(),
+                )
+            })
             .collect::<Vec<_>>(),
-        ["Out"],
-        "every variant agrees on the trait's own associated type",
+        [("Out".to_owned(), "Clone".to_owned())],
+        "every variant agrees on the trait's own associated type, with its bounds",
     );
     assert!(
         spec.projections().is_empty(),
