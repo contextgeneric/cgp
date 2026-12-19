@@ -85,13 +85,15 @@ per part of the macros it checks:
 - `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
   generic parameters, and `impl Trait` positions, and the trait's associated items.
 - `dispatch_desugar` for `#[derive_dispatch]`'s preprocessing step: the record of each method's
-  `#[dispatch]` marker, the trait it returns without the markers, where a signature names the
-  dispatched type, and the trait's bounds rewritten for a variant's payload; and for the walks and
-  `UseDispatch` impl it generates under argument and receiver dispatch, with the lifetimes that
-  the walk trait and the `UseDispatch` impl take in each walk lifetime case.
+  `#[dispatch]` marker, the trait it returns without the markers, and which rejection a trait with
+  several problems gets; and for the walks and `UseDispatch` impl it generates under argument and
+  receiver dispatch, with the lifetimes that the walk trait and the `UseDispatch` impl take in
+  each walk lifetime case.
 - `dispatch_walk` for the parts of the dispatch walk in `cgp-macro-core`'s `types/dispatch/`: the
-  specification that the walk reads from a component's traits, and the lifetime case that each
-  marked input's walk takes.
+  specification that the walk reads from a component's traits, the lifetime case that each
+  marked input's walk takes, where a signature names the dispatched type, the trait's bounds
+  rewritten for a variant's payload, and the rejections of `validate_dispatch` in each dispatch
+  macro's wording.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

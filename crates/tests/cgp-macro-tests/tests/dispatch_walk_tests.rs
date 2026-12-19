@@ -1,7 +1,10 @@
 //! Entrypoint for the unit tests of the dispatch walk that `#[derive_dispatch]` generates, in
 //! `cgp-macro-core`'s `types/dispatch/`: `classify_walk_lifetime`, which picks each method's
-//! walk lifetime case, and `DispatchSpec::for_component`, which reads a component's traits into
-//! the specification the walk reads.
+//! walk lifetime case; `DispatchSpec::for_component`, which reads a component's traits into
+//! the specification the walk reads; `find_dispatched_type`, which finds the dispatched type
+//! elsewhere in a signature; `dispatched_bounds`, which rewrites the trait's bounds on the
+//! dispatched type parameter for a variant's payload; and `validate_dispatch`, which rejects the
+//! trait shapes that no walk serves, in each dispatch macro's wording.
 //!
 //! The expected results come from each function's postcondition, as its doc comment states it,
 //! and from the walk's lifetime rules in the knowledge base, and are written independently of

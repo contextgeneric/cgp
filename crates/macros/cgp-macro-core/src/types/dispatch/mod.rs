@@ -11,6 +11,7 @@ mod records;
 mod shape;
 mod spec;
 mod substitute;
+mod validate;
 mod walk;
 
 pub use callee::*;
@@ -24,3 +25,4 @@ pub use projections::{Projection, imported_projections};
 pub use records::*;
 pub use spec::*;
 pub use substitute::*;
+pub use validate::*;
