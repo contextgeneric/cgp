@@ -134,8 +134,8 @@ impl MethodWalk {
     }
 
     /// The walk trait's own parameters: `'__a__` when the walk takes it, the provider trait's other
-    /// parameters, `__Inner__`, `__Extractor__`, and the associated-type and imported-type
-    /// parameters.
+    /// parameters, the callee's parameters, `__Extractor__`, and the associated-type and
+    /// imported-type parameters.
     pub(super) fn trait_params(&self, shape: &TraitShape) -> Vec<GenericParam> {
         let mut params: Vec<GenericParam> = Vec::new();
 
@@ -144,7 +144,7 @@ impl MethodWalk {
         }
 
         params.extend(shape.other_params.iter().cloned());
-        params.push(syn::parse_quote!(__Inner__));
+        params.extend(shape.callee.walk_params());
         params.push(syn::parse_quote!(__Extractor__));
 
         for param in shape.assoc_params() {
@@ -175,7 +175,7 @@ impl MethodWalk {
         }
 
         args.extend(shape.other_args.iter().cloned());
-        args.push(syn::parse_quote!(__Inner__));
+        args.extend(shape.callee.walk_args());
         args.push(GenericArgument::Type(extractor.clone()));
 
         for param in shape.assoc_params() {
@@ -291,8 +291,11 @@ impl MethodWalk {
         };
         let inner_args = self.call_args(inner_value);
         let rest_args = self.call_args(parse_internal!(__remainder__));
-        let provider_ident = &shape.provider_ident;
         let inner_provider_args = shape.provider_args(&parse_internal!(__Value__));
+        let callee_method =
+            shape
+                .callee
+                .item_path(&shape.provider_ident, &inner_provider_args, method_ident);
 
         let value_binding = if matches!(self.form, DispatchForm::Mut(_)) && self.is_lifetime_free()
         {
@@ -304,7 +307,7 @@ impl MethodWalk {
         let either_body = self.wrap_body(quote! {
             match #ExtractField::extract_field(#marked, ::core::marker::PhantomData::<__Tag__>) {
                 ::core::result::Result::Ok(#value_binding) =>
-                    <__Inner__ as #provider_ident < #(#inner_provider_args),* >>::#method_ident(
+                    #callee_method(
                         #inner_args
                     ) #await_suffix,
                 ::core::result::Result::Err(__remainder__) =>
@@ -346,7 +349,11 @@ impl MethodWalk {
         };
 
         let value_predicates = shape.value_predicates();
-        let inner_bound = shape.inner_bound(true)?;
+        let variant_bound = shape.callee.variant_bound(
+            &shape.provider_ident,
+            &inner_provider_args,
+            &shape.assoc_types,
+        );
         let self_args = self.trait_args(shape, &parse_internal!(__Extractor__), false);
         let projection_predicates = shape.projection_predicates();
 
@@ -364,7 +371,7 @@ impl MethodWalk {
                 #(#lifetime_bound,)*
                 #(#projection_predicates,)*
                 #(#extractor_bound,)*
-                #inner_bound,
+                #variant_bound,
                 __Rest__: #walk_ident < #(#rest_args_generic),* >,
             {
                 #walk_signature #either_body

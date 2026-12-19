@@ -15,14 +15,20 @@ impl TraitShape {
         let other_args = &self.other_args;
         let other_predicates = &self.other_predicates;
         let value_predicates = self.value_predicates();
-        let inner_bound = self.inner_bound(false)?;
-        let provider_ident = &self.provider_ident;
         let provider_args = self.provider_args(&parse_internal!(__Value__));
+        let variant_bound = self
+            .callee
+            .variant_bound(&self.provider_ident, &provider_args, &[]);
+        let assoc_source = self
+            .callee
+            .item_path(&self.provider_ident, &provider_args, assoc_ident);
+        let callee_params = self.callee.walk_params();
+        let callee_args = self.callee.walk_args();
 
         let helper_trait: ItemTrait = parse_internal! {
             #[doc(hidden)]
             #[allow(non_camel_case_types)]
-            #vis trait #helper_ident < #(#other_params,)* __Inner__ >
+            #vis trait #helper_ident < #(#other_params,)* #(#callee_params),* >
             where
                 #(#other_predicates,)*
             {
@@ -31,16 +37,15 @@ impl TraitShape {
         };
 
         let helper_impl: ItemImpl = parse_internal! {
-            impl < #(#other_params,)* __Inner__, __Tag__, __Value__, __Rest__ >
-                #helper_ident < #(#other_args,)* __Inner__ >
+            impl < #(#other_params,)* #(#callee_params,)* __Tag__, __Value__, __Rest__ >
+                #helper_ident < #(#other_args,)* #(#callee_args),* >
                 for #Either < #Field < __Tag__, __Value__ >, __Rest__ >
             where
                 #(#other_predicates,)*
                 #(#value_predicates,)*
-                #inner_bound,
+                #variant_bound,
             {
-                type #assoc_ident =
-                    < __Inner__ as #provider_ident < #(#provider_args),* > > :: #assoc_ident;
+                type #assoc_ident = #assoc_source;
             }
         };
 

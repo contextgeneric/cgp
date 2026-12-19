@@ -1,4 +1,5 @@
 mod assoc;
+mod callee;
 mod find_type;
 mod future;
 mod items;
@@ -11,6 +12,7 @@ mod spec;
 mod substitute;
 mod walk;
 
+pub use callee::*;
 pub use find_type::*;
 pub use future::*;
 pub use items::*;

@@ -11,7 +11,8 @@ use super::walk::*;
 use crate::exports::{HasFields, UseDispatch};
 use crate::functions::parse_internal;
 use crate::types::dispatch::{
-    DispatchSpec, DispatchTarget, assoc_helper_ident, dispatched_bounds, where_predicate_mentions,
+    DispatchCallee, DispatchSpec, DispatchTarget, assoc_helper_ident, dispatched_bounds,
+    where_predicate_mentions,
 };
 
 /// What every generated item shares: the provider trait's parameters without `P`, its bounds
@@ -24,6 +25,8 @@ pub(super) struct TraitShape {
     pub(super) generics: Generics,
     /// `P`, the dispatched type parameter.
     pub(super) param: Ident,
+    /// What a matched variant calls.
+    pub(super) callee: DispatchCallee,
     /// The provider trait's parameters other than `P`, as declared, without bounds.
     pub(super) other_params: Vec<GenericParam>,
     /// The same parameters as arguments.
@@ -108,6 +111,7 @@ impl TraitShape {
             vis: spec.vis().clone(),
             generics,
             param: param.clone(),
+            callee: spec.callee().clone(),
             other_params,
             other_args,
             other_predicates,
@@ -173,22 +177,6 @@ impl TraitShape {
             .collect()
     }
 
-    /// `__Inner__: Provider<…, __Value__, …>`, with `__Value__` in `P`'s position, and with
-    /// `Summary = __Summary__` for each associated type when `with_assoc_equalities` is set.
-    pub(super) fn inner_bound(&self, with_assoc_equalities: bool) -> syn::Result<WherePredicate> {
-        let provider_ident = &self.provider_ident;
-        let value: Type = parse_internal!(__Value__);
-        let mut args = self.provider_args(&value);
-
-        if with_assoc_equalities {
-            for (ident, param) in &self.assoc_types {
-                args.push(parse_internal!(#ident = #param));
-            }
-        }
-
-        Ok(parse_internal!(__Inner__: #provider_ident < #(#args),* >))
-    }
-
     /// The bounds that mention `P`, rewritten for `__Value__`.
     pub(super) fn value_predicates(&self) -> Vec<WherePredicate> {
         dispatched_bounds(&self.generics, &self.param, &syn::parse_quote!(__Value__))
@@ -204,10 +192,11 @@ impl TraitShape {
         let provider_ident = &self.provider_ident;
         let provider_args = self.provider_args(&parse_internal!(#param));
         let other_args = &self.other_args;
+        let callee_args = self.callee.walk_args();
         let assoc_params = self.assoc_params();
 
         let mut generics = self.generics.clone();
-        generics.params.push(parse_internal!(__Inner__));
+        generics.params.extend(self.callee.walk_params());
 
         for param_ident in &assoc_params {
             generics.params.push(parse_internal!(#param_ident));
@@ -229,7 +218,7 @@ impl TraitShape {
             let helper_ident = assoc_helper_ident(&self.provider_ident, ident);
             predicates.push(parse_internal! {
                 <#param as #HasFields>::Fields:
-                    #helper_ident < #(#other_args,)* __Inner__, #ident = #assoc_param >
+                    #helper_ident < #(#other_args,)* #(#callee_args,)* #ident = #assoc_param >
             });
 
             if !bounds.is_empty() {

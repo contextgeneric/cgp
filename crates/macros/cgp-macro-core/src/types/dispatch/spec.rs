@@ -4,8 +4,8 @@ use syn::{
 };
 
 use crate::types::dispatch::{
-    DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords, DispatchTarget,
-    Projection, imported_projections,
+    DispatchCallee, DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords,
+    DispatchTarget, Projection, imported_projections,
 };
 
 /// What the dispatch walk needs to know about a trait, whatever the trait comes from.
@@ -18,6 +18,7 @@ pub struct DispatchSpec {
     vis: Visibility,
     generics: Generics,
     param: Ident,
+    callee: DispatchCallee,
     associated_types: Vec<DispatchAssocType>,
     projections: Vec<Projection>,
     methods: Vec<DispatchMethodSpec>,
@@ -54,8 +55,9 @@ impl DispatchSpec {
     /// Postcondition: the hidden traits take the provider trait's name and visibility; the walk
     /// dispatches on the target's type parameter, or on the context under receiver dispatch,
     /// where each type of `records.imported_types` that a method projects on the context is one
-    /// of the projections; each method's marked index counts the context argument when the
-    /// consumer method has a receiver.
+    /// of the projections; a matched variant calls the inner provider, with the records' target;
+    /// each method's marked index counts the context argument when the consumer method has a
+    /// receiver.
     pub fn for_component(
         provider_trait: &ItemTrait,
         consumer_trait: &ItemTrait,
@@ -114,6 +116,9 @@ impl DispatchSpec {
             vis: provider_trait.vis.clone(),
             generics: provider_trait.generics.clone(),
             param,
+            callee: DispatchCallee::Provider {
+                target: records.target.clone(),
+            },
             associated_types,
             projections,
             methods,
@@ -138,6 +143,11 @@ impl DispatchSpec {
     /// The dispatched type parameter.
     pub fn param(&self) -> &Ident {
         &self.param
+    }
+
+    /// What a matched variant calls.
+    pub fn callee(&self) -> &DispatchCallee {
+        &self.callee
     }
 
     /// The trait's associated types that every variant must agree on.
