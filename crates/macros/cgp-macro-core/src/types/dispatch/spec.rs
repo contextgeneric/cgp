@@ -220,8 +220,8 @@ impl DispatchSpec {
 }
 
 impl DispatchMethodSpec {
-    /// The entry of `method`, whose first input is the receiver, or the context argument that
-    /// stands for it, when `has_receiver` is set.
+    /// The specification of `method`. When `has_receiver` is set, the method's first input is
+    /// its receiver, or the context argument that takes the receiver's place.
     fn new(
         record: &DispatchMethodRecord,
         provider_method: &syn::TraitItemFn,

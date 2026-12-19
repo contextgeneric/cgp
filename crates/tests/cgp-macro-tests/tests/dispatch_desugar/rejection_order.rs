@@ -1,5 +1,5 @@
-//! Which rejection `extract_dispatch` reports for a trait with several problems, now that it runs
-//! the marker pass and then `validate_dispatch`.
+//! Which rejection `extract_dispatch` reports for a trait with several problems, as it runs the
+//! marker pass and then `validate_dispatch`.
 
 use cgp_macro_core::types::attributes::extract_dispatch;
 use quote::quote;
@@ -9,8 +9,8 @@ use super::parse_trait;
 const CONST_ERROR: &str = "`#[derive_dispatch]` cannot serve a trait with an associated const, \
                            since nothing makes the variants agree on its value";
 
-// Property: `extract_dispatch` reports the first of a trait's associated const and its marker
-//   errors in item order, as it did when one pass checked each item in turn.
+// Property: `extract_dispatch` reports whichever of a trait's associated const and its marker
+//   errors comes first in item order.
 // Concern: the marker pass runs before `validate_dispatch`, which also rejects consts, so a const
 //   could lose its place in the order to a later method's marker error, or take a place before an
 //   earlier one.

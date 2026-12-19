@@ -27,8 +27,8 @@ pub fn to_plain_trait_dispatch(item_trait: &ItemTrait) -> syn::Result<(Vec<Item>
 
 /// The impl of `item_trait` for every `variants` around the walks' entry.
 ///
-/// Precondition: `variants` is the dispatched parameter of the specification whose walks gave
-/// `entry`, which bounds it, and which `item_trait`'s generics do not name.
+/// Precondition: `entry` came from the walks of a specification whose dispatched parameter is
+/// `variants`, a name that `item_trait`'s generics do not hold.
 ///
 /// Postcondition: the impl's generics are `variants` and then the entry's, with the entry's
 /// predicates and, when the trait has supertraits, `variants: Supertraits`; its trait is
@@ -47,8 +47,8 @@ pub fn to_blanket_impl(
     // `syn` emits lifetimes first, so the enum's parameter may lead the list.
     generics.params.insert(0, parse_internal!(#variants));
 
-    // The impl meets the trait's supertraits only by requiring them of the enum, since the impl
-    // covers every `variants`.
+    // The impl covers every type of `variants`, so it meets the trait's supertraits only by
+    // requiring them of the enum.
     let supertraits = &item_trait.supertraits;
     if !supertraits.is_empty() {
         generics

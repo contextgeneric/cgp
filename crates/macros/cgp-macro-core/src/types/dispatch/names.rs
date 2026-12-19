@@ -2,7 +2,7 @@ use quote::format_ident;
 use syn::Ident;
 
 /// The name of the walk trait of the method `method`, for the hidden traits named after `prefix`:
-/// `__CgpDispatchWalk__{prefix}__{method}`, whose `__CgpDispatchWalk__` start names every walk.
+/// `__CgpDispatchWalk__{prefix}__{method}`. Every walk's name starts with `__CgpDispatchWalk__`.
 pub fn walk_trait_ident(prefix: &Ident, method: &Ident) -> Ident {
     format_ident!("__CgpDispatchWalk__{}__{}", prefix, method)
 }

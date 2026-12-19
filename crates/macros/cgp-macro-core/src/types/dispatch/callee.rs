@@ -48,7 +48,8 @@ impl DispatchCallee {
 
     /// The bound that a matched variant needs, the implementer's impl of `trait_ident<args>`
     /// with `X = __X__` for each pair of `equalities`, as in
-    /// `__Inner__: AreaCalculator<__Value__, Unit = __Unit__>` or `__Value__: HasArea<Unit = __Unit__>`.
+    /// `__Inner__: AreaCalculator<__Value__, Unit = __Unit__>` for a provider or
+    /// `__Value__: HasArea<Unit = __Unit__>` for the trait's own impl.
     pub fn variant_bound(
         &self,
         trait_ident: &Ident,
