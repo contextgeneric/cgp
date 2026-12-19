@@ -6,8 +6,9 @@
 //! `dispatch_desugar/stripped_trait.rs` the trait without its markers.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for the index
-//! of `#[cgp_component]` expansion snapshots, and the knowledge base's
-//! cgp/implementation/asts/attributes/derive_dispatch.md for the generated items.
+//! of `#[cgp_component]` expansion snapshots, the knowledge base's
+//! cgp/implementation/asts/dispatch.md for the walk items, and
+//! cgp/implementation/asts/attributes/derive_dispatch.md for the `UseDispatch` impl around them.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_component;
