@@ -30,8 +30,8 @@ crate, so the logic can be unit-tested without the `proc-macro = true` restricti
 cgp-macro-test-util/         # proc-macro entry points (#[proc_macro] fns)
 └── cgp-macro-test-util-lib/ # the actual implementation
     ├── entrypoints/         # one function per macro
-    ├── types/               # parsers (syn `Parse` impls) + MacroSnapshot
-    └── functions/           # parse_attribute, pretty_format
+    ├── types/               # parsers (syn `Parse` impls), MacroSnapshot, SnapshotView
+    └── functions/           # parse_attribute, pretty_format, select_items
 ```
 
 The implementation calls the real macro logic in `cgp-macro-lib` and `cgp-macro-extra-lib`, not a
@@ -97,6 +97,32 @@ That emits the real `#[cgp_getter]` expansion, which is the consumer trait and i
 provider trait, the marker struct, and the `UseField`, `UseFields`, and `RedirectLookup` provider
 impls, and then a `fn expand_has_name()` holding the same code as a string. The test-function name
 must be unique within its module, so give each snapshot in a file a distinct one.
+
+## Pinning part of an expansion
+
+Some expansions hold far more than the part a test cares about. A `#[derive_dispatch]` component,
+for example, expands to the whole component as well as its dispatch items, and the component's own
+items already have snapshots of their own. A view limits such a snapshot to the part under test:
+add `only: [...]` after the binding, with the name prefixes to keep.
+
+```rust
+snapshot_cgp_component! {
+    #[cgp_component(AreaCalculator)]
+    #[derive_dispatch]
+    pub trait HasArea {
+        fn area(#[dispatch] &self) -> f64;
+    }
+
+    expand_area_calculator(output, only: ["__AreaCalculator__", "UseDispatch"]) {
+        insta::assert_snapshot!(output, @"...the walk and the UseDispatch impls...")
+    }
+}
+```
+
+The snapshot then holds each item whose name starts with one of the prefixes, and each impl whose
+trait or self type does, in the order the macro emits them. Here that is the hidden walk trait with
+its impls, and the `UseDispatch` impl with its `IsProviderFor` impl. The macro still emits the whole
+expansion into the module, so the view changes only what the test compares.
 
 ## Workflow with `insta`
 

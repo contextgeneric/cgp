@@ -87,7 +87,10 @@ per part of the macros it checks:
 - `dispatch_desugar` for `#[derive_dispatch]`'s preprocessing step: the record of each method's
   `#[dispatch]` marker, the trait it returns without the markers, where a signature names the
   dispatched type, and the trait's bounds rewritten for a variant's payload; and for the walks and
-  `UseDispatch` impl it generates under argument and receiver dispatch.
+  `UseDispatch` impl it generates under argument and receiver dispatch, with the lifetime case each
+  marked input's walk takes.
+- `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
+  items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests
