@@ -1,26 +1,103 @@
 use syn::visit::Visit;
 use syn::visit_mut::{self, VisitMut};
-use syn::{GenericParam, Signature};
+use syn::{GenericParam, Lifetime, Signature};
 
+use super::future::future_output;
 use crate::types::dispatch::{DispatchForm, DispatchPosition};
 
-/// The lifetime that a marked borrow names when the method does not declare it, such as a
-/// trait's lifetime parameter or `'static`, or `None` for an owned form, an elided borrow, or a
-/// method lifetime.
-pub(super) fn fixed_lifetime(
-    provider_sig: &Signature,
+/// How a method's walk takes the lifetime of the value it dispatches on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WalkLifetime {
+    /// The method takes the value by value, so the walk borrows nothing.
+    Owned,
+    /// The method borrows the value for a lifetime that it does not declare, such as a trait's
+    /// `'a` in `&'a self` or `'static`, which the walk keeps as it is.
+    Fixed(Lifetime),
+    /// The method borrows the value for an elided lifetime or one of its own, which the walk names
+    /// `'__a__` and takes as a parameter, so the impl that starts the walk quantifies it.
+    Quantified,
+    /// As `Quantified`, for an asynchronous method whose walk names `'__a__` only in the marked
+    /// input. The walk then takes no lifetime parameter and reads the payload through `Borrow` or
+    /// `BorrowMut`, since rustc proves the dispatched future `Send` for a borrowed input only
+    /// without the parameter (rust-lang/rust#100013).
+    QuantifiedLifetimeFree,
+}
+
+impl WalkLifetime {
+    /// The lifetime of the marked borrow in the walk: the fixed one, `'__a__` for a quantified
+    /// walk, or `None` for an owned form.
+    pub fn borrow_lifetime(&self) -> Option<Lifetime> {
+        match self {
+            WalkLifetime::Owned => None,
+            WalkLifetime::Fixed(lifetime) => Some(lifetime.clone()),
+            WalkLifetime::Quantified | WalkLifetime::QuantifiedLifetimeFree => {
+                Some(syn::parse_quote!('__a__))
+            }
+        }
+    }
+
+    /// Whether the walk quantifies its own `'__a__`, with or without the parameter.
+    pub fn is_quantified(&self) -> bool {
+        matches!(
+            self,
+            WalkLifetime::Quantified | WalkLifetime::QuantifiedLifetimeFree
+        )
+    }
+
+    /// Whether the walk trait takes `'__a__` as a parameter.
+    pub fn has_parameter(&self) -> bool {
+        matches!(self, WalkLifetime::Quantified)
+    }
+}
+
+/// The walk's lifetime case for a method whose input at `marked_index` is the marked value,
+/// taken in `form`, at `position`.
+///
+/// Precondition: `marked_index` indexes the marked input in `signature.inputs`, and `form` is
+/// that input's form.
+///
+/// Postcondition: `Owned` exactly when `form` is `Owned`; `Fixed(l)` exactly when the marked
+/// input borrows for `l` and `signature` does not declare `l`; otherwise
+/// `QuantifiedLifetimeFree` exactly when the method is an `async fn` or returns
+/// `impl Future<Output = …>`, and the signature that [`tie_walk_lifetime`] ties to `'__a__`
+/// names `'__a__` nowhere outside the marked input; and `Quantified` in every other case.
+pub fn classify_walk_lifetime(
+    signature: &Signature,
     form: &DispatchForm,
-) -> Option<syn::Lifetime> {
-    let (DispatchForm::Ref(Some(lifetime)) | DispatchForm::Mut(Some(lifetime))) = form else {
-        return None;
+    position: &DispatchPosition,
+    marked_index: usize,
+) -> WalkLifetime {
+    let named = match form {
+        DispatchForm::Owned => return WalkLifetime::Owned,
+        DispatchForm::Ref(lifetime) | DispatchForm::Mut(lifetime) => lifetime.as_ref(),
     };
 
-    let declared =
-        provider_sig.generics.params.iter().any(
-            |param| matches!(param, GenericParam::Lifetime(param) if &param.lifetime == lifetime),
-        );
+    let method_lifetime = match named {
+        Some(lifetime) if declares_lifetime(signature, lifetime) => Some(lifetime),
+        Some(lifetime) => return WalkLifetime::Fixed(lifetime.clone()),
+        None => None,
+    };
 
-    (!declared).then(|| lifetime.clone())
+    let walk_lifetime: Lifetime = syn::parse_quote!('__a__);
+    let mut tied = signature.clone();
+    tie_walk_lifetime(&mut tied, method_lifetime, form, position, &walk_lifetime);
+
+    if future_output(&tied).is_some()
+        && !names_lifetime_outside(&tied, marked_index, &walk_lifetime)
+    {
+        WalkLifetime::QuantifiedLifetimeFree
+    } else {
+        WalkLifetime::Quantified
+    }
+}
+
+/// Whether `signature`'s own generics declare `lifetime`.
+fn declares_lifetime(signature: &Signature, lifetime: &Lifetime) -> bool {
+    signature
+        .generics
+        .params
+        .iter()
+        .any(|param| matches!(param, GenericParam::Lifetime(param) if &param.lifetime == lifetime))
 }
 
 /// Whether `lifetime` appears in `signature` outside its input at `marked_index`: in its generics,
@@ -72,7 +149,7 @@ impl<'ast> Visit<'ast> for FindLifetime<'_> {
 /// replaced by `walk_lifetime` throughout; and under a borrowed receiver, named or not, each
 /// elided lifetime in the output, which the receiver's elision gives the receiver's lifetime,
 /// becomes `walk_lifetime`. Other signatures are unchanged.
-pub(super) fn tie_walk_lifetime(
+pub fn tie_walk_lifetime(
     signature: &mut Signature,
     method_lifetime: Option<&syn::Lifetime>,
     form: &DispatchForm,

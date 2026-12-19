@@ -89,6 +89,8 @@ per part of the macros it checks:
   dispatched type, and the trait's bounds rewritten for a variant's payload; and for the walks and
   `UseDispatch` impl it generates under argument and receiver dispatch, with the lifetime case each
   marked input's walk takes.
+- `dispatch_walk` for the parts of the dispatch walk that both dispatch macros share, starting with
+  the lifetime case that each marked input's walk takes.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
