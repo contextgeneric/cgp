@@ -29,10 +29,6 @@ impl DispatchForm {
             DispatchForm::Mut(_) => syn::parse_quote!(#HasExtractorMut),
         }
     }
-
-    pub(super) fn is_borrowed(&self) -> bool {
-        !matches!(self, DispatchForm::Owned)
-    }
 }
 
 /// One method's walk: its trait name, its signature with the marked argument's place taken by
