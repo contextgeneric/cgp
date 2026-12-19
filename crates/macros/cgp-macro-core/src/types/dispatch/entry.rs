@@ -1,4 +1,4 @@
-use syn::{Block, Generics, ImplItemType, Signature, Type, WherePredicate};
+use syn::{Block, GenericParam, Generics, ImplItemType, Signature, Type, WherePredicate};
 
 use super::shape::*;
 use super::walk::*;
@@ -10,8 +10,9 @@ use crate::types::dispatch::assoc_helper_ident;
 /// `where` predicates, its associated types, and its methods, each of which calls its walk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchEntry {
-    /// The trait's generics with the callee's parameters and one parameter per associated type,
-    /// and the predicates that bound the dispatched type and its variant list by each walk.
+    /// The trait's generics without their defaults, with the callee's parameters and one
+    /// parameter per associated type, and the predicates that bound the dispatched type and its
+    /// variant list by each walk.
     pub generics: Generics,
     /// `type X = __X__;` for each associated type, which the variant list's helper sets.
     pub assoc_items: Vec<ImplItemType>,
@@ -38,7 +39,8 @@ impl TraitShape {
         let callee_args = self.callee.walk_args();
         let assoc_params = self.assoc_params();
 
-        let mut generics = self.generics.clone();
+        // An impl's generics take no defaults, so the trait's own, as `T = u8`, stay on the trait.
+        let mut generics = without_defaults(&self.generics);
         generics.params.extend(self.callee.walk_params());
 
         for param_ident in &assoc_params {
@@ -93,4 +95,25 @@ impl TraitShape {
             methods,
         })
     }
+}
+
+/// `generics` without the defaults of its type and const parameters.
+fn without_defaults(generics: &Generics) -> Generics {
+    let mut generics = generics.clone();
+
+    for param in &mut generics.params {
+        match param {
+            GenericParam::Type(type_param) => {
+                type_param.eq_token = None;
+                type_param.default = None;
+            }
+            GenericParam::Const(const_param) => {
+                const_param.eq_token = None;
+                const_param.default = None;
+            }
+            GenericParam::Lifetime(_) => {}
+        }
+    }
+
+    generics
 }

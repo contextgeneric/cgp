@@ -1,6 +1,7 @@
 //! `#[cgp_auto_dispatch]` on a generic trait (`CanCall<T>`), where the per-variant
 //! impls may add their own bounds on `T` (here `Foo` requires `T: Display`), and on a
-//! trait with a lifetime and a const parameter (`CanScale<'a, N>`).
+//! trait with a lifetime and a const parameter (`CanScale<'a, N>`), and on a trait whose
+//! parameters have defaults (`CanCount<T = u8, N = 1>`).
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
@@ -236,5 +237,43 @@ fn trait_const_parameter_reaches_the_held_variant() {
         CanScale::<3>::scale(&FooBar::Bar(Bar), "y"),
         (6, "y"),
         "scale on Bar"
+    );
+}
+
+#[cgp_auto_dispatch]
+pub trait CanCount<T = u8, const N: usize = 1> {
+    fn count(&self) -> usize;
+}
+
+impl<T, const N: usize> CanCount<T, N> for Foo {
+    fn count(&self) -> usize {
+        N
+    }
+}
+
+impl<T, const N: usize> CanCount<T, N> for Bar {
+    fn count(&self) -> usize {
+        N * 3
+    }
+}
+
+// Property: for all `T`, `N`, and variants `FooBar::V(p)` whose payloads implement
+//   `CanCount<T, N>`, `FooBar::V(p).count() == p.count()`, including at the trait's defaults.
+// Concern: the blanket impl takes the trait's generics, and an impl's generics reject
+//   defaults such as `T = u8`.
+// Handled: the impl that starts the walk drops each parameter's default, which stays on the
+//   trait.
+// Reaches: `Bar` is `FooBar`'s second variant, and its result differs from `Foo`'s.
+#[test]
+fn defaulted_trait_parameters_reach_the_held_variant() {
+    assert_eq!(
+        <FooBar as CanCount>::count(&FooBar::Bar(Bar)),
+        3,
+        "count on Bar at the defaults"
+    );
+    assert_eq!(
+        CanCount::<String, 2>::count(&FooBar::Foo(Foo)),
+        2,
+        "count on Foo at explicit arguments"
     );
 }
