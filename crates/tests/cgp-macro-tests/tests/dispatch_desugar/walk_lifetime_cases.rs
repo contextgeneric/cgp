@@ -1,8 +1,8 @@
-//! What each walk lifetime case gives the real `#[cgp_component]` expansion, under each target:
-//! the lifetimes the walk trait takes, and the bound with which the `UseDispatch` impl requires
-//! the walk. The `dispatch_walk` target's `walk_lifetimes.rs` checks which case each marked input
-//! takes over its whole domain, so this file samples each case once per target. The expected
-//! expansion comes from the walk's lifetime rules in
+//! What each walk lifetime case produces in the real `#[cgp_component]` expansion, under each
+//! target: the lifetimes the walk trait takes, and the bound with which the `UseDispatch` impl
+//! requires the walk. The `dispatch_walk` target's `walk_lifetimes.rs` checks which case each
+//! marked input takes over its whole domain, so this file samples each case once per target. The
+//! expected expansion comes from the walk's lifetime rules in
 //! cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dispatch.md, *Behavior and corner
 //! cases*.
 
@@ -119,16 +119,16 @@ fn check_case(case: &Case) {
     }
 }
 
-// Property: for every walk lifetime case, the expansion gives the walk and `UseDispatch` its
-//   lifetimes: an owned walk takes none; a walk fixed at a lifetime keeps it, with the dispatched
-//   type outliving it; a quantified walk takes `'__a__` as a parameter, unless it is lifetime-free,
-//   and `UseDispatch` bounds it `for<'__a__>`; only a fixed walk bounds the dispatched type by a
-//   lifetime.
+// Property: for every walk lifetime case, the expansion's walk trait and `UseDispatch` impl take
+//   the case's lifetimes: an owned walk takes none; a walk fixed at a lifetime keeps it, with the
+//   dispatched type outliving it; a quantified walk takes `'__a__` as a parameter, unless it is
+//   lifetime-free, and `UseDispatch` bounds it `for<'__a__>`; only a fixed walk bounds the
+//   dispatched type by a lifetime.
 // Relies on: classify_walk_lifetime's postcondition and the `dispatch_walk` target's test of it.
 // Inputs: each case under both targets, the fixed case at a trait lifetime and at `'static`,
 //   whose walk parameters differ, each named in the failure message.
 #[test]
-fn each_walk_lifetime_case_gives_the_expansion_its_lifetimes() {
+fn each_walk_lifetime_case_produces_its_lifetimes_in_the_expansion() {
     let cases = [
         Case {
             name: "receiver, owned",

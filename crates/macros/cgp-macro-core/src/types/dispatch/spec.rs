@@ -207,7 +207,7 @@ impl DispatchMethodSpec {
         &self.ident
     }
 
-    /// The method's signature, as the trait the walk reads writes it.
+    /// The method's signature, copied from the trait that the specification reads.
     pub fn signature(&self) -> &Signature {
         &self.signature
     }
