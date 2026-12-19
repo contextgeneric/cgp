@@ -13,14 +13,14 @@ fn parses_the_binding_with_and_without_a_view() {
     assert!(whole.view.is_none(), "a binding alone has no view");
 
     let viewed: MacroSnapshot = syn::parse2(quote! {
-        expand(output, only: ["__Encoder__", "UseDispatch",]) { check(output) }
+        expand(output, only: ["__CgpDispatch", "UseDispatch",]) { check(output) }
     })
     .unwrap();
     assert_eq!(viewed.arg_ident, "output");
     assert_eq!(
         viewed.view,
         Some(SnapshotView {
-            prefixes: vec!["__Encoder__".to_owned(), "UseDispatch".to_owned()],
+            prefixes: vec!["__CgpDispatch".to_owned(), "UseDispatch".to_owned()],
         })
     );
 }

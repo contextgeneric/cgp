@@ -46,14 +46,14 @@ fn expansion() -> File {
             fn encode(&self, value: &T) -> u8 { C::encode(self, value) }
         }
         pub struct EncoderComponent;
-        pub trait __Encoder__type__Summary<I> { type Summary; }
-        impl<I, Tag, V, R> __Encoder__type__Summary<I> for Either<Field<Tag, V>, R> { type Summary = u8; }
-        pub trait __Encoder__method__encode<I, E> { fn dispatch(e: E) -> u8; }
-        impl<I, E, Tag, V, R> __Encoder__method__encode<I, E> for Either<Field<Tag, V>, R> {
+        pub trait __CgpDispatchType__Encoder__Summary<I> { type Summary; }
+        impl<I, Tag, V, R> __CgpDispatchType__Encoder__Summary<I> for Either<Field<Tag, V>, R> { type Summary = u8; }
+        pub trait __CgpDispatchWalk__Encoder__encode<I, E> { fn dispatch(e: E) -> u8; }
+        impl<I, E, Tag, V, R> __CgpDispatchWalk__Encoder__encode<I, E> for Either<Field<Tag, V>, R> {
             fn dispatch(e: E) -> u8 { 0 }
         }
-        impl<I, E> __Encoder__method__encode<I, E> for Void { fn dispatch(e: E) -> u8 { 0 } }
-        impl Clone for __Encoder__Marker { fn clone(&self) -> Self { todo!() } }
+        impl<I, E> __CgpDispatchWalk__Encoder__encode<I, E> for Void { fn dispatch(e: E) -> u8 { 0 } }
+        impl Clone for __CgpDispatchMarker { fn clone(&self) -> Self { todo!() } }
         impl<C, T, I> Encoder<C, T> for ::cgp::macro_prelude::UseDispatch<I> {
             fn encode(context: &C, value: &T) -> u8 { 0 }
         }
@@ -66,24 +66,24 @@ fn expansion() -> File {
 
 // Property: the postcondition of `select_items`: the kept items are exactly those whose own name
 //   starts with a prefix and the impls whose trait or self type does, in the expansion's order.
-// Inputs: a dispatch view, `["__Encoder__", "UseDispatch"]`, over an expansion with an item of
+// Inputs: a dispatch view, `["__CgpDispatch", "UseDispatch"]`, over an expansion with an item of
 //   each kind: the selected traits and their impls, an impl selected by its self type alone, an
 //   impl selected by its self type under a path, and the unselected trait, struct, `use`, impls,
 //   and function, including a trait impl for an unselected self type.
 #[test]
 fn keeps_the_named_items_and_their_impls_in_order() {
-    let prefixes = ["__Encoder__".to_owned(), "UseDispatch".to_owned()];
+    let prefixes = ["__CgpDispatch".to_owned(), "UseDispatch".to_owned()];
     let view = select_items(expansion(), &prefixes);
 
     assert_eq!(
         describe(&view),
         [
-            "trait __Encoder__type__Summary",
-            "impl __Encoder__type__Summary for Either",
-            "trait __Encoder__method__encode",
-            "impl __Encoder__method__encode for Either",
-            "impl __Encoder__method__encode for Void",
-            "impl Clone for __Encoder__Marker",
+            "trait __CgpDispatchType__Encoder__Summary",
+            "impl __CgpDispatchType__Encoder__Summary for Either",
+            "trait __CgpDispatchWalk__Encoder__encode",
+            "impl __CgpDispatchWalk__Encoder__encode for Either",
+            "impl __CgpDispatchWalk__Encoder__encode for Void",
+            "impl Clone for __CgpDispatchMarker",
             "impl Encoder for UseDispatch",
             "impl IsProviderFor for UseDispatch",
         ]
