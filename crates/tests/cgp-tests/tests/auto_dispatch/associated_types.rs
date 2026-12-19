@@ -3,7 +3,8 @@
 //! A hidden helper trait reads each type from the first variant, each walk step requires the
 //! payload to give the same type, and the blanket impl sets the type to the helper's. The
 //! methods name the type as `Self::Unit` and as `<Self as HasUnit>::Unit`. A payload that gives
-//! another type fails to compile, which `cargo-cgp`'s fixtures pin.
+//! another type fails to compile, a case that belongs in `cargo-cgp`'s UI fixtures, as
+//! `crates/tests/README.md` sets for an accepted input whose expansion fails.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.

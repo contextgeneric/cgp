@@ -3,7 +3,7 @@
 //! The walk's method keeps the parameters, each variant's bound names none of them, and every
 //! call through the walk names them explicitly, so a parameter that no input names still reaches
 //! the payload. The explicit arguments sit beside an `impl Trait` argument and an early-bound
-//! lifetime, which they leave to inference.
+//! lifetime, which they leave to inference, and reach an `async` method's walk.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
@@ -12,6 +12,7 @@ use core::fmt::Display;
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_auto_dispatch;
+use futures::executor::block_on;
 
 use super::types::{Bar, Foo, FooBar};
 
@@ -229,4 +230,43 @@ fn mixed_method_parameters_reach_the_held_variant() {
     assert_eq!(FooBar::Bar(Bar).mix("a", 2.5), "bar a 2.5", "mix on Bar");
     assert_eq!(*FooBar::Foo(Foo).pick(&[1, 2, 3]), 1, "pick on Foo");
     assert_eq!(*FooBar::Bar(Bar).pick(&[1, 2, 3]), 3, "pick on Bar");
+}
+
+#[cgp_auto_dispatch]
+#[async_trait]
+pub trait CanWait {
+    /// `N` appears in no input, through an `async` walk.
+    async fn wait<const N: usize>(&self) -> usize;
+}
+
+impl CanWait for Foo {
+    async fn wait<const N: usize>(&self) -> usize {
+        N
+    }
+}
+
+impl CanWait for Bar {
+    async fn wait<const N: usize>(&self) -> usize {
+        2 * N
+    }
+}
+
+// Property: for all variants `FooBar::V(p)` and `N`, awaiting `FooBar::V(p).wait::<N>()` gives
+//   what awaiting `p.wait::<N>()` gives, for an `async` method whose `N` no input names.
+// Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: `Bar` is `FooBar`'s second variant, so its call misses the walk's first step, whose
+//   future passes `N` on.
+#[test]
+fn async_method_passes_its_const_parameter_to_the_held_variant() {
+    assert_eq!(
+        block_on(FooBar::Foo(Foo).wait::<3>()),
+        3,
+        "the first variant"
+    );
+    assert_eq!(
+        block_on(FooBar::Bar(Bar).wait::<3>()),
+        6,
+        "the last variant"
+    );
 }

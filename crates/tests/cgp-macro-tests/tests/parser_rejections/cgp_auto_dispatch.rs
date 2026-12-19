@@ -110,6 +110,28 @@ fn rejects_generic_associated_type() {
 }
 
 #[test]
+fn rejects_associated_type_where_clause() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with an associated type's where clause",
+        "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters or a `where` clause",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit {
+                        type Unit
+                        where
+                            Self: Sized;
+
+                        fn unit(&self) -> u8;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
 fn rejects_item_other_than_method_or_type() {
     assert_macro_rejects_with(
         "cgp_auto_dispatch with a macro item",
