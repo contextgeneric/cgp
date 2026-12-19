@@ -1,0 +1,231 @@
+use syn::punctuated::Punctuated;
+use syn::{
+    Attribute, Error, Generics, Ident, ItemTrait, Signature, TraitItem, TypeParamBound, Visibility,
+};
+
+use crate::types::dispatch::{
+    DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords, DispatchTarget,
+    Projection, imported_projections,
+};
+
+/// What the dispatch walk needs to know about a trait, whatever the trait comes from.
+///
+/// Invariant: `methods` holds one entry per method of the trait, in the trait's order, each with
+/// a marked index inside its signature's inputs and the form that the input at that index takes.
+#[derive(Clone)]
+pub struct DispatchSpec {
+    prefix: Ident,
+    vis: Visibility,
+    generics: Generics,
+    param: Ident,
+    associated_types: Vec<DispatchAssocType>,
+    projections: Vec<Projection>,
+    methods: Vec<DispatchMethodSpec>,
+}
+
+/// One associated type of the trait, which every variant must agree on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DispatchAssocType {
+    /// The associated type's name.
+    pub ident: Ident,
+    /// Its bounds, as the trait writes them.
+    pub bounds: Punctuated<TypeParamBound, syn::token::Plus>,
+}
+
+/// One method of the trait, with the input it dispatches on.
+#[derive(Clone)]
+pub struct DispatchMethodSpec {
+    ident: Ident,
+    signature: Signature,
+    marked_index: usize,
+    form: DispatchForm,
+    position: DispatchPosition,
+    track_caller: Vec<Attribute>,
+}
+
+impl DispatchSpec {
+    /// The specification of a `#[derive_dispatch]` component, read from its provider trait.
+    ///
+    /// Precondition: `records` came from `extract_dispatch` on the trait that `consumer_trait`
+    /// and `provider_trait` derive from, so the three list the same methods in the same order;
+    /// under receiver dispatch, `context_ident` names the provider trait's context parameter,
+    /// whose argument comes first in each method. Argument dispatch does not read it.
+    ///
+    /// Postcondition: the hidden traits take the provider trait's name and visibility; the walk
+    /// dispatches on the target's type parameter, or on the context under receiver dispatch,
+    /// where each type of `records.imported_types` that a method projects on the context is one
+    /// of the projections; each method's marked index counts the context argument when the
+    /// consumer method has a receiver.
+    pub fn for_component(
+        provider_trait: &ItemTrait,
+        consumer_trait: &ItemTrait,
+        records: &DispatchRecords,
+        context_ident: &Ident,
+    ) -> syn::Result<Self> {
+        let (param, projections) = match &records.target {
+            DispatchTarget::TypeParam(param) => (param.clone(), Vec::new()),
+            DispatchTarget::Receiver => (
+                context_ident.clone(),
+                imported_projections(provider_trait, context_ident, &records.imported_types),
+            ),
+        };
+
+        let associated_types = provider_trait
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                TraitItem::Type(assoc_type)
+                    if records.associated_types.contains(&assoc_type.ident) =>
+                {
+                    Some(DispatchAssocType {
+                        ident: assoc_type.ident.clone(),
+                        bounds: assoc_type.bounds.clone(),
+                    })
+                }
+                _ => None,
+            })
+            .collect();
+
+        let provider_methods = trait_methods(provider_trait);
+        let consumer_methods = trait_methods(consumer_trait);
+        let mut methods = Vec::new();
+
+        for ((record, provider_method), consumer_method) in records
+            .methods
+            .iter()
+            .zip(provider_methods)
+            .zip(consumer_methods)
+        {
+            assert_eq!(
+                record.ident, provider_method.sig.ident,
+                "the dispatch records list the provider trait's methods in order"
+            );
+
+            let has_receiver = consumer_method.sig.receiver().is_some();
+            methods.push(DispatchMethodSpec::new(
+                record,
+                provider_method,
+                has_receiver,
+            )?);
+        }
+
+        Ok(Self {
+            prefix: provider_trait.ident.clone(),
+            vis: provider_trait.vis.clone(),
+            generics: provider_trait.generics.clone(),
+            param,
+            associated_types,
+            projections,
+            methods,
+        })
+    }
+
+    /// The name after which the hidden traits are named.
+    pub fn prefix(&self) -> &Ident {
+        &self.prefix
+    }
+
+    /// The hidden traits' visibility.
+    pub fn vis(&self) -> &Visibility {
+        &self.vis
+    }
+
+    /// The trait's generics, the dispatched parameter among them.
+    pub fn generics(&self) -> &Generics {
+        &self.generics
+    }
+
+    /// The dispatched type parameter.
+    pub fn param(&self) -> &Ident {
+        &self.param
+    }
+
+    /// The trait's associated types that every variant must agree on.
+    pub fn associated_types(&self) -> &[DispatchAssocType] {
+        &self.associated_types
+    }
+
+    /// Under receiver dispatch, the imported types that the methods project on the context.
+    pub fn projections(&self) -> &[Projection] {
+        &self.projections
+    }
+
+    /// One entry per method, in the trait's order.
+    pub fn methods(&self) -> &[DispatchMethodSpec] {
+        &self.methods
+    }
+}
+
+impl DispatchMethodSpec {
+    fn new(
+        record: &DispatchMethodRecord,
+        provider_method: &syn::TraitItemFn,
+        has_receiver: bool,
+    ) -> syn::Result<Self> {
+        // The receiver is the provider method's first argument, the context.
+        let marked_index = match record.position {
+            DispatchPosition::Argument(position) => position + usize::from(has_receiver),
+            DispatchPosition::Receiver if has_receiver => 0,
+            DispatchPosition::Receiver => {
+                return Err(Error::new_spanned(
+                    &record.ident,
+                    "receiver dispatch needs a receiver",
+                ));
+            }
+        };
+
+        let track_caller = provider_method
+            .attrs
+            .iter()
+            .filter(|attr| attr.path().is_ident("track_caller"))
+            .cloned()
+            .collect();
+
+        Ok(Self {
+            ident: record.ident.clone(),
+            signature: provider_method.sig.clone(),
+            marked_index,
+            form: record.form.clone(),
+            position: record.position.clone(),
+            track_caller,
+        })
+    }
+
+    /// The method's name.
+    pub fn ident(&self) -> &Ident {
+        &self.ident
+    }
+
+    /// The method's signature, as the trait the walk reads writes it.
+    pub fn signature(&self) -> &Signature {
+        &self.signature
+    }
+
+    /// The index of the marked input among the signature's inputs.
+    pub fn marked_index(&self) -> usize {
+        self.marked_index
+    }
+
+    /// How the method takes the marked value.
+    pub fn form(&self) -> &DispatchForm {
+        &self.form
+    }
+
+    /// Where the marked value stands: the receiver or an argument.
+    pub fn position(&self) -> &DispatchPosition {
+        &self.position
+    }
+
+    /// The method's `#[track_caller]`, if any, which the walk method takes so that a caller's
+    /// location passes through the walk.
+    pub fn track_caller(&self) -> &[Attribute] {
+        &self.track_caller
+    }
+}
+
+fn trait_methods(item_trait: &ItemTrait) -> impl Iterator<Item = &syn::TraitItemFn> {
+    item_trait.items.iter().filter_map(|item| match item {
+        TraitItem::Fn(method) => Some(method),
+        _ => None,
+    })
+}

@@ -5,7 +5,7 @@ use syn::token::Comma;
 use syn::visit_mut::VisitMut;
 use syn::{
     Error, Expr, FnArg, GenericArgument, GenericParam, Ident, Item, ItemImpl, ItemTrait, Pat,
-    Signature, TraitItemFn, Type, WherePredicate,
+    Signature, Type, WherePredicate,
 };
 
 use super::future::future_output;
@@ -17,7 +17,7 @@ use crate::exports::{
     HasFields, Void,
 };
 use crate::functions::parse_internal;
-use crate::types::dispatch::{DispatchForm, DispatchMethodRecord, DispatchPosition};
+use crate::types::dispatch::{DispatchForm, DispatchMethodSpec, walk_trait_ident};
 
 impl DispatchForm {
     pub(super) fn extractor_trait(&self) -> Type {
@@ -58,24 +58,9 @@ pub(super) struct MethodWalk {
 }
 
 impl MethodWalk {
-    pub(super) fn new(
-        shape: &TraitShape,
-        record: &DispatchMethodRecord,
-        provider_method: &TraitItemFn,
-        has_receiver: bool,
-    ) -> syn::Result<Self> {
-        // The receiver is the provider method's first argument, the context.
-        let marked_index = match record.position {
-            DispatchPosition::Argument(position) => position + usize::from(has_receiver),
-            DispatchPosition::Receiver if has_receiver => 0,
-            DispatchPosition::Receiver => {
-                return Err(Error::new_spanned(
-                    &record.ident,
-                    "receiver dispatch needs a receiver",
-                ));
-            }
-        };
-        let mut impl_signature = provider_method.sig.clone();
+    pub(super) fn new(shape: &TraitShape, method: &DispatchMethodSpec) -> Self {
+        let marked_index = method.marked_index();
+        let mut impl_signature = method.signature().clone();
 
         for (index, input) in impl_signature.inputs.iter_mut().enumerate() {
             if let FnArg::Typed(argument) = input {
@@ -102,11 +87,11 @@ impl MethodWalk {
         .visit_signature_mut(&mut signature);
 
         let lifetime =
-            classify_walk_lifetime(&signature, &record.form, &record.position, marked_index);
+            classify_walk_lifetime(&signature, method.form(), method.position(), marked_index);
 
         if let Some(walk_lifetime) = lifetime.borrow_lifetime() {
             // A named lifetime that is not fixed is the method's own, which the walk replaces.
-            let method_lifetime = match (&record.form, &lifetime) {
+            let method_lifetime = match (method.form(), &lifetime) {
                 (_, WalkLifetime::Fixed(_)) => None,
                 (DispatchForm::Ref(lifetime) | DispatchForm::Mut(lifetime), _) => lifetime.as_ref(),
                 (DispatchForm::Owned, _) => None,
@@ -115,32 +100,25 @@ impl MethodWalk {
             tie_walk_lifetime(
                 &mut signature,
                 method_lifetime,
-                &record.form,
-                &record.position,
+                method.form(),
+                method.position(),
                 &walk_lifetime,
             );
         }
 
         let future_output = future_output(&signature);
 
-        let track_caller = provider_method
-            .attrs
-            .iter()
-            .filter(|attr| attr.path().is_ident("track_caller"))
-            .cloned()
-            .collect();
-
-        Ok(Self {
-            walk_ident: format_ident!("__{}__method__{}", shape.provider_ident, record.ident),
-            method_ident: record.ident.clone(),
-            form: record.form.clone(),
+        Self {
+            walk_ident: walk_trait_ident(&shape.provider_ident, method.ident()),
+            method_ident: method.ident().clone(),
+            form: method.form().clone(),
             marked_index,
             signature,
             impl_signature,
             future_output,
             lifetime,
-            track_caller,
-        })
+            track_caller: method.track_caller().to_vec(),
+        }
     }
 
     /// The lifetime of the marked borrow in the walk: the fixed one, or `'__a__`, which an owned

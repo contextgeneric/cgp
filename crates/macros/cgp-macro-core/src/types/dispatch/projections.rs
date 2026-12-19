@@ -4,15 +4,16 @@ use syn::{Ident, ItemTrait, TraitItem, Type};
 
 /// An imported type that a receiver-dispatched trait projects on its context, such as
 /// `<__Context__ as HasErrorType>::Error`, which every payload must share with the enum.
-pub(super) struct Projection {
+#[derive(Clone)]
+pub struct Projection {
     /// The projection as the provider trait writes it.
-    pub(super) ty: Type,
+    pub ty: Type,
     /// The trait it projects through, such as `HasErrorType`.
-    pub(super) trait_path: syn::Path,
+    pub trait_path: syn::Path,
     /// The associated type, such as `Error`.
-    pub(super) assoc_ident: Ident,
+    pub assoc_ident: Ident,
     /// The walk parameter that stands for it, such as `__Error__`.
-    pub(super) param: Ident,
+    pub param: Ident,
 }
 
 /// The projections on `context_ident` of the types in `imported_types` that the provider
@@ -20,7 +21,7 @@ pub(super) struct Projection {
 ///
 /// Postcondition: each projection's parameter is `__X__` for its associated type `X`, or
 /// `__Xn__` with the least `n` that keeps the parameters distinct.
-pub(super) fn imported_projections(
+pub fn imported_projections(
     provider_trait: &ItemTrait,
     context_ident: &Ident,
     imported_types: &[Ident],

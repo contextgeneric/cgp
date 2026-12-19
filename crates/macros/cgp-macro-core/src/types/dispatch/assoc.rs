@@ -1,15 +1,15 @@
-use quote::format_ident;
 use syn::{Ident, Item, ItemImpl, ItemTrait};
 
 use super::shape::*;
 use crate::exports::{Either, Field};
 use crate::functions::parse_internal;
+use crate::types::dispatch::assoc_helper_ident;
 
 impl TraitShape {
     /// The helper trait for the associated type `assoc_ident` and its `Either` impl, which reads
     /// the type from the first variant's provider.
     pub(super) fn to_assoc_helper(&self, assoc_ident: &Ident) -> syn::Result<Vec<Item>> {
-        let helper_ident = format_ident!("__{}__type__{}", self.provider_ident, assoc_ident);
+        let helper_ident = assoc_helper_ident(&self.provider_ident, assoc_ident);
         let vis = &self.vis;
         let other_params = &self.other_params;
         let other_args = &self.other_args;

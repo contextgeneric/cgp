@@ -2,15 +2,17 @@ use quote::format_ident;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    Error, GenericArgument, GenericParam, Generics, Ident, ImplItem, ItemImpl, ItemTrait,
-    PathArguments, TraitItem, Type, TypeParamBound, WherePredicate,
+    GenericArgument, GenericParam, Generics, Ident, ImplItem, ItemImpl, ItemTrait, PathArguments,
+    Type, TypeParamBound, WherePredicate,
 };
 
 use super::projections::*;
 use super::walk::*;
 use crate::exports::{HasFields, UseDispatch};
 use crate::functions::parse_internal;
-use crate::types::dispatch::{DispatchTarget, dispatched_bounds, where_predicate_mentions};
+use crate::types::dispatch::{
+    DispatchSpec, DispatchTarget, assoc_helper_ident, dispatched_bounds, where_predicate_mentions,
+};
 
 /// What every generated item shares: the provider trait's parameters without `P`, its bounds
 /// split by whether they mention `P`, one type parameter per associated type, and, under
@@ -37,13 +39,9 @@ pub(super) struct TraitShape {
 }
 
 impl TraitShape {
-    pub(super) fn new(
-        provider_trait: &ItemTrait,
-        param: &Ident,
-        assoc_idents: &[Ident],
-        projections: Vec<Projection>,
-    ) -> syn::Result<Self> {
-        let generics = bounds_to_where_clause(&provider_trait.generics);
+    pub(super) fn new(spec: &DispatchSpec) -> syn::Result<Self> {
+        let generics = bounds_to_where_clause(spec.generics());
+        let param = spec.param();
         let target = DispatchTarget::TypeParam(param.clone());
 
         let mut other_params = Vec::new();
@@ -79,38 +77,35 @@ impl TraitShape {
             .cloned()
             .collect();
 
-        let assoc_types: Vec<(Ident, Ident)> = assoc_idents
+        let assoc_types: Vec<(Ident, Ident)> = spec
+            .associated_types()
             .iter()
-            .map(|ident| (ident.clone(), format_ident!("__{}__", ident)))
+            .map(|assoc_type| {
+                let ident = &assoc_type.ident;
+                (ident.clone(), format_ident!("__{}__", ident))
+            })
             .collect();
 
-        let mut assoc_bounds = Vec::new();
+        let assoc_bounds = spec
+            .associated_types()
+            .iter()
+            .map(|assoc_type| {
+                let mut bounds = assoc_type.bounds.clone();
+                let mut replacer = ReplaceSelfAssocTypes {
+                    assoc_types: &assoc_types,
+                };
 
-        for (ident, _) in &assoc_types {
-            let assoc_type = provider_trait
-                .items
-                .iter()
-                .find_map(|item| match item {
-                    TraitItem::Type(assoc_type) if &assoc_type.ident == ident => Some(assoc_type),
-                    _ => None,
-                })
-                .ok_or_else(|| Error::new_spanned(ident, "no such associated type"))?;
+                for bound in &mut bounds {
+                    replacer.visit_type_param_bound_mut(bound);
+                }
 
-            let mut bounds = assoc_type.bounds.clone();
-            let mut replacer = ReplaceSelfAssocTypes {
-                assoc_types: &assoc_types,
-            };
-
-            for bound in &mut bounds {
-                replacer.visit_type_param_bound_mut(bound);
-            }
-
-            assoc_bounds.push(bounds);
-        }
+                bounds
+            })
+            .collect();
 
         Ok(Self {
-            provider_ident: provider_trait.ident.clone(),
-            vis: provider_trait.vis.clone(),
+            provider_ident: spec.prefix().clone(),
+            vis: spec.vis().clone(),
             generics,
             param: param.clone(),
             other_params,
@@ -118,7 +113,7 @@ impl TraitShape {
             other_predicates,
             assoc_types,
             assoc_bounds,
-            projections,
+            projections: spec.projections().to_vec(),
         })
     }
 
@@ -231,7 +226,7 @@ impl TraitShape {
         predicates.push(parse_internal!(#param: #HasFields #(+ #extractor_traits)*));
 
         for ((ident, assoc_param), bounds) in self.assoc_types.iter().zip(&self.assoc_bounds) {
-            let helper_ident = format_ident!("__{}__type__{}", self.provider_ident, ident);
+            let helper_ident = assoc_helper_ident(&self.provider_ident, ident);
             predicates.push(parse_internal! {
                 <#param as #HasFields>::Fields:
                     #helper_ident < #(#other_args,)* __Inner__, #ident = #assoc_param >

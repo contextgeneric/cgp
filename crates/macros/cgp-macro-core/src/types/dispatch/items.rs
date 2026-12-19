@@ -1,9 +1,8 @@
-use syn::{Error, Ident, Item, ItemImpl, ItemTrait, TraitItem, TraitItemFn};
+use syn::{Error, Ident, Item, ItemImpl, ItemTrait};
 
-use super::projections::*;
 use super::shape::*;
 use super::walk::*;
-use crate::types::dispatch::{DispatchRecords, DispatchTarget};
+use crate::types::dispatch::{DispatchRecords, DispatchSpec, DispatchTarget};
 
 /// The items generated for one `#[derive_dispatch]` component.
 pub struct DispatchItems {
@@ -39,7 +38,9 @@ pub fn to_argument_dispatch_items(
         ));
     };
 
-    build_dispatch_items(provider_trait, consumer_trait, records, param, Vec::new())
+    // Argument dispatch reads no context, so `param` stands in for it.
+    let spec = DispatchSpec::for_component(provider_trait, consumer_trait, records, param)?;
+    build_dispatch_items(&spec, provider_trait)
 }
 
 /// Generates the walk for a component whose methods mark their receiver, so it dispatches on
@@ -69,49 +70,28 @@ pub fn to_receiver_dispatch_items(
         ));
     }
 
-    let projections = imported_projections(provider_trait, context_ident, &records.imported_types);
-
-    build_dispatch_items(
-        provider_trait,
-        consumer_trait,
-        records,
-        context_ident,
-        projections,
-    )
+    let spec = DispatchSpec::for_component(provider_trait, consumer_trait, records, context_ident)?;
+    build_dispatch_items(&spec, provider_trait)
 }
 
-/// The items for a component that dispatches on `param`, the trait's type parameter or its
-/// context, with `projections` as the walk's extra parameters.
+/// The items for the trait that `spec` describes, with the `UseDispatch` impl taking
+/// `provider_trait`'s attributes and safety.
 pub(super) fn build_dispatch_items(
+    spec: &DispatchSpec,
     provider_trait: &ItemTrait,
-    consumer_trait: &ItemTrait,
-    records: &DispatchRecords,
-    param: &Ident,
-    projections: Vec<Projection>,
 ) -> syn::Result<DispatchItems> {
-    let shape = TraitShape::new(
-        provider_trait,
-        param,
-        &records.associated_types,
-        projections,
-    )?;
+    let shape = TraitShape::new(spec)?;
 
     let mut items = Vec::new();
 
-    for assoc_ident in &records.associated_types {
-        items.extend(shape.to_assoc_helper(assoc_ident)?);
+    for assoc_type in spec.associated_types() {
+        items.extend(shape.to_assoc_helper(&assoc_type.ident)?);
     }
 
     let mut walks = Vec::new();
 
-    for record in &records.methods {
-        let provider_method = find_method(provider_trait, &record.ident)?;
-        let has_receiver = find_method(consumer_trait, &record.ident)?
-            .sig
-            .receiver()
-            .is_some();
-
-        let walk = MethodWalk::new(&shape, record, provider_method, has_receiver)?;
+    for method in spec.methods() {
+        let walk = MethodWalk::new(&shape, method);
         items.extend(walk.to_items(&shape)?);
         walks.push(walk);
     }
@@ -122,18 +102,4 @@ pub(super) fn build_dispatch_items(
         items,
         use_dispatch_impl,
     })
-}
-
-pub(super) fn find_method<'a>(
-    item_trait: &'a ItemTrait,
-    ident: &Ident,
-) -> syn::Result<&'a TraitItemFn> {
-    item_trait
-        .items
-        .iter()
-        .find_map(|item| match item {
-            TraitItem::Fn(method) if &method.sig.ident == ident => Some(method),
-            _ => None,
-        })
-        .ok_or_else(|| Error::new_spanned(ident, "the dispatch record names no such method"))
 }
