@@ -1,7 +1,7 @@
 //! How `find_dispatched_type` classifies each type: a use of the dispatched type, a supertrait
 //! type projected on `Self` by hand, or neither.
 
-use cgp_macro_core::types::attributes::{DispatchTarget, DispatchedTypeUse, find_dispatched_type};
+use cgp_macro_core::types::dispatch::{DispatchTarget, DispatchedTypeUse, find_dispatched_type};
 use syn::Type;
 
 use super::ident;

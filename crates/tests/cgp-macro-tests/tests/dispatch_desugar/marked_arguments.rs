@@ -1,7 +1,7 @@
 //! The record of a marked argument: its position among the arguments after the receiver, its
 //! form, and the type parameter it names, for every form, position, and receiver.
 
-use cgp_macro_core::types::attributes::{
+use cgp_macro_core::types::dispatch::{
     DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchTarget,
 };
 use proc_macro2::{Delimiter, Group, TokenStream};

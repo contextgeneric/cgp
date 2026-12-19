@@ -1,6 +1,6 @@
 use syn::{Attribute, Error, Meta};
 
-use crate::types::attributes::DispatchRecords;
+use crate::types::dispatch::DispatchRecords;
 
 /// The `#[derive_dispatch]` attribute of a component, which asks for a `UseDispatch` provider
 /// that matches each method's `#[dispatch]` value on its enum variant.

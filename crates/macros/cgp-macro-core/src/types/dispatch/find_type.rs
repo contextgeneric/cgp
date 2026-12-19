@@ -1,7 +1,7 @@
 use syn::visit::{self, Visit};
 use syn::{Ident, Type, TypePath};
 
-use crate::types::attributes::DispatchTarget;
+use crate::types::dispatch::DispatchTarget;
 
 /// A place where a `#[derive_dispatch]` trait names its dispatched type outside the marked value.
 #[derive(Clone, Debug, PartialEq, Eq)]

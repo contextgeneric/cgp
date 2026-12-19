@@ -5,7 +5,7 @@ use syn::{
     Type, TypeReference, WherePredicate,
 };
 
-use crate::types::attributes::{
+use crate::types::dispatch::{
     DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords, DispatchTarget,
     DispatchedTypeUse, find_dispatched_type, first_use_in_bounds,
 };

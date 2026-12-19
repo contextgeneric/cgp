@@ -7,7 +7,8 @@ pub mod receiver_items;
 pub mod stripped_trait;
 pub mod walk_lifetime_cases;
 
-use cgp_macro_core::types::attributes::{DispatchRecords, extract_dispatch};
+use cgp_macro_core::types::attributes::extract_dispatch;
+use cgp_macro_core::types::dispatch::DispatchRecords;
 use proc_macro2::TokenStream;
 use syn::{Ident, ItemTrait};
 
