@@ -175,6 +175,7 @@ impl CanMeasure for Square {
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`, and a borrow returned from `&self` lives as long as the enum, not as
 //   long as a borrowed argument.
+// Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn elided_lifetimes_keep_the_traits_elision() {
     let shape = Shape::Circle(Circle {
@@ -190,9 +191,23 @@ fn elided_lifetimes_keep_the_traits_elision() {
 
     assert_eq!(shape.find(Some("key")), Some("circle"));
     assert_eq!(shape.measure(&|name| name.len()), 6);
+
+    let square = Shape::Square(Square {
+        name: "square".to_owned(),
+    });
+
+    let label = {
+        let suffix = String::from("!");
+        square.label(&suffix)
+    };
+    assert_eq!(label, "square");
+
+    assert_eq!(square.find(Some("key")), None);
+    assert_eq!(square.measure(&|name| name.len()), 6);
+    assert_eq!(square.pick("fallback"), "fallback");
     assert_eq!(
-        Shape::Square(Square {
-            name: "square".to_owned()
+        Shape::Circle(Circle {
+            name: "circle".to_owned()
         })
         .pick("fallback"),
         "fallback"

@@ -107,6 +107,7 @@ pub trait CheckCanCallFooBar: CanCall {}
 impl CheckCanCallFooBar for FooBar {}
 
 // Property: for all variants `FooBar::V(p)`, `FooBar::V(p).call() == p.call()`.
+// Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn explicit_return_lifetime_call_returns_the_held_variants_result() {
     assert_eq!(FooBar::Foo(Foo).call(), "foo", "the first variant");

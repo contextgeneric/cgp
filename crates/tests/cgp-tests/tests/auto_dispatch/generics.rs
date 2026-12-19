@@ -182,6 +182,7 @@ impl CheckCanCallFooBar for FooBar {}
 
 // Property: for all `T` and variants `FooBar::V(p)` whose payloads implement
 //   `CanCall<T>`, each method on `FooBar::V(p)` returns what it returns on `p`.
+// Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn generic_trait_calls_return_the_held_variants_result() {
     assert_eq!(

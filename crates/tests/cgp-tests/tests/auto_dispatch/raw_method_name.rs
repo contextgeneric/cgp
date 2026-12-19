@@ -36,6 +36,7 @@ impl HasKind for Square {
 }
 
 // Property: for all variants `Shape::V(p)`, `Shape::V(p).r#type() == p.r#type()`.
+// Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn raw_method_name_dispatches_to_each_variant() {
     assert_eq!(Shape::Circle(Circle).r#type(), "circle");

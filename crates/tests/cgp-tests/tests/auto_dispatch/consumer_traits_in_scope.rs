@@ -69,13 +69,20 @@ impl CanCall for Bar {
 //   and `ExtractField::extract_field`.
 // Property: for all variants `FooBar::V(p)`, each method on `FooBar::V(p)` returns what it
 //   returns on `p`.
+// Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn walk_calls_stay_unambiguous_beside_imported_traits() {
+    assert_eq!(
+        FooBar::Foo(Foo).greet("ann"),
+        "foo greets ann",
+        "greet on Foo"
+    );
     assert_eq!(
         FooBar::Bar(Bar).greet("ann"),
         "bar greets ann",
         "greet on Bar"
     );
     assert_eq!(block_on(FooBar::Foo(Foo).call()), "foo", "call on Foo");
+    assert_eq!(block_on(FooBar::Bar(Bar).call()), "bar", "call on Bar");
     assert_eq!(FooBar::Foo(Foo).dispatch(), 0, "the local trait's method");
 }

@@ -114,6 +114,7 @@ impl CheckCanCallFooBar for FooBar {}
 
 // Property: for all variants `FooBar::V(p)` and arguments `a`, `b`,
 //   `FooBar::V(p).call(a, b) == p.call(a, b)`.
+// Reaches: `Bar` is `FooBar`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn call_with_borrowed_arguments_returns_the_held_variants_result() {
     assert_eq!(FooBar::Foo(Foo).call(&42, true), "foo", "the first variant");

@@ -28,11 +28,13 @@ pub mod supertrait;
 
 // The walk's obligations and the corner cases it must handle: the variant a step
 // matches, every position in the variant list, the arguments' order, a nested enum
-// payload, an enum that holds itself through `Box`, a borrowing enum, and `Send` futures.
+// payload, an enum that holds itself through `Box`, a borrowing enum, `Send` futures,
+// and the caller's location through `#[track_caller]`.
 pub mod argument_order;
 pub mod async_send;
 pub mod borrowing_enum;
 pub mod boxed_recursive_payload;
+pub mod caller_location;
 pub mod nested_enum_payload;
 pub mod variant_positions;
 pub mod variant_tags;

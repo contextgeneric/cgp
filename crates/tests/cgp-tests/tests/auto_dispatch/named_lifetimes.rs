@@ -101,6 +101,7 @@ impl HasName for Square {
 
 // Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
 //   returns on `p`.
+// Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
 fn named_lifetimes_dispatch_to_each_variant() {
     let circle = Shape::Circle(Circle {
