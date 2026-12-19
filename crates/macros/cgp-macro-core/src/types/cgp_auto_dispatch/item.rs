@@ -16,12 +16,15 @@ impl ItemCgpAutoDispatch {
     /// Checks that every trait item is a method or an associated type that the macro can
     /// dispatch, yielding the next stage.
     ///
-    /// Errors: first, a trait `where` clause that names one of the trait's own associated types;
-    /// then, at the first item that has one, an associated const; an associated type with generic
-    /// parameters or a `where` clause; an item other than a method or an associated type; and, in
-    /// a method, a missing or typed receiver, and a type projected on `Self` through another
-    /// trait, as `<Self as Other>::X`. `syn` already rejects a receiver after a method's first
-    /// input.
+    /// Errors, in this order:
+    ///
+    /// - a trait `where` clause that names one of the trait's own associated types;
+    /// - then, at the first item that has one: an associated const; an associated type with
+    ///   generic parameters or a `where` clause; an item other than a method or an associated
+    ///   type; a method with a missing or typed receiver; and a method that projects a type on
+    ///   `Self` through another trait, as `<Self as Other>::X`.
+    ///
+    /// `syn` already rejects a receiver after a method's first input.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpAutoDispatch> {
         check_where_clause(&self.item_trait)?;
 
@@ -68,8 +71,8 @@ fn check_associated_type(item_type: &TraitItemType) -> syn::Result<()> {
 }
 
 /// Rejects a trait `where` predicate that names one of the trait's own associated types, as
-/// `Self::Unit: Copy`, since the enum's impl would bound its own type by itself; the bound
-/// belongs on the associated type, as `type Unit: Copy`.
+/// `Self::Unit: Copy`. The enum's impl would then bound its own type, which overflows the trait
+/// solver (`E0275`). The bound belongs on the associated type, as `type Unit: Copy`.
 fn check_where_clause(item_trait: &ItemTrait) -> syn::Result<()> {
     let Some(where_clause) = &item_trait.generics.where_clause else {
         return Ok(());

@@ -1,10 +1,10 @@
 # cgp-macro-extra
 
 In [Context-Generic Programming (CGP)](https://contextgeneric.dev/), each pluggable implementation
-of a trait is a provider, and a handler provider often does nothing more than run a function.
-`cgp-macro-extra` writes such providers for you: `#[cgp_computer]` turns a function into a
-`Computer` provider, and `#[cgp_producer]` turns a function without inputs into a `Producer`, as
-here:
+of a trait is a provider, and a handler provider can be as small as one function. `cgp-macro-extra`
+writes such providers for you. `#[cgp_computer]` turns a function into a `Computer` provider, and
+`#[cgp_producer]` turns a function without inputs into a `Producer`. Here a computer adds two
+numbers for an application:
 
 ```rust,ignore
 use core::marker::PhantomData;

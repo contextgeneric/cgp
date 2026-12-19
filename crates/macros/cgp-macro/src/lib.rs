@@ -774,9 +774,10 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
     component or wiring. Every method must take `self`, `&self`, or
     `&mut self`, and may have its own type and const parameters. The trait
     may declare associated types, and every payload must give them the same
-    types. A method's signature names `Self` only in its receiver, in the
-    trait's own associated types such as `Self::Unit`, and in
-    `where Self: Sized`. The attribute takes no arguments.
+    types. Its `where` clause may bound `Self`, as a supertrait does. A
+    method's signature may name `Self` only in its receiver, in the trait's
+    own associated types such as `Self::Unit`, and in `where Self: Sized`.
+    The attribute takes no arguments.
 
     ## Example
 

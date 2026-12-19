@@ -1,11 +1,15 @@
-//! `#[cgp_auto_dispatch]` rejects dispatch traits it cannot serve: an associated const, an
-//! associated type with generic parameters, an item other than a method or an associated type,
-//! a method without a `self` receiver, a typed receiver such as `self: Box<Self>`, and any
-//! attribute argument. It also rejects `Self` outside the receiver: in an argument, in a return
-//! type, in a method's bounds other than `Self: Sized`, and a supertrait's associated type
-//! projected on `Self`, also through a supertrait whose type shares an own type's name; and a
-//! trait `where` clause that names the trait's own associated type.
-//! Each case pins the rejection's message.
+//! `#[cgp_auto_dispatch]` rejects the dispatch traits it cannot serve, and each case pins the
+//! rejection's message:
+//!
+//! - **Items:** an associated const, an associated type with generic parameters or a `where`
+//!   clause, and an item other than a method or an associated type.
+//! - **Receivers:** a method without a `self` receiver, and a typed receiver such as
+//!   `self: Box<Self>`.
+//! - **`Self` outside the receiver:** in an argument, in a return type, in a method's bounds other
+//!   than `Self: Sized`, and a supertrait's associated type projected on `Self`, including one
+//!   whose name the trait's own associated type shares.
+//! - **The trait's `where` clause:** a bound that names the trait's own associated type.
+//! - **Arguments:** any attribute argument.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
 //! these failure cases, and cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md for

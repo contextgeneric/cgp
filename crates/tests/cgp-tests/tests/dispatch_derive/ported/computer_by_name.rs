@@ -1,10 +1,11 @@
 //! The shared `UseDispatch` is called by name through the provider trait, alone and with a named
 //! inner provider.
 //!
-//! The component form differs here: `#[cgp_auto_dispatch]` generates no provider to call by name,
-//! so its case of this name is gone, while `#[derive_dispatch]` uses the shared `UseDispatch`. The
-//! shared `UseDispatch<Inner>` is called through the provider trait, and its `Inner` names the
-//! provider each payload gets, here `CallByName`, in place of the payload's own wiring.
+//! The component form differs here. `#[cgp_auto_dispatch]` generates no provider to call by name,
+//! so the `auto_dispatch` target has no case of this name, while `#[derive_dispatch]` uses the
+//! shared `UseDispatch`. A test calls `UseDispatch<Inner>` through the provider trait, and its
+//! `Inner` names the provider each payload gets, here `CallByName`, in place of the payload's own
+//! wiring.
 //!
 //! Ported from the `auto_dispatch` target's former `computer_by_name.rs`; see
 //! cgp-knowledge-base/cgp/reference/attributes/derive_dispatch.md.

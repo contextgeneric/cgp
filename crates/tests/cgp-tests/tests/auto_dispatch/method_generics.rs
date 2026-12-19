@@ -2,8 +2,9 @@
 //!
 //! The walk's method keeps the parameters, each variant's bound names none of them, and every
 //! call through the walk names them explicitly, so a parameter that no input names still reaches
-//! the payload. The explicit arguments sit beside an `impl Trait` argument and an early-bound
-//! lifetime, which they leave to inference, and reach an `async` method's walk.
+//! the payload. The tests also cover a type parameter beside an `impl Trait` argument and beside
+//! an early-bound lifetime, which the explicit arguments leave to inference, and a const
+//! parameter of an `async` method.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md.
