@@ -92,8 +92,8 @@ per part of the macros it checks:
 - `dispatch_walk` for the parts of the dispatch walk in `cgp-macro-core`'s `types/dispatch/`: the
   specification that the walk reads from a component's traits, the lifetime case that each
   marked input's walk takes, where a signature names the dispatched type, the trait's bounds
-  rewritten for a variant's payload, and the rejections of `validate_dispatch` in each dispatch
-  macro's wording.
+  rewritten for a variant's payload, the rejections of `validate_dispatch` in each dispatch
+  macro's wording, and a plain trait's records, specification, walks, and blanket impl.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

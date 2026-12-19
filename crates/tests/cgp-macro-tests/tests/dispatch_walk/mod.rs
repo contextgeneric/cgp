@@ -1,6 +1,8 @@
 pub mod bound_substitution;
 pub mod component_specs;
 pub mod dispatched_type_uses;
+pub mod plain_trait_items;
+pub mod receiver_records;
 pub mod validation_wording;
 pub mod walk_lifetimes;
 

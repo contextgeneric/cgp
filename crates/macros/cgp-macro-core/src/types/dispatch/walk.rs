@@ -441,7 +441,15 @@ impl MethodWalk {
     pub(super) fn to_entry_method(&self, shape: &TraitShape) -> syn::Result<DispatchEntryMethod> {
         let param = &shape.param;
         let walk_ident = &self.walk_ident;
-        let marked = positional_ident(self.marked_index);
+
+        // A plain trait's method keeps its receiver, which no positional name rebinds.
+        let marked: Expr = match self.impl_signature.inputs.iter().nth(self.marked_index) {
+            Some(FnArg::Receiver(_)) => parse_internal!(self),
+            _ => {
+                let marked = positional_ident(self.marked_index);
+                parse_internal!(#marked)
+            }
+        };
 
         let extractor_expr: Expr = match &self.form {
             DispatchForm::Owned => parse_internal!(#HasExtractor::to_extractor(#marked)),

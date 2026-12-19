@@ -4,6 +4,8 @@ pub mod attributes;
 pub mod blanket_trait;
 /// The parts that builder steps and composite builders share.
 pub mod builder;
+/// The walks and the blanket impl of `#[cgp_auto_dispatch]`.
+pub mod cgp_auto_dispatch;
 /// The AST for `#[cgp_auto_getter]`.
 pub mod cgp_auto_getter;
 /// The AST for `#[cgp_builder]`, the composite builders.

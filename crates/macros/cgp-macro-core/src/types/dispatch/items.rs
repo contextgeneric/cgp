@@ -4,13 +4,15 @@ use super::shape::*;
 use super::walk::*;
 use crate::types::dispatch::{DispatchEntry, DispatchRecords, DispatchSpec, DispatchTarget};
 
-/// The items generated for one `#[derive_dispatch]` component.
+/// The items generated for one dispatched trait: a `#[derive_dispatch]` component or a
+/// `#[cgp_auto_dispatch]` trait.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchItems {
     /// The hidden helper and walk traits with their impls, in order: one helper per associated
     /// type, then one walk per method.
     pub items: Vec<Item>,
-    /// What the `UseDispatch` impl of the provider trait needs, apart from its header.
+    /// What the impl that starts the walks needs, apart from its header: the `UseDispatch` impl of
+    /// a component's provider trait, or a plain trait's blanket impl.
     pub entry: DispatchEntry,
 }
 
@@ -75,8 +77,10 @@ pub fn to_receiver_dispatch_items(
     build_dispatch_items(&spec)
 }
 
-/// The items for the trait that `spec` describes.
-pub(super) fn build_dispatch_items(spec: &DispatchSpec) -> syn::Result<DispatchItems> {
+/// The items for the trait that `spec` describes: one helper trait with its `Either` impl per
+/// associated type, then one walk trait with its `Either` and `Void` impls per method, in order,
+/// and the entry of the impl that starts the walks.
+pub fn build_dispatch_items(spec: &DispatchSpec) -> syn::Result<DispatchItems> {
     let shape = TraitShape::new(spec)?;
 
     let mut items = Vec::new();

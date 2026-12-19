@@ -1,3 +1,4 @@
+use proc_macro2::Span;
 use syn::punctuated::Punctuated;
 use syn::{
     Attribute, Error, Generics, Ident, ItemTrait, Signature, TraitItem, TypeParamBound, Visibility,
@@ -126,6 +127,56 @@ impl DispatchSpec {
         })
     }
 
+    /// The specification of a `#[cgp_auto_dispatch]` trait, read from the trait itself.
+    ///
+    /// Precondition: `records` came from
+    /// [`receiver_records`](crate::types::dispatch::receiver_records) on `item_trait`, and
+    /// [`validate_dispatch`](crate::types::dispatch::validate_dispatch) accepted the trait with
+    /// them.
+    ///
+    /// Postcondition: the hidden traits take the trait's name and visibility; the walk dispatches
+    /// on `__Variants__`, which the trait's generics do not name, so every generic of the trait
+    /// passes to the walk unchanged; a matched variant calls its payload's own impl of the trait;
+    /// the associated types are the trait's own, in order, with their bounds; there are no
+    /// projections; each method's signature is the trait's own, with its receiver as the marked
+    /// input at index 0.
+    pub fn for_plain_trait(item_trait: &ItemTrait, records: &DispatchRecords) -> syn::Result<Self> {
+        let associated_types = item_trait
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                TraitItem::Type(assoc_type) => Some(DispatchAssocType {
+                    ident: assoc_type.ident.clone(),
+                    bounds: assoc_type.bounds.clone(),
+                }),
+                _ => None,
+            })
+            .collect();
+
+        let mut methods = Vec::new();
+
+        for (record, method) in records.methods.iter().zip(trait_methods(item_trait)) {
+            assert_eq!(
+                record.ident, method.sig.ident,
+                "the dispatch records list the trait's methods in order"
+            );
+
+            // A plain trait keeps its receiver, the marked input, first.
+            methods.push(DispatchMethodSpec::new(record, method, true)?);
+        }
+
+        Ok(Self {
+            prefix: item_trait.ident.clone(),
+            vis: item_trait.vis.clone(),
+            generics: item_trait.generics.clone(),
+            param: Ident::new("__Variants__", Span::call_site()),
+            callee: DispatchCallee::OwnTrait,
+            associated_types,
+            projections: Vec::new(),
+            methods,
+        })
+    }
+
     /// The name after which the hidden traits are named.
     pub fn prefix(&self) -> &Ident {
         &self.prefix
@@ -168,12 +219,13 @@ impl DispatchSpec {
 }
 
 impl DispatchMethodSpec {
+    /// The entry of `method`, whose first input is the receiver, or the context argument that
+    /// stands for it, when `has_receiver` is set.
     fn new(
         record: &DispatchMethodRecord,
         provider_method: &syn::TraitItemFn,
         has_receiver: bool,
     ) -> syn::Result<Self> {
-        // The receiver is the provider method's first argument, the context.
         let marked_index = match record.position {
             DispatchPosition::Argument(position) => position + usize::from(has_receiver),
             DispatchPosition::Receiver if has_receiver => 0,
