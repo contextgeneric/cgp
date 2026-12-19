@@ -188,3 +188,41 @@ fn names_the_first_problem_in_order() {
         "a method's signature comes before an associated type's bounds"
     );
 }
+
+// Property: under `#[cgp_auto_dispatch]`, `validate_dispatch` accepts a method's `where` predicate
+//   exactly when it is `Self: Sized` or names no `Self`; `#[derive_dispatch]`, whose walk drops the
+//   receiver's context argument, rejects every `Self` in a method's bounds.
+// Inputs: `Self: Sized`, and the nearest predicates that are not it: `Self: ?Sized`,
+//   `Self: Sized + Clone`, `Self: Clone`, and a `for<'a>` predicate on `Self`.
+#[test]
+fn accepts_only_self_sized_in_a_plain_traits_method_bounds() {
+    let bounds_message = "the method `name`'s bounds names the dispatched type `Self` outside the \
+                          receiver, which a variant's payload could not satisfy";
+    let cases = [
+        (quote!(Self: Sized), None),
+        (quote!(Self: ?Sized), Some(bounds_message)),
+        (quote!(Self: Sized + Clone), Some(bounds_message)),
+        (quote!(Self: Clone), Some(bounds_message)),
+        (quote!(for<'a> Self: Sized), Some(bounds_message)),
+    ];
+    let records = records_at_receivers(&["name"], &[]);
+
+    for (predicate, auto) in cases {
+        let tokens = quote! {
+            pub trait HasName {
+                fn name(&self) -> u8 where #predicate;
+            }
+        };
+
+        assert_eq!(
+            message(tokens.clone(), &records, DispatchMacro::AutoDispatch).as_deref(),
+            auto,
+            "`#[cgp_auto_dispatch]` on `where {predicate}`",
+        );
+        assert!(
+            message(tokens, &records, DispatchMacro::DeriveDispatch)
+                .is_some_and(|message| message.starts_with("the method `name`'s bounds")),
+            "`#[derive_dispatch]` rejects `where {predicate}`",
+        );
+    }
+}

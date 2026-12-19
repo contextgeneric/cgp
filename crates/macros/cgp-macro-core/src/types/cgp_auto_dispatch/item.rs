@@ -1,7 +1,8 @@
-use syn::{Error, GenericParam, ItemTrait, TraitItem, TraitItemFn};
+use syn::visit::Visit;
+use syn::{Error, Ident, ItemTrait, TraitItem, TraitItemType, Type, TypePath};
 
 use crate::types::cgp_auto_dispatch::PreprocessedCgpAutoDispatch;
-use crate::types::dispatch::receiver_record;
+use crate::types::dispatch::{DispatchMacro, associated_const_error, receiver_record};
 
 /// Raw input stage: the annotated trait. First stage of the `#[cgp_auto_dispatch]` pipeline.
 pub struct ItemCgpAutoDispatch {
@@ -10,19 +11,32 @@ pub struct ItemCgpAutoDispatch {
 }
 
 impl ItemCgpAutoDispatch {
-    /// Checks that every trait item is a method the macro can dispatch, yielding the next stage.
+    /// Checks that every trait item is a method or an associated type that the macro can
+    /// dispatch, yielding the next stage.
     ///
-    /// Errors, at the first item that has one: an item other than a method; then, in a method, a
-    /// type or const generic parameter, and a missing or typed receiver. `syn` already rejects a
-    /// receiver after a method's first input.
+    /// Errors: first, a trait `where` clause that names one of the trait's own associated types;
+    /// then, at the first item that has one, an associated const; an associated type with generic
+    /// parameters; an item other than a method or an associated type; and, in a method, a missing
+    /// or typed receiver. `syn` already rejects a receiver after a method's first input.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpAutoDispatch> {
+        check_where_clause(&self.item_trait)?;
+
         for item in &self.item_trait.items {
             match item {
-                TraitItem::Fn(method) => check_method(method)?,
+                TraitItem::Fn(method) => {
+                    receiver_record(method)?;
+                }
+                TraitItem::Type(item_type) => check_associated_type(item_type)?,
+                TraitItem::Const(item_const) => {
+                    return Err(associated_const_error(
+                        item_const,
+                        DispatchMacro::AutoDispatch,
+                    ));
+                }
                 _ => {
                     return Err(Error::new_spanned(
                         item,
-                        "Only function items are allowed in a dispatch trait",
+                        "Only methods and associated types are allowed in a dispatch trait",
                     ));
                 }
             }
@@ -34,18 +48,91 @@ impl ItemCgpAutoDispatch {
     }
 }
 
-/// Rejects a method whose shape the macro cannot dispatch.
-fn check_method(method: &TraitItemFn) -> syn::Result<()> {
-    for generic_param in &method.sig.generics.params {
-        if !matches!(generic_param, GenericParam::Lifetime(_)) {
+/// Rejects an associated type with generic parameters, whose helper trait would have to take
+/// them.
+fn check_associated_type(item_type: &TraitItemType) -> syn::Result<()> {
+    if !item_type.generics.params.is_empty() || item_type.generics.where_clause.is_some() {
+        return Err(Error::new_spanned(
+            &item_type.generics,
+            "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters",
+        ));
+    }
+
+    Ok(())
+}
+
+/// Rejects a trait `where` predicate that names one of the trait's own associated types, as
+/// `Self::Unit: Copy`, since the enum's impl would bound its own type by itself; the bound
+/// belongs on the associated type, as `type Unit: Copy`.
+fn check_where_clause(item_trait: &ItemTrait) -> syn::Result<()> {
+    let Some(where_clause) = &item_trait.generics.where_clause else {
+        return Ok(());
+    };
+
+    let own_types: Vec<&Ident> = item_trait
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            TraitItem::Type(item_type) => Some(&item_type.ident),
+            _ => None,
+        })
+        .collect();
+
+    let mut finder = OwnTypeFinder {
+        own_types: &own_types,
+        found: None,
+    };
+
+    for predicate in &where_clause.predicates {
+        finder.visit_where_predicate(predicate);
+
+        if let Some((ty, ident)) = finder.found.take() {
             return Err(Error::new_spanned(
-                generic_param,
-                "Dispatch trait methods cannot contain non-lifetime generic parameters due to the lack of quantified constraints in Rust",
+                ty,
+                format!(
+                    "`#[cgp_auto_dispatch]` cannot serve a trait `where` clause that names the \
+                     trait's own associated type `{ident}`; bound the associated type itself, as \
+                     `type {ident}: …`"
+                ),
             ));
         }
     }
 
-    receiver_record(method)?;
-
     Ok(())
+}
+
+/// Finds the first `Self::X` or `<Self as Tr>::X` whose `X` is one of `own_types`.
+struct OwnTypeFinder<'a> {
+    own_types: &'a [&'a Ident],
+    found: Option<(Type, Ident)>,
+}
+
+impl<'ast> Visit<'ast> for OwnTypeFinder<'_> {
+    fn visit_type_path(&mut self, type_path: &'ast TypePath) {
+        if self.found.is_some() {
+            return;
+        }
+
+        let segments = &type_path.path.segments;
+        let projected = match &type_path.qself {
+            None if segments.len() == 2 && segments[0].ident == "Self" => Some(&segments[1].ident),
+            Some(qself)
+                if matches!(&*qself.ty, Type::Path(inner)
+                    if inner.qself.is_none() && inner.path.is_ident("Self"))
+                    && qself.position + 1 == segments.len() =>
+            {
+                segments.last().map(|segment| &segment.ident)
+            }
+            _ => None,
+        };
+
+        if let Some(ident) = projected
+            && self.own_types.contains(&ident)
+        {
+            self.found = Some((Type::Path(type_path.clone()), ident.clone()));
+            return;
+        }
+
+        syn::visit::visit_type_path(self, type_path);
+    }
 }

@@ -232,6 +232,36 @@ impl MethodWalk {
             .collect()
     }
 
+    /// The method's own type and const parameters as explicit arguments, as `::<T, N>`, or
+    /// nothing when it has none. A call through the walk names them, since a parameter that no
+    /// input names, such as `N` in `fn f<const N: usize>(&self) -> usize`, cannot be inferred.
+    /// Lifetimes stay implicit, since a late-bound one cannot be named.
+    pub(super) fn method_turbofish(&self) -> proc_macro2::TokenStream {
+        let args: Vec<proc_macro2::TokenStream> = self
+            .signature
+            .generics
+            .params
+            .iter()
+            .filter_map(|param| match param {
+                GenericParam::Type(type_param) => {
+                    let ident = &type_param.ident;
+                    Some(quote!(#ident))
+                }
+                GenericParam::Const(const_param) => {
+                    let ident = &const_param.ident;
+                    Some(quote!(#ident))
+                }
+                GenericParam::Lifetime(_) => None,
+            })
+            .collect();
+
+        if args.is_empty() {
+            quote!()
+        } else {
+            quote!(::< #(#args),* >)
+        }
+    }
+
     pub(super) fn await_suffix(&self) -> proc_macro2::TokenStream {
         if self.future_output.is_some() {
             quote!(.await)
@@ -302,14 +332,16 @@ impl MethodWalk {
             quote!(__value__)
         };
 
+        let turbofish = self.method_turbofish();
+
         let either_body = self.wrap_body(quote! {
             match #ExtractField::extract_field(#marked, ::core::marker::PhantomData::<__Tag__>) {
                 ::core::result::Result::Ok(#value_binding) =>
-                    #callee_method(
+                    #callee_method #turbofish (
                         #inner_args
                     ) #await_suffix,
                 ::core::result::Result::Err(__remainder__) =>
-                    <__Rest__ as #walk_ident < #(#rest_args_generic),* >>::dispatch(#rest_args)
+                    <__Rest__ as #walk_ident < #(#rest_args_generic),* >>::dispatch #turbofish (#rest_args)
                         #await_suffix,
             }
         });
@@ -467,8 +499,9 @@ impl MethodWalk {
         }
 
         let call_args = self.call_args(extractor_expr);
+        let turbofish = self.method_turbofish();
         let call = quote! {
-            < <#param as #HasFields>::Fields as #walk_ident < #(#args),* > >::dispatch(#call_args)
+            < <#param as #HasFields>::Fields as #walk_ident < #(#args),* > >::dispatch #turbofish (#call_args)
         };
 
         let mut sig = self.impl_signature.clone();

@@ -74,7 +74,8 @@ pub fn associated_const_error(item_const: &TraitItemConst, macro_: DispatchMacro
 ///
 /// Postcondition: `Ok` exactly when `item_trait` declares no associated const, and the
 /// dispatched type appears neither in a method's signature outside its marked value nor in its
-/// generic bounds and `where` clause, nor in an associated type's bounds, as
+/// generic bounds and `where` clause, apart from a `where Self: Sized` under
+/// `#[cgp_auto_dispatch]`, nor in an associated type's bounds, as
 /// [`find_dispatched_type`] classifies each type with the trait's own associated types; the
 /// error names the first such place in that order.
 pub fn validate_dispatch(
@@ -164,6 +165,11 @@ fn check_method_elsewhere(
 
     if let Some(where_clause) = &method.sig.generics.where_clause {
         for predicate in &where_clause.predicates {
+            // A plain trait's walk keeps `Self: Sized` on a method, where `Self` is a sized
+            // step of the walk, and each payload meets it as a sized type.
+            if macro_ == DispatchMacro::AutoDispatch && is_self_sized(predicate) {
+                continue;
+            }
             bound_types.visit_where_predicate(predicate);
         }
     }
@@ -180,6 +186,23 @@ fn check_method_elsewhere(
     }
 
     Ok(())
+}
+
+/// Whether `predicate` is exactly `Self: Sized`.
+fn is_self_sized(predicate: &syn::WherePredicate) -> bool {
+    let syn::WherePredicate::Type(predicate) = predicate else {
+        return false;
+    };
+
+    let bounds_self = matches!(&predicate.bounded_ty, Type::Path(path)
+        if path.qself.is_none() && path.path.is_ident("Self"));
+    let only_sized = predicate.bounds.len() == 1
+        && matches!(predicate.bounds.first(), Some(syn::TypeParamBound::Trait(bound))
+            if bound.lifetimes.is_none()
+                && matches!(bound.modifier, syn::TraitBoundModifier::None)
+                && bound.path.is_ident("Sized"));
+
+    predicate.lifetimes.is_none() && bounds_self && only_sized
 }
 
 /// Collects the types a method's generic bounds and `where` clause name.

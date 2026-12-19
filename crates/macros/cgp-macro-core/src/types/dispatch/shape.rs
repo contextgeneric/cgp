@@ -79,14 +79,13 @@ impl TraitShape {
             .cloned()
             .collect();
 
-        let assoc_types: Vec<(Ident, Ident)> = spec
-            .associated_types()
-            .iter()
-            .map(|assoc_type| {
-                let ident = &assoc_type.ident;
-                (ident.clone(), format_ident!("__{}__", ident))
-            })
-            .collect();
+        let mut assoc_types: Vec<(Ident, Ident)> = Vec::new();
+
+        for assoc_type in spec.associated_types() {
+            let taken: Vec<&Ident> = assoc_types.iter().map(|(_, param)| param).collect();
+            let assoc_param = assoc_type_param(&assoc_type.ident, param, &taken);
+            assoc_types.push((assoc_type.ident.clone(), assoc_param));
+        }
 
         let assoc_bounds = spec
             .associated_types()
@@ -182,6 +181,38 @@ impl TraitShape {
     }
 }
 
+/// The names that the walk's items declare as their own parameters.
+const WALK_PARAMS: [&str; 5] = [
+    "__Extractor__",
+    "__Tag__",
+    "__Value__",
+    "__Rest__",
+    "__Inner__",
+];
+
+/// The parameter that stands for the associated type `assoc_ident`: `__X__` for `X`, or `__Xn__`
+/// with the least `n` that keeps it apart from the walk's own parameters, the dispatched `param`,
+/// and the parameters in `taken`.
+///
+/// Postcondition: the result is none of `WALK_PARAMS`, not `param`, and not in `taken`.
+pub(super) fn assoc_type_param(assoc_ident: &Ident, param: &Ident, taken: &[&Ident]) -> Ident {
+    let is_free = |candidate: &Ident| {
+        !WALK_PARAMS.iter().any(|walk_param| candidate == walk_param)
+            && candidate != param
+            && !taken.contains(&candidate)
+    };
+
+    let mut candidate = format_ident!("__{}__", assoc_ident);
+    let mut index: usize = 1;
+
+    while !is_free(&candidate) {
+        candidate = format_ident!("__{}{}__", assoc_ident, index);
+        index += 1;
+    }
+
+    candidate
+}
+
 /// The generics with each type parameter's inline bounds moved to the `where` clause, so every
 /// bound that mentions the dispatched type is a `where` predicate.
 pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
@@ -210,7 +241,26 @@ pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
     generics
 }
 
-/// Replaces `Self::X` for each of the trait's own associated types `X` with its parameter.
+/// The associated type that `type_path` projects on `Self`, written `Self::X` or
+/// `<Self as Tr>::X`, or `None` for any other path.
+fn own_assoc_type_projected_on_self(type_path: &syn::TypePath) -> Option<&Ident> {
+    let segments = &type_path.path.segments;
+
+    match &type_path.qself {
+        None if segments.len() == 2 && segments[0].ident == "Self" => Some(&segments[1].ident),
+        Some(qself)
+            if matches!(&*qself.ty, Type::Path(inner)
+                if inner.qself.is_none() && inner.path.is_ident("Self"))
+                && qself.position + 1 == segments.len() =>
+        {
+            segments.last().map(|segment| &segment.ident)
+        }
+        _ => None,
+    }
+}
+
+/// Replaces `Self::X` and `<Self as Tr>::X` for each of the trait's own associated types `X` with
+/// its parameter.
 pub(super) struct ReplaceSelfAssocTypes<'a> {
     pub(super) assoc_types: &'a [(Ident, Ident)],
 }
@@ -218,13 +268,8 @@ pub(super) struct ReplaceSelfAssocTypes<'a> {
 impl VisitMut for ReplaceSelfAssocTypes<'_> {
     fn visit_type_mut(&mut self, ty: &mut Type) {
         if let Type::Path(type_path) = ty
-            && type_path.qself.is_none()
-            && type_path.path.segments.len() == 2
-            && type_path.path.segments[0].ident == "Self"
-            && let Some((_, param)) = self
-                .assoc_types
-                .iter()
-                .find(|(ident, _)| *ident == type_path.path.segments[1].ident)
+            && let Some(ident) = own_assoc_type_projected_on_self(type_path)
+            && let Some((_, param)) = self.assoc_types.iter().find(|(own, _)| own == ident)
         {
             *ty = syn::parse_quote!(#param);
             return;

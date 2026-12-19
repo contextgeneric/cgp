@@ -26,6 +26,13 @@ pub mod self_ref_return_implicit_ref;
 pub mod shape;
 pub mod supertrait;
 
+// The trait shapes beyond a method's receiver and arguments: a method's own type and const
+// parameters, associated types that every payload gives alike, and `where` clauses that bound
+// `Self`.
+pub mod associated_types;
+pub mod method_generics;
+pub mod where_self;
+
 // The walk's obligations and the corner cases it must handle: the variant a step
 // matches, every position in the variant list, the arguments' order, a nested enum
 // payload, an enum that holds itself through `Box`, a borrowing enum, `Send` futures,

@@ -1,5 +1,6 @@
 use proc_macro2::Span;
 use syn::punctuated::Punctuated;
+use syn::visit_mut::{self, VisitMut};
 use syn::{
     Attribute, Error, Generics, Ident, ItemTrait, Signature, TraitItem, TypeParamBound, Visibility,
 };
@@ -132,11 +133,13 @@ impl DispatchSpec {
     /// Precondition: `records` came from
     /// [`receiver_records`](crate::types::dispatch::receiver_records) on `item_trait`, and
     /// [`validate_dispatch`](crate::types::dispatch::validate_dispatch) accepted the trait with
-    /// them.
+    /// them; the trait's `where` clause names none of its own associated types, which the
+    /// `#[cgp_auto_dispatch]` preprocessing step rejects.
     ///
     /// Postcondition: the hidden traits take the trait's name and visibility; the walk dispatches
     /// on `__Variants__`, which the trait's generics do not name, so every generic of the trait
-    /// passes to the walk unchanged; a matched variant calls its payload's own impl of the trait;
+    /// passes to the walk unchanged, apart from each `Self` in the trait's `where` clause, which
+    /// becomes `__Variants__`; a matched variant calls its payload's own impl of the trait;
     /// the associated types are the trait's own, in order, with their bounds; there are no
     /// projections; each method's signature is the trait's own, with its receiver as the marked
     /// input at index 0.
@@ -165,11 +168,23 @@ impl DispatchSpec {
             methods.push(DispatchMethodSpec::new(record, method, true)?);
         }
 
+        let param = Ident::new("__Variants__", Span::call_site());
+
+        // A trait-level `where Self: …` bounds every implementer, so it bounds the enum and,
+        // through the walk, each payload, as a supertrait does.
+        let mut generics = item_trait.generics.clone();
+        if let Some(where_clause) = &mut generics.where_clause {
+            let mut rename = RenameSelf { to: &param };
+            for predicate in &mut where_clause.predicates {
+                rename.visit_where_predicate_mut(predicate);
+            }
+        }
+
         Ok(Self {
             prefix: item_trait.ident.clone(),
             vis: item_trait.vis.clone(),
-            generics: item_trait.generics.clone(),
-            param: Ident::new("__Variants__", Span::call_site()),
+            generics,
+            param,
             callee: DispatchCallee::OwnTrait,
             associated_types,
             projections: Vec::new(),
@@ -284,6 +299,25 @@ impl DispatchMethodSpec {
     /// location passes through the walk.
     pub fn track_caller(&self) -> &[Attribute] {
         &self.track_caller
+    }
+}
+
+/// Replaces the type `Self`, alone or as a path's first segment, with `to`.
+struct RenameSelf<'a> {
+    to: &'a Ident,
+}
+
+impl VisitMut for RenameSelf<'_> {
+    fn visit_type_path_mut(&mut self, type_path: &mut syn::TypePath) {
+        if type_path.qself.is_none()
+            && type_path.path.leading_colon.is_none()
+            && let Some(first) = type_path.path.segments.first_mut()
+            && first.ident == "Self"
+        {
+            first.ident = self.to.clone();
+        }
+
+        visit_mut::visit_type_path_mut(self, type_path);
     }
 }
 

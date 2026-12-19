@@ -174,11 +174,16 @@ pub fn probe_producer() -> u32 {
     1
 }
 
-/// A dispatch trait, whose walk traits the macro hides from the docs with `#[doc(hidden)]`.
+/// A dispatch trait, whose walk and helper traits the macro hides from the docs with
+/// `#[doc(hidden)]`. Its method shares the walks' method name, `dispatch`, and takes an argument,
+/// and its associated type takes a helper trait.
 #[cgp_auto_dispatch]
 pub trait CanProbeDispatch {
+    /// The probe's output.
+    type Output;
+
     /// Dispatches.
-    fn dispatch(&self) -> u32;
+    fn dispatch(&self, input: u32) -> Self::Output;
 }
 
 /// A namespace, whose struct, trait, and associated type the macro documents.

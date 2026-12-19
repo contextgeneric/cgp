@@ -246,3 +246,36 @@ fn the_blanket_impl_starts_each_walk_from_its_receiver() {
         );
     }
 }
+
+// Property: `DispatchSpec::for_plain_trait` replaces each `Self` in the trait's `where` clause,
+//   alone or as a path's first segment and at any depth, with `__Variants__`, and leaves the rest
+//   of the generics as the trait writes them.
+// Inputs: `Self` as a bounded type and inside another predicate's bound, beside a predicate
+//   that names no `Self`.
+#[test]
+fn the_specification_bounds_the_enum_by_the_traits_where_self() {
+    let item_trait = parse_trait(quote! {
+        pub trait HasUnit<T>
+        where
+            Self: Clone,
+            T: From<Self>,
+            T: Copy,
+        {
+            type Unit;
+            fn unit(&self, scale: T) -> Self::Unit;
+        }
+    });
+    let records = receiver_records(&item_trait).unwrap();
+    let spec = DispatchSpec::for_plain_trait(&item_trait, &records).unwrap();
+
+    assert_eq!(
+        text(&spec.generics().where_clause),
+        text(quote! {
+            where
+                __Variants__: Clone,
+                T: From<__Variants__>,
+                T: Copy,
+        }),
+        "each `Self` in the `where` clause names the enum",
+    );
+}
