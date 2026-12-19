@@ -224,8 +224,8 @@ impl<'a, const N: usize> CanScale<'a, N> for Bar {
 // Property: for all `N` and variants `FooBar::V(p)` whose payloads implement `CanScale<'a, N>`,
 //   `FooBar::V(p).scale(l) == p.scale(l)`.
 // Relies on: `#[derive(CgpVariant)]`'s extractors, as above.
-// Reaches: `Bar` is `FooBar`'s second variant, so its call misses the walk's first step, and
-//   `Foo`'s and `Bar`'s results differ, so a call that reached the wrong payload fails.
+// Reaches: `Bar` is `FooBar`'s second variant, so its call misses the walk's first step.
+//   `Foo` and `Bar` give different results, so a call that reaches the wrong payload fails.
 #[test]
 fn trait_const_parameter_reaches_the_held_variant() {
     assert_eq!(
