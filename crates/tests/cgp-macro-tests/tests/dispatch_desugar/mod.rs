@@ -4,6 +4,7 @@ pub mod generated_items;
 pub mod marked_arguments;
 pub mod marked_receivers;
 pub mod receiver_items;
+pub mod rejection_order;
 pub mod stripped_trait;
 pub mod walk_lifetime_cases;
 
