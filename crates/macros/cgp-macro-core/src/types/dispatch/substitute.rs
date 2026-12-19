@@ -4,7 +4,7 @@ use syn::{
     GenericParam, Generics, Ident, PredicateType, Type, TypeParamBound, TypePath, WherePredicate,
 };
 
-use crate::types::attributes::{DispatchTarget, DispatchedTypeUse, find_dispatched_type};
+use crate::types::dispatch::{DispatchTarget, DispatchedTypeUse, find_dispatched_type};
 
 /// The trait's bounds that involve the dispatched type parameter `param`, rewritten for a
 /// variant's payload `replacement`, for the walk's `Either` impl.

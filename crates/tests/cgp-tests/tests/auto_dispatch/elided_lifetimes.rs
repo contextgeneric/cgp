@@ -1,12 +1,14 @@
 //! Dispatch methods whose signatures elide lifetimes, at any depth.
 //!
-//! The macro names each elided lifetime the way the compiler's elision rules
-//! read it: every elided input lifetime is distinct, and an elided output
-//! lifetime is the receiver's, or, for a by-value `self`, the one lifetime the
-//! arguments use. So a borrow returned from `&self` outlives a shorter-lived
-//! argument, as the trait's own signature promises. References nested inside
-//! other types, such as `Option<&str>`, are named too, while a `Fn(&str)` bound
-//! keeps the lifetime it binds itself.
+//! The walk keeps each method's signature, so the compiler's elision rules read
+//! it as they read the trait: every elided input lifetime stays elided and
+//! distinct. Under a borrowed receiver, an elided output lifetime is the
+//! receiver's, which the walk names `'__a__`, so a borrow returned from `&self`
+//! outlives a shorter-lived argument, as the trait's own signature promises. A
+//! reference nested in the output, such as `Option<&str>`, takes `'__a__` too,
+//! while a `Fn(&str)` bound keeps the lifetime it binds itself. Under a by-value
+//! `self`, the extractor carries no lifetime, so an elided output takes the one
+//! lifetime the arguments use.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 
@@ -27,6 +29,8 @@ pub enum Shape {
     Square(Square),
 }
 
+// Shows: an elided return tied to the walk's `'__a__`, with the arguments'
+// lifetimes left elided.
 snapshot_cgp_auto_dispatch! {
     #[cgp_auto_dispatch]
     pub trait CanLabel {
@@ -38,204 +42,69 @@ snapshot_cgp_auto_dispatch! {
         pub trait CanLabel {
             fn label(&self, suffix: &str) -> &str;
         }
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        pub trait __CgpDispatchWalk__CanLabel__label<'__a__, __Extractor__> {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: &str) -> &'__a__ str;
+        }
+        impl<
+            '__a__,
+            __Extractor__,
+            __Tag__,
+            __Value__,
+            __Rest__,
+        > __CgpDispatchWalk__CanLabel__label<'__a__, __Extractor__>
+        for Either<Field<__Tag__, __Value__>, __Rest__>
+        where
+            __Value__: '__a__,
+            __Extractor__: ExtractField<__Tag__, Value = &'__a__ __Value__>,
+            __Value__: CanLabel,
+            __Rest__: __CgpDispatchWalk__CanLabel__label<
+                '__a__,
+                <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+            >,
+        {
+            fn dispatch(__arg_0__: __Extractor__, __arg_1__: &str) -> &'__a__ str {
+                match ExtractField::extract_field(
+                    __arg_0__,
+                    ::core::marker::PhantomData::<__Tag__>,
+                ) {
+                    ::core::result::Result::Ok(__value__) => {
+                        <__Value__ as CanLabel>::label(__value__, __arg_1__)
+                    }
+                    ::core::result::Result::Err(__remainder__) => {
+                        <__Rest__ as __CgpDispatchWalk__CanLabel__label<
+                            '__a__,
+                            <__Extractor__ as ExtractField<__Tag__>>::Remainder,
+                        >>::dispatch(__remainder__, __arg_1__)
+                    }
+                }
+            }
+        }
+        impl<'__a__, __Extractor__> __CgpDispatchWalk__CanLabel__label<'__a__, __Extractor__>
+        for Void
+        where
+            __Extractor__: FinalizeExtract,
+        {
+            fn dispatch(__arg_0__: __Extractor__, _: &str) -> &'__a__ str {
+                FinalizeExtract::finalize_extract(__arg_0__)
+            }
+        }
         impl<__Variants__> CanLabel for __Variants__
         where
-            MatchFirstWithValueHandlersRef<
-                ComputeLabel,
-            >: for<'__a__, '__a1__> Computer<
-                (),
-                (),
-                (&'__a__ __Variants__, (&'__a1__ str)),
-                Output = &'__a__ str,
+            __Variants__: HasFields + HasExtractorRef,
+            for<'__a__> <__Variants__ as HasFields>::Fields: __CgpDispatchWalk__CanLabel__label<
+                '__a__,
+                <__Variants__ as HasExtractorRef>::ExtractorRef<'__a__>,
             >,
-            __Variants__: HasExtractor,
         {
-            fn label(&self, arg_0: &str) -> &str {
-                <MatchFirstWithValueHandlersRef<
-                    ComputeLabel,
-                > as Computer<
+            fn label(&self, __arg_1__: &str) -> &str {
+                <<__Variants__ as HasFields>::Fields as __CgpDispatchWalk__CanLabel__label<
+                    '_,
                     _,
-                    _,
-                    _,
-                >>::compute(&(), ::core::marker::PhantomData::<()>, (self, (arg_0)))
+                >>::dispatch(HasExtractorRef::extractor_ref(self), __arg_1__)
             }
         }
-        fn __compute_label__<'__a__, '__a1__, __Variants__: CanLabel>(
-            __Variants__: &'__a__ __Variants__,
-            (arg_0): (&'__a1__ str),
-        ) -> &'__a__ str {
-            __Variants__.label(arg_0)
-        }
-        impl<
-            '__a__,
-            '__a1__,
-            __Variants__: CanLabel,
-            __Context__,
-            __Code__,
-        > Computer<__Context__, __Code__, (&'__a__ __Variants__, (&'__a1__ str))>
-        for ComputeLabel {
-            type Output = &'__a__ str;
-            fn compute(
-                _context: &__Context__,
-                _code: ::core::marker::PhantomData<__Code__>,
-                (arg_0, arg_1): (&'__a__ __Variants__, (&'__a1__ str)),
-            ) -> Self::Output {
-                __compute_label__(arg_0, arg_1)
-            }
-        }
-        impl<
-            '__a__,
-            '__a1__,
-            __Variants__: CanLabel,
-            __Context__,
-            __Code__,
-        > IsProviderFor<
-            ComputerComponent,
-            __Context__,
-            (__Code__, (&'__a__ __Variants__, (&'__a1__ str))),
-        > for ComputeLabel {}
-        ///Provider `ComputeLabel` for [`Computer`](cgp::macro_prelude::Computer).
-        pub struct ComputeLabel;
-        impl DelegateComponent<ComputerRefComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<ComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<ComputerRefComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<ComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                ComputerRefComponent,
-            >>::Delegate: IsProviderFor<ComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerComponent,
-            >>::Delegate: IsProviderFor<TryComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<TryComputerRefComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<TryComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<TryComputerRefComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<TryComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                TryComputerRefComponent,
-            >>::Delegate: IsProviderFor<TryComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<AsyncComputerRefComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<AsyncComputerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<AsyncComputerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                AsyncComputerRefComponent,
-            >>::Delegate: IsProviderFor<AsyncComputerRefComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerComponent,
-            >>::Delegate: IsProviderFor<HandlerComponent, __Context__, __Params__>,
-        {}
-        impl DelegateComponent<HandlerRefComponent> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-        {
-            type Delegate = <PromoteComputer<
-                Self,
-            > as DelegateComponent<HandlerRefComponent>>::Delegate;
-        }
-        impl<
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<HandlerRefComponent, __Context__, __Params__> for ComputeLabel
-        where
-            PromoteComputer<Self>: DelegateComponent<HandlerRefComponent>,
-            <PromoteComputer<
-                Self,
-            > as DelegateComponent<
-                HandlerRefComponent,
-            >>::Delegate: IsProviderFor<HandlerRefComponent, __Context__, __Params__>,
-        {}
         ")
     }
 }
@@ -303,8 +172,14 @@ impl CanMeasure for Square {
     }
 }
 
+// Property: for all variants `Shape::V(p)`, each method on `Shape::V(p)` returns what it
+//   returns on `p`, and a borrow returned from `&self` lives as long as the enum, not as
+//   long as a borrowed argument.
+// Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
+//   out of the remainder.
+// Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
 #[test]
-fn test_elided_lifetimes() {
+fn elided_lifetimes_keep_the_traits_elision() {
     let shape = Shape::Circle(Circle {
         name: "circle".to_owned(),
     });
@@ -318,9 +193,23 @@ fn test_elided_lifetimes() {
 
     assert_eq!(shape.find(Some("key")), Some("circle"));
     assert_eq!(shape.measure(&|name| name.len()), 6);
+
+    let square = Shape::Square(Square {
+        name: "square".to_owned(),
+    });
+
+    let label = {
+        let suffix = String::from("!");
+        square.label(&suffix)
+    };
+    assert_eq!(label, "square");
+
+    assert_eq!(square.find(Some("key")), None);
+    assert_eq!(square.measure(&|name| name.len()), 6);
+    assert_eq!(square.pick("fallback"), "fallback");
     assert_eq!(
-        Shape::Square(Square {
-            name: "square".to_owned()
+        Shape::Circle(Circle {
+            name: "circle".to_owned()
         })
         .pick("fallback"),
         "fallback"

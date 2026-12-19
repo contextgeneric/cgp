@@ -26,6 +26,26 @@ pub mod self_ref_return_implicit_ref;
 pub mod shape;
 pub mod supertrait;
 
+// The trait shapes beyond a method's receiver and arguments: a method's own type and const
+// parameters, associated types that every payload gives alike, and `where` clauses that bound
+// `Self`.
+pub mod associated_types;
+pub mod method_generics;
+pub mod where_self;
+
+// The walk's obligations and the corner cases it must handle: the variant a step
+// matches, every position in the variant list, the arguments' order, a nested enum
+// payload, an enum that holds itself through `Box`, a borrowing enum, `Send` futures,
+// and the caller's location through `#[track_caller]`.
+pub mod argument_order;
+pub mod async_send;
+pub mod borrowing_enum;
+pub mod boxed_recursive_payload;
+pub mod caller_location;
+pub mod nested_enum_payload;
+pub mod variant_positions;
+pub mod variant_tags;
+
 // Where the trait lives and what it declares: a trait used across modules, and a
 // method with a default body.
 pub mod cross_module;
@@ -40,11 +60,10 @@ pub mod async_self_mut_only;
 pub mod async_self_only;
 pub mod async_self_ref_only;
 
-// The names and items the macro generates: the per-variant computer wired by
-// name, imported consumer traits that would make an unqualified matcher call
-// ambiguous, a module item sharing a method's name, a method named with a raw
-// identifier, and a module without the prelude, where only qualified paths resolve.
-pub mod computer_by_name;
+// The names and items the macro generates: imported traits whose names or methods
+// the walk's calls use, a module item sharing a method's name, a method named with a
+// raw identifier, and a module without the prelude, where only qualified paths
+// resolve.
 pub mod consumer_traits_in_scope;
 pub mod method_name_in_scope;
 pub mod raw_method_name;

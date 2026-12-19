@@ -1,9 +1,9 @@
+mod blanket_impl;
 mod evaluated;
 mod item;
-mod method;
 mod preprocessed;
 
+pub use blanket_impl::*;
 pub use evaluated::*;
 pub use item::*;
-pub use method::*;
 pub use preprocessed::*;

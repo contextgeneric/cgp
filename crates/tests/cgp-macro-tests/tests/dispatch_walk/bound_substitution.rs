@@ -1,7 +1,7 @@
 //! The trait's bounds on the dispatched type parameter, rewritten for a variant's payload, which
 //! the walk's `Either` impl copies.
 
-use cgp_macro_core::types::attributes::dispatched_bounds;
+use cgp_macro_core::types::dispatch::dispatched_bounds;
 use quote::{ToTokens, quote};
 use syn::Type;
 

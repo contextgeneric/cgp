@@ -48,7 +48,7 @@ fn generates_one_helper_per_associated_type_and_one_walk_per_method() {
         .iter()
         .filter_map(|item| match item {
             Item::Trait(item_trait)
-                if item_trait.ident.to_string().starts_with("__Summarizer__") =>
+                if item_trait.ident.to_string().starts_with("__CgpDispatch") =>
             {
                 assert!(
                     matches!(item_trait.vis, Visibility::Public(_)),
@@ -72,9 +72,9 @@ fn generates_one_helper_per_associated_type_and_one_walk_per_method() {
     assert_eq!(
         hidden_traits,
         [
-            "__Summarizer__type__Summary",
-            "__Summarizer__method__summarize",
-            "__Summarizer__method__weight",
+            "__CgpDispatchType__Summarizer__Summary",
+            "__CgpDispatchWalk__Summarizer__summarize",
+            "__CgpDispatchWalk__Summarizer__weight",
         ]
     );
 
@@ -94,12 +94,12 @@ fn generates_one_helper_per_associated_type_and_one_walk_per_method() {
             .count()
     };
 
-    assert_eq!(count("__Summarizer__type__Summary", "Either"), 1);
-    assert_eq!(count("__Summarizer__type__Summary", "Void"), 0);
+    assert_eq!(count("__CgpDispatchType__Summarizer__Summary", "Either"), 1);
+    assert_eq!(count("__CgpDispatchType__Summarizer__Summary", "Void"), 0);
 
     for walk in [
-        "__Summarizer__method__summarize",
-        "__Summarizer__method__weight",
+        "__CgpDispatchWalk__Summarizer__summarize",
+        "__CgpDispatchWalk__Summarizer__weight",
     ] {
         assert_eq!(count(walk, "Either"), 1, "the `Either` impls of `{walk}`");
         assert_eq!(count(walk, "Void"), 1, "the `Void` impls of `{walk}`");

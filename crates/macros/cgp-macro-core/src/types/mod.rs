@@ -4,6 +4,8 @@ pub mod attributes;
 pub mod blanket_trait;
 /// The parts that builder steps and composite builders share.
 pub mod builder;
+/// The AST for `#[cgp_auto_dispatch]`: its staged pipeline, its walks, and its blanket impl.
+pub mod cgp_auto_dispatch;
 /// The AST for `#[cgp_auto_getter]`.
 pub mod cgp_auto_getter;
 /// The AST for `#[cgp_builder]`, the composite builders.
@@ -30,6 +32,9 @@ pub mod check_components;
 pub mod delegate_and_check_components;
 /// The AST for `delegate_components!`.
 pub mod delegate_component;
+/// Dispatch on an enum's variants: the records of each method's dispatched value, the walk over the
+/// variants, and the `UseDispatch` impl that starts it.
+pub mod dispatch;
 /// The AST for a generated empty struct.
 pub mod empty_struct;
 /// The AST for field access and bounds.

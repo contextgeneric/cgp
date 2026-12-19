@@ -20,11 +20,4 @@ export_constructs! {
     PromoteAsyncComputer,
     PromoteHandler,
     PromoteProducer,
-
-    MatchWithValueHandlers,
-    MatchWithValueHandlersRef,
-    MatchWithValueHandlersMut,
-    MatchFirstWithValueHandlers,
-    MatchFirstWithValueHandlersRef,
-    MatchFirstWithValueHandlersMut,
 }

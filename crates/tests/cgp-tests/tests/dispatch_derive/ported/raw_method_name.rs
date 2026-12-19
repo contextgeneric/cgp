@@ -1,5 +1,5 @@
 //! A dispatching component whose method has a raw identifier as its name, `r#type`; its walk is
-//! named from the unrawed name, `__KindGetter__method__type`.
+//! named from the unrawed name, `__CgpDispatchWalk__KindGetter__type`.
 //!
 //! Ported from `auto_dispatch/raw_method_name.rs`; see
 //! cgp-knowledge-base/cgp/reference/attributes/derive_dispatch.md.

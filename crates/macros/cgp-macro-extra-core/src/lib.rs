@@ -1,7 +1,7 @@
 //! This crate holds the shared core of CGP's extra procedural macros: their AST types, parsers, and
 //! visitors.
 //!
-//! See [`#[cgp_computer]`](https://contextgeneric.dev/docs/reference/macros/cgp_computer) and [`#[cgp_auto_dispatch]`](https://contextgeneric.dev/docs/reference/macros/cgp_auto_dispatch) for the macros it builds.
+//! See [`#[cgp_computer]`](https://contextgeneric.dev/docs/reference/macros/cgp_computer) and [`#[cgp_producer]`](https://contextgeneric.dev/docs/reference/macros/cgp_producer) for the macros it builds.
 #![warn(missing_docs)]
 
 /// The re-exports the macro crates use.

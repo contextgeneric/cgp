@@ -1,7 +1,7 @@
 //! The record of a marked receiver: its form for each receiver, and the imported types that
 //! receiver dispatch keeps for the equality bounds.
 
-use cgp_macro_core::types::attributes::{DispatchForm, DispatchPosition, DispatchTarget};
+use cgp_macro_core::types::dispatch::{DispatchForm, DispatchPosition, DispatchTarget};
 use quote::quote;
 use syn::Lifetime;
 

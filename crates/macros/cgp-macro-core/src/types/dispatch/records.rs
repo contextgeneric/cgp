@@ -24,6 +24,13 @@ pub enum DispatchForm {
     Mut(Option<Lifetime>),
 }
 
+impl DispatchForm {
+    /// Whether the method borrows the value, by shared or exclusive reference.
+    pub fn is_borrowed(&self) -> bool {
+        !matches!(self, DispatchForm::Owned)
+    }
+}
+
 /// Where a method's `#[dispatch]` marker stood.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DispatchPosition {

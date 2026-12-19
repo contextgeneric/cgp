@@ -52,6 +52,17 @@ pub trait HasWeight {
     fn weight(#[dispatch] &self) -> usize;
 }
 
+/// A plain trait with `#[cgp_auto_dispatch]`, so the build exercises its walk and blanket impl,
+/// which name only core items, with a method's own type parameter and an associated type.
+#[cgp_auto_dispatch]
+pub trait HasLength {
+    /// The length's type.
+    type Length;
+
+    /// The value's length, scaled by `scale`.
+    fn length<S: Into<u32>>(&self, scale: S) -> Self::Length;
+}
+
 /// A function-style trait, so the build exercises `#[cgp_fn]`.
 #[cgp_fn]
 pub fn double_count(&self, #[implicit] count: u32) -> u32 {

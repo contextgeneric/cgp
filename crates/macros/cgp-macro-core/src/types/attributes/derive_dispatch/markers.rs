@@ -1,17 +1,17 @@
 use syn::spanned::Spanned;
-use syn::visit::{self, Visit};
 use syn::{
-    Attribute, Error, FnArg, GenericParam, Ident, ItemTrait, ReturnType, TraitItem, TraitItemFn,
-    Type, TypeReference, WherePredicate,
+    Attribute, Error, FnArg, GenericParam, Ident, ItemTrait, TraitItem, TraitItemFn, Type,
+    TypeReference,
 };
 
-use crate::types::attributes::{
-    DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords, DispatchTarget,
-    DispatchedTypeUse, find_dispatched_type, first_use_in_bounds,
+use crate::types::dispatch::{
+    DispatchForm, DispatchMacro, DispatchMethodRecord, DispatchPosition, DispatchRecords,
+    DispatchTarget, associated_const_error, validate_dispatch,
 };
 
 /// Removes every `#[dispatch]` marker from a `#[derive_dispatch]` trait, records each one, and
-/// rejects the trait shapes that `UseDispatch` cannot implement.
+/// rejects the trait shapes that `UseDispatch` cannot implement: the marker pass, then
+/// [`validate_dispatch`].
 ///
 /// Precondition: `item_trait` is the trait as the user wrote it, after its own CGP attributes are
 /// parsed off and before `#[use_type]` rewrites it, so each error points at the user's source;
@@ -29,6 +29,31 @@ use crate::types::attributes::{
 /// anywhere else in a method's signature or `where` clause or in an associated type's bounds;
 /// and, under receiver dispatch, a supertrait's associated type projected on `Self` by hand.
 pub fn extract_dispatch(
+    item_trait: &ItemTrait,
+    imported_types: &[Ident],
+) -> syn::Result<(ItemTrait, DispatchRecords)> {
+    let (stripped, records) = extract_dispatch_markers(item_trait, imported_types)?;
+    validate_dispatch(&stripped, &records, DispatchMacro::DeriveDispatch)?;
+
+    Ok((stripped, records))
+}
+
+/// The marker pass of a `#[derive_dispatch]` trait: removes every `#[dispatch]` marker and
+/// records each one, rejecting the associated consts and the markers that do not name one
+/// dispatched value per method.
+///
+/// Precondition: as for [`extract_dispatch`].
+///
+/// Postcondition: on `Ok((stripped, records))`, `stripped` is `item_trait` with every
+/// `#[dispatch]` attribute removed and nothing else changed, and `records` satisfies the
+/// invariant of [`DispatchRecords`], with `imported_types` copied under receiver dispatch. The
+/// pass leaves where the dispatched type appears to [`validate_dispatch`].
+///
+/// Errors, at the first item that has one: an associated const; a method with no marker or with
+/// two; a `#[dispatch]` with arguments; a marked argument whose type is not `P`, `&P`, or `&mut P`
+/// for a type parameter `P` of the trait; a typed receiver; and a method that dispatches on
+/// another type than the first one; then, after the items, a trait without methods.
+pub fn extract_dispatch_markers(
     item_trait: &ItemTrait,
     imported_types: &[Ident],
 ) -> syn::Result<(ItemTrait, DispatchRecords)> {
@@ -57,34 +82,31 @@ pub fn extract_dispatch(
     let mut methods = Vec::new();
 
     for item in &mut stripped.items {
-        match item {
-            TraitItem::Const(item_const) => {
-                return Err(Error::new_spanned(
-                    &item_const.ident,
-                    "`#[derive_dispatch]` cannot serve a trait with an associated const, since \
-                     nothing makes the variants agree on its value",
-                ));
-            }
-            TraitItem::Fn(method) => {
-                let (record, method_target, marker_span) =
-                    extract_method_marker(method, &trait_type_params)?;
+        if let TraitItem::Const(item_const) = item {
+            return Err(associated_const_error(
+                item_const,
+                DispatchMacro::DeriveDispatch,
+            ));
+        }
 
-                match &target {
-                    None => target = Some(method_target),
-                    Some(existing) if existing != &method_target => {
-                        return Err(Error::new(
-                            marker_span,
-                            "every method of a `#[derive_dispatch]` trait must dispatch on the \
-                             same type: mark the receiver in every method, or an argument of the \
-                             same type parameter in every method",
-                        ));
-                    }
-                    Some(_) => {}
+        if let TraitItem::Fn(method) = item {
+            let (record, method_target, marker_span) =
+                extract_method_marker(method, &trait_type_params)?;
+
+            match &target {
+                None => target = Some(method_target),
+                Some(existing) if existing != &method_target => {
+                    return Err(Error::new(
+                        marker_span,
+                        "every method of a `#[derive_dispatch]` trait must dispatch on the \
+                         same type: mark the receiver in every method, or an argument of the \
+                         same type parameter in every method",
+                    ));
                 }
-
-                methods.push((record, method.clone()));
+                Some(_) => {}
             }
-            _ => {}
+
+            methods.push(record);
         }
     }
 
@@ -96,22 +118,6 @@ pub fn extract_dispatch(
         ));
     };
 
-    for (record, method) in &methods {
-        check_method_elsewhere(method, record, &target, &associated_types)?;
-    }
-
-    for item in &item_trait.items {
-        if let TraitItem::Type(item_type) = item
-            && let Some(found) = first_use_in_bounds(&item_type.bounds, &target, &associated_types)
-        {
-            return Err(dispatched_type_error(
-                &found,
-                &target,
-                "an associated type's bounds",
-            ));
-        }
-    }
-
     let imported_types = match target {
         DispatchTarget::Receiver => imported_types.to_vec(),
         DispatchTarget::TypeParam(_) => Vec::new(),
@@ -119,7 +125,7 @@ pub fn extract_dispatch(
 
     let records = DispatchRecords {
         target,
-        methods: methods.into_iter().map(|(record, _)| record).collect(),
+        methods,
         associated_types,
         imported_types,
     };
@@ -342,105 +348,5 @@ fn without_groups(ty: &Type) -> &Type {
         Type::Paren(paren) => without_groups(&paren.elem),
         Type::Group(group) => without_groups(&group.elem),
         _ => ty,
-    }
-}
-
-/// Rejects a use of the dispatched type in the rest of a method's signature.
-fn check_method_elsewhere(
-    method: &TraitItemFn,
-    record: &DispatchMethodRecord,
-    target: &DispatchTarget,
-    associated_types: &[Ident],
-) -> syn::Result<()> {
-    let mut types = Vec::new();
-    let mut argument_index = 0;
-
-    for input in &method.sig.inputs {
-        if let FnArg::Typed(argument) = input {
-            if record.position != DispatchPosition::Argument(argument_index) {
-                types.push(&*argument.ty);
-            }
-            argument_index += 1;
-        }
-    }
-
-    if let ReturnType::Type(_, return_type) = &method.sig.output {
-        types.push(return_type);
-    }
-
-    for ty in types {
-        if let Some(found) = find_dispatched_type(ty, target, associated_types) {
-            return Err(dispatched_type_error(
-                &found,
-                target,
-                &format!("the method `{}`'s signature", method.sig.ident),
-            ));
-        }
-    }
-
-    let mut bound_types = BoundTypes { types: Vec::new() };
-
-    for param in &method.sig.generics.params {
-        if let GenericParam::Type(type_param) = param {
-            bound_types.visit_type_param(type_param);
-        }
-    }
-
-    if let Some(where_clause) = &method.sig.generics.where_clause {
-        for predicate in &where_clause.predicates {
-            bound_types.visit_where_predicate(predicate);
-        }
-    }
-
-    for ty in &bound_types.types {
-        if let Some(found) = find_dispatched_type(ty, target, associated_types) {
-            return Err(dispatched_type_error(
-                &found,
-                target,
-                &format!("the method `{}`'s bounds", method.sig.ident),
-            ));
-        }
-    }
-
-    Ok(())
-}
-
-/// Collects the types a method's generic bounds and `where` clause name.
-struct BoundTypes {
-    types: Vec<Type>,
-}
-
-impl<'ast> Visit<'ast> for BoundTypes {
-    fn visit_type(&mut self, ty: &'ast Type) {
-        self.types.push(ty.clone());
-    }
-
-    fn visit_where_predicate(&mut self, predicate: &'ast WherePredicate) {
-        visit::visit_where_predicate(self, predicate);
-    }
-}
-
-fn dispatched_type_error(found: &DispatchedTypeUse, target: &DispatchTarget, place: &str) -> Error {
-    match found {
-        DispatchedTypeUse::Dispatched(ty) => {
-            let name = match target {
-                DispatchTarget::Receiver => "`Self`".to_owned(),
-                DispatchTarget::TypeParam(param) => format!("`{param}`"),
-            };
-            Error::new_spanned(
-                ty,
-                format!(
-                    "{place} names the dispatched type {name} outside the `#[dispatch]` value, \
-                     which a variant's payload could not satisfy"
-                ),
-            )
-        }
-        DispatchedTypeUse::HandWrittenSelfType(ty) => Error::new_spanned(
-            ty,
-            format!(
-                "{place} projects a supertrait's associated type on `Self` by hand; import it with \
-                 `#[use_type]`, so `#[derive_dispatch]` can require each payload to share it"
-            ),
-        ),
     }
 }

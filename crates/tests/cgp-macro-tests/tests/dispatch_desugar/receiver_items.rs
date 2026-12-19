@@ -30,7 +30,7 @@ fn walk_traits(file: &File) -> Vec<&ItemTrait> {
         .iter()
         .filter_map(|item| match item {
             Item::Trait(item_trait)
-                if item_trait.ident.to_string().starts_with("__Validator__") =>
+                if item_trait.ident.to_string().starts_with("__CgpDispatch") =>
             {
                 Some(item_trait)
             }
@@ -81,8 +81,8 @@ fn each_walk_drops_the_context_and_takes_the_imported_type() {
     assert_eq!(
         names,
         [
-            "__Validator__method__validate",
-            "__Validator__method__consume"
+            "__CgpDispatchWalk__Validator__validate",
+            "__CgpDispatchWalk__Validator__consume"
         ]
     );
 
@@ -121,7 +121,7 @@ fn each_walk_drops_the_context_and_takes_the_imported_type() {
             })
             .collect();
 
-        let expected: &[&str] = if walk.ident == "__Validator__method__consume" {
+        let expected: &[&str] = if walk.ident == "__CgpDispatchWalk__Validator__consume" {
             &["__Extractor__", "u32"]
         } else {
             &["__Extractor__"]
@@ -154,8 +154,8 @@ fn the_either_impl_requires_each_payload_to_share_the_imported_type() {
     let file = expand();
 
     for walk in [
-        "__Validator__method__validate",
-        "__Validator__method__consume",
+        "__CgpDispatchWalk__Validator__validate",
+        "__CgpDispatchWalk__Validator__consume",
     ] {
         let either = impls_of(&file, walk, "Either");
         assert_eq!(either.len(), 1, "the `Either` impls of `{walk}`");
@@ -219,7 +219,7 @@ fn the_walk_returns_the_receivers_borrow_for_its_own_lifetime() {
                 fn call<'a>(#[dispatch] &'a self) -> &'a str;
             }
         },
-        "__Caller__method__call",
+        "__CgpDispatchWalk__Caller__call",
     );
     assert!(
         named.sig.generics.params.is_empty(),
@@ -238,7 +238,7 @@ fn the_walk_returns_the_receivers_borrow_for_its_own_lifetime() {
                 fn call(#[dispatch] &self) -> &str;
             }
         },
-        "__Caller__method__call",
+        "__CgpDispatchWalk__Caller__call",
     );
     assert_eq!(
         elided.sig.output.to_token_stream().to_string(),
@@ -273,14 +273,14 @@ fn a_trait_lifetime_on_the_receiver_stays_fixed() {
                 fn call(#[dispatch] &'a self) -> &'a str;
             }
         },
-        "__Caller__method__call",
+        "__CgpDispatchWalk__Caller__call",
     );
     assert_eq!(
         dispatch.sig.output.to_token_stream().to_string(),
         "-> & 'a str"
     );
 
-    let walk = walk_traits_named(&file, "__Caller__method__call");
+    let walk = walk_traits_named(&file, "__CgpDispatchWalk__Caller__call");
     let lifetimes: Vec<String> = walk
         .generics
         .lifetimes()
@@ -336,7 +336,7 @@ fn imported_types_take_distinct_parameters_named_by_their_associated_type() {
     .unwrap();
     let file: File = syn::parse2(tokens).unwrap();
 
-    let walk = walk_traits_named(&file, "__Annotator__method__annotate");
+    let walk = walk_traits_named(&file, "__CgpDispatchWalk__Annotator__annotate");
     let params: Vec<String> = walk
         .generics
         .type_params()
@@ -347,7 +347,7 @@ fn imported_types_take_distinct_parameters_named_by_their_associated_type() {
         ["__Inner__", "__Extractor__", "__Error__", "__Error1__"]
     );
 
-    let either = impls_of(&file, "__Annotator__method__annotate", "Either");
+    let either = impls_of(&file, "__CgpDispatchWalk__Annotator__annotate", "Either");
     assert_eq!(either.len(), 1, "the walk's `Either` impl");
     let bounds = where_clause_text(either[0]);
     for bound in [
