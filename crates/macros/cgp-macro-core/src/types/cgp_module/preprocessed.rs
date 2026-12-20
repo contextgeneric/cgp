@@ -194,23 +194,26 @@ impl PreprocessedItemCgpModule {
         let module_trait: Type = parse_internal!(#public_ident #type_generics);
 
         let mut source_sig = step.source_sig.clone();
-        let mut qualify = QualifyModuleProjections {
+        let qualify = || QualifyModuleProjections {
             names: &self.names,
             module_trait: &module_trait,
             qualified: false,
         };
+
         // The step's trait declares `Self::Output` in place of the return type, so its signature
         // keeps only the arguments' module types. A record step's marker names the record, so a
         // module type there also needs the supertrait; a field step's marker names only the tag.
+        let mut in_arguments = qualify();
         for input in source_sig.inputs.iter_mut() {
-            qualify.visit_fn_arg_mut(input);
+            in_arguments.visit_fn_arg_mut(input);
         }
-        let arguments_name_module_type = qualify.qualified;
-        qualify.qualified = false;
-        qualify.visit_return_type_mut(&mut source_sig.output);
+
+        let mut in_return = qualify();
+        in_return.visit_return_type_mut(&mut source_sig.output);
+
         let record_is_module_type =
-            qualify.qualified && matches!(step.builder.target, BuilderTarget::Record);
-        let names_module_type = arguments_name_module_type || record_is_module_type;
+            in_return.qualified && matches!(step.builder.target, BuilderTarget::Record);
+        let names_module_type = in_arguments.qualified || record_is_module_type;
 
         let supertraits: Vec<TypeParamBound> = if names_module_type {
             vec![parse_internal!(#module_trait)]
