@@ -28,8 +28,8 @@ pub struct Storage {
     pub cache: Cache,
 }
 
-// Shows: a trait `BuildStorage` with `type Output` and `fn build_storage(self) -> Self::Output`;
-//   its impl requires `__Context__: OpenStorage` and
+// Shows: a trait `BuildStorage: IsRecordBuilderStep<Storage>` with `type Output` and
+//   `fn build_storage(self) -> Self::Output`; its impl requires `__Context__: OpenStorage` and
 //   `__Context__: CanBuildFrom<Storage, Output = __Output__>`, and its body calls
 //   `<__Context__ as OpenStorage>::open_storage(&__context__)`, then `CanBuildFrom::build_from`.
 snapshot_cgp_fn! {
@@ -83,7 +83,7 @@ snapshot_cgp_fn! {
             }
         }
         ///The builder step `build_storage`, which inserts the value of `open_storage`.
-        pub trait BuildStorage {
+        pub trait BuildStorage: IsRecordBuilderStep<Storage> {
             ///The partial record after this step.
             type Output;
             ///Runs `open_storage` and inserts its value into the record.

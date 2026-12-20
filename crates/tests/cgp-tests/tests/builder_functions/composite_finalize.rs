@@ -72,7 +72,7 @@ delegate_components! {
     }
 }
 
-// Shows: a trait `LoadApp: HasErrorType` with `type Output` and
+// Shows: a trait `LoadApp: IsCompositeBuilderStep + HasErrorType` with `type Output` and
 //   `fn load_app(text: &str) -> Result<Self::Output, ...::Error>`; an impl over `__Context__` and
 //   `__Last__` with `Self: InitConfig<Output = __Chain0Step0__>`,
 //   `__Chain0Step0__: BuildCache<Output = __Last__>`, the `HasErrorType` bound on both outputs, and
@@ -91,7 +91,7 @@ snapshot_cgp_builder! {
     expand_load_app(output) {
         insta::assert_snapshot!(output, @"
         ///The composite builder `load_app`, which chains builder steps.
-        pub trait LoadApp: HasErrorType {
+        pub trait LoadApp: IsCompositeBuilderStep + HasErrorType {
             ///The record after the composite's steps.
             type Output;
             ///The `load_app` composite builder step.

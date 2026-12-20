@@ -20,7 +20,8 @@ pub struct Cache {
     pub capacity: u32,
 }
 
-// Shows: a trait `InitConfig: HasErrorType` with `type Output` and
+// Shows: a trait `InitConfig: IsFieldBuilderStep<Symbol!("config")> + HasErrorType` with
+//   `type Output` and
 //   `fn init_config(__arg0__: &str) -> Result<Self::Output, <Self as HasErrorType>::Error>`
 //   without a receiver; its impl requires `__Context__: ParseConfig + HasBuilder` and
 //   `<__Context__ as HasBuilder>::Builder: BuildField<Symbol!("config"), Value = Config,
@@ -62,7 +63,12 @@ snapshot_cgp_fn! {
             }
         }
         ///The builder step `init_config`, which inserts the value of `parse_config`.
-        pub trait InitConfig: HasErrorType {
+        pub trait InitConfig: IsFieldBuilderStep<
+                Symbol<
+                    6,
+                    Chars<'c', Chars<'o', Chars<'n', Chars<'f', Chars<'i', Chars<'g', Nil>>>>>>,
+                >,
+            > + HasErrorType {
             ///The partial record after this step.
             type Output;
             ///Runs `parse_config` and inserts its value into the record.

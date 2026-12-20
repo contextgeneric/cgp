@@ -21,8 +21,9 @@ pub struct Cache {
 }
 
 // Shows: inside the module, after the module trait `CacheSetup` and its impl, a trait
-//   `BuildCache` with `type Output` and `fn build_cache(self) -> Self::Output`, without a
-//   supertrait; its impl requires `__Context__: CacheSetup` and
+//   `BuildCache: IsFieldBuilderStep<Symbol!("cache")>` with `type Output` and
+//   `fn build_cache(self) -> Self::Output`, without the module trait as a supertrait; its impl
+//   requires `__Context__: CacheSetup` and
 //   `__Context__: BuildField<Symbol!("cache"), Value = Cache, Output = __Output__>`, and its body
 //   calls `<__Context__ as CacheSetup>::open_cache(&__context__)`, then `BuildField::build_field`.
 //   The function keeps neither `#[builder]` nor its implicit argument in the trait's method.
@@ -81,7 +82,9 @@ snapshot_cgp_module! {
                 }
             }
             ///The builder step `build_cache`, which inserts the value of `open_cache`.
-            pub trait BuildCache {
+            pub trait BuildCache: IsFieldBuilderStep<
+                    Symbol<5, Chars<'c', Chars<'a', Chars<'c', Chars<'h', Chars<'e', Nil>>>>>>,
+                > {
                 ///The partial record after this step.
                 type Output;
                 ///Runs `open_cache` and inserts its value into the record.

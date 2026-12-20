@@ -7,7 +7,9 @@ use syn::{
     Type, TypeParamBound, Visibility, WherePredicate, parse_quote,
 };
 
-use crate::exports::{BuildField, CanBuildFrom, HasBuilder};
+use crate::exports::{
+    BuildField, CanBuildFrom, HasBuilder, IsFieldBuilderStep, IsRecordBuilderStep,
+};
 use crate::functions::to_camel_case_str;
 use crate::parse_internal;
 use crate::types::attributes::{
@@ -167,7 +169,9 @@ pub struct BuilderStepSource<'a> {
 /// Generates a builder step's trait and its blanket impl.
 ///
 /// The trait takes the method's name in PascalCase and declares `type Output`, the partial record
-/// after the step, and the method. The impl requires the source trait and the insertion: for a
+/// after the step, and the method. Its supertraits are the source's, then the step's marker:
+/// `IsFieldBuilderStep<field>` for a field step and `IsRecordBuilderStep<success>` for a record
+/// step, initializers included. The impl requires the source trait and the insertion: for a
 /// field step `BuildField<field, Value = success, Output = __Output__>`, for a record step
 /// `CanBuildFrom<success, Output = __Output__>`, each on the context, or for an initializer on
 /// `<__Context__ as HasBuilder>::Builder` beside `__Context__: HasBuilder`.
@@ -216,6 +220,13 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
             },
         ),
     };
+
+    let marker: TypeParamBound = match &builder.target {
+        BuilderTarget::Field(field) => parse_internal!(#IsFieldBuilderStep<#field>),
+        BuilderTarget::Record => parse_internal!(#IsRecordBuilderStep<#success>),
+    };
+    let mut supertraits = step.supertraits.clone();
+    supertraits.push(marker);
 
     let bind_context = match receiver {
         SourceReceiver::Shared => quote!(let __context__ = self;),
@@ -280,7 +291,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
         attributes: &attributes,
         trait_attrs,
         impl_attrs: step.passthrough_attrs.clone(),
-        supertraits: step.supertraits.clone(),
+        supertraits,
         methods: vec![LoweredMethod {
             trait_attrs: vec![parse_quote!(#[doc = #method_doc])],
             impl_attrs: Vec::new(),
