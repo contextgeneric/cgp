@@ -2,9 +2,9 @@
 //! `#[cgp_builder]` generate takes a marker supertrait, `IsFieldBuilderStep<Tag>`,
 //! `IsRecordBuilderStep<Record>`, or `IsCompositeBuilderStep`, whose blanket impl holds for every
 //! type. The expansion snapshots of `field_step`, `initializer_step`, `record_step`, `module_step`,
-//! and the composites pin each marker, and every other test of this target shows that the marker
-//! adds no requirement, since each compiles only if its steps' markers hold. This file holds the
-//! one case where a marker could fail to compile: a record step whose record is a module type.
+//! and the composites pin each marker. Every other test of this target compiles only if its steps'
+//! markers hold, so those tests show that a marker adds no requirement. This file holds the one
+//! case where a marker could fail to compile: a record step whose record is a module type.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md (Builder steps).
 

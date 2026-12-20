@@ -1,9 +1,8 @@
 /// Marks the trait of a builder step that `#[builder(field => method)]` generates, with the tag
 /// of the field the step builds.
 ///
-/// The blanket impl makes the bound hold for every type, so the marker adds no requirement. Tools
-/// such as `cargo-cgp` read it from the step trait's supertraits to recognize the step and its
-/// field.
+/// The blanket impl makes the bound hold for every type, so the marker adds no requirement. A tool
+/// can read the marker from the step trait's supertraits to recognize the step and its field.
 pub trait IsFieldBuilderStep<Tag> {}
 
 impl<T: ?Sized, Tag> IsFieldBuilderStep<Tag> for T {}

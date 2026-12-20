@@ -61,8 +61,8 @@ impl ItemCgpBuilder {
     /// a composite without `#[finalize]`. Otherwise the trait declares `type Output` and the
     /// method with its success type replaced by `Self::Output`, and the impl takes one type
     /// parameter per distinct step output, after `chain_step_names` merges the steps that chains
-    /// share, the chains' predicates, and the shared-type bounds. The trait's one supertrait is
-    /// `IsCompositeBuilderStep`.
+    /// share, the chains' predicates, and the shared-type bounds. The trait takes
+    /// `IsCompositeBuilderStep` as its first supertrait, before any `#[use_type]` supertrait.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let mut item_fn = self.item_fn.clone();
 

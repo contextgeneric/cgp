@@ -186,8 +186,8 @@ impl PreprocessedItemCgpModule {
     /// One builder step's trait and impl, with the public trait as the source. The step calls the
     /// function through the public trait, and a module type in its signature names that trait, as
     /// `<Self as Transfers>::Amount`. When an argument names a module type, or a record step's
-    /// record is one, the step's trait takes the public trait as a supertrait, since its method or
-    /// its `IsRecordBuilderStep` marker then names the public trait's associated type.
+    /// record is one, the step's trait takes the public trait as a supertrait. Its method or its
+    /// `IsRecordBuilderStep` marker then names the public trait's associated type.
     fn to_builder_step_items(&self, step: &ModuleBuilderStep) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let type_generics = self.impl_generics.split_for_impl().1;
@@ -202,7 +202,7 @@ impl PreprocessedItemCgpModule {
 
         // The step's trait declares `Self::Output` in place of the return type, so its signature
         // keeps only the arguments' module types. A record step's marker names the record, so a
-        // module type there also needs the supertrait; a field step's marker names only the tag.
+        // module type there also needs the supertrait. A field step's marker names only the tag.
         let mut in_arguments = qualify();
         for input in source_sig.inputs.iter_mut() {
             in_arguments.visit_fn_arg_mut(input);
