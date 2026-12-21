@@ -12,6 +12,9 @@ pub mod composite_branches;
 pub mod composite_chain;
 pub mod composite_finalize;
 
+// The builder-step marker of a `#[cgp_module]` record step on a module type.
+pub mod step_markers;
+
 // The source function forms: sync and async, plain and `Result`, and `&mut self`.
 pub mod function_forms;
 

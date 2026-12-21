@@ -79,9 +79,10 @@ pub fn parse_config(&self, text: &str) -> Result<Config, ParseIntError> {
     })
 }
 
-// Shows: a trait `BuildConfigAndDatabase: HasErrorType` with `type Output` and
-//   `fn build_config_and_database(self, text: &str) -> Result<Self::Output, ...::Error>`; an impl
-//   over `__Context__`, `WithConfig`, and `WithDatabase`, whose predicates are
+// Shows: a trait `BuildConfigAndDatabase: IsCompositeBuilderStep + HasErrorType` with
+//   `type Output` and
+//   `fn build_config_and_database(self, text: &str) -> Result<Self::Output, ...::Error>`; an
+//   impl over `__Context__`, `WithConfig`, and `WithDatabase`, whose predicates are
 //   `Self: BuildConfig<Output = WithConfig>`, `WithConfig: BuildDatabase<Output = WithDatabase>`,
 //   and for each of `WithConfig` and `WithDatabase`
 //   `HasErrorType<Error = <Self as HasErrorType>::Error>`; `type Output = WithDatabase`; and the
@@ -99,7 +100,7 @@ snapshot_cgp_builder! {
     expand_build_config_and_database(output) {
         insta::assert_snapshot!(output, @"
         ///The composite builder `build_config_and_database`, which chains builder steps.
-        pub trait BuildConfigAndDatabase: HasErrorType {
+        pub trait BuildConfigAndDatabase: IsCompositeBuilderStep + HasErrorType {
             ///The record after the composite's steps.
             type Output;
             ///The `build_config_and_database` composite builder step.

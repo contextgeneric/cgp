@@ -108,7 +108,7 @@ snapshot_cgp_builder! {
     expand_build_in_either_order(output) {
         insta::assert_snapshot!(output, @"
         ///The composite builder `build_in_either_order`, which chains builder steps.
-        pub trait BuildInEitherOrder: HasErrorType {
+        pub trait BuildInEitherOrder: IsCompositeBuilderStep + HasErrorType {
             ///The record after the composite's steps.
             type Output;
             ///The `build_in_either_order` composite builder step.
@@ -321,7 +321,7 @@ snapshot_cgp_builder! {
     expand_build_either_way(output) {
         insta::assert_snapshot!(output, @"
         ///The composite builder `build_either_way`, which chains builder steps.
-        pub trait BuildEitherWay: HasErrorType {
+        pub trait BuildEitherWay: IsCompositeBuilderStep + HasErrorType {
             ///The record after the composite's steps.
             type Output;
             ///The `build_either_way` composite builder step.

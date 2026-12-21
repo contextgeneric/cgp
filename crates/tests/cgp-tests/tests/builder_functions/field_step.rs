@@ -20,7 +20,8 @@ pub struct Database {
     pub url: String,
 }
 
-// Shows: beside `LoadConfig`, a trait `BuildConfig: HasErrorType` with `type Output` and
+// Shows: beside `LoadConfig`, a trait
+//   `BuildConfig: IsFieldBuilderStep<Symbol!("config")> + HasErrorType` with `type Output` and
 //   `fn build_config(self, __arg0__: &str) -> Result<Self::Output, <Self as HasErrorType>::Error>`;
 //   its impl requires `__Context__: LoadConfig` and
 //   `__Context__: BuildField<Symbol!("config"), Value = Config, Output = __Output__>`, sets
@@ -73,7 +74,12 @@ snapshot_cgp_fn! {
             }
         }
         ///The builder step `build_config`, which inserts the value of `load_config`.
-        pub trait BuildConfig: HasErrorType {
+        pub trait BuildConfig: IsFieldBuilderStep<
+                Symbol<
+                    6,
+                    Chars<'c', Chars<'o', Chars<'n', Chars<'f', Chars<'i', Chars<'g', Nil>>>>>>,
+                >,
+            > + HasErrorType {
             ///The partial record after this step.
             type Output;
             ///Runs `load_config` and inserts its value into the record.

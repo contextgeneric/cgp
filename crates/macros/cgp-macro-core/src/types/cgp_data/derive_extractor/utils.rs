@@ -99,6 +99,7 @@ impl VariantPayload<'_> {
 
 /// Return a variant's payload, or a spanned error if the variant has several
 /// fields or named fields, which the variant derives cannot carry as one payload.
+/// The error's message is [`variant_shape_message`]'s.
 pub fn get_variant_payload(variant: &Variant) -> syn::Result<VariantPayload<'_>> {
     match &variant.fields {
         Fields::Unnamed(fields) if fields.unnamed.len() == 1 => {
@@ -118,8 +119,26 @@ pub fn get_variant_payload(variant: &Variant) -> syn::Result<VariantPayload<'_>>
 
     Err(syn::Error::new(
         variant.span(),
-        "Expected variant to contain exactly one unnamed field, or no fields",
+        variant_shape_message(variant),
     ))
+}
+
+/// The message for a variant that the variant derives reject, naming the variant and the fix: a
+/// payload struct named after it, as `Rect(Rect)`.
+///
+/// Precondition: `variant` holds named fields or several unnamed fields, the shapes that
+/// [`get_variant_payload`] rejects.
+pub fn variant_shape_message(variant: &Variant) -> String {
+    let ident = &variant.ident;
+    let fields = match &variant.fields {
+        Fields::Named(_) => "named fields".to_owned(),
+        _ => format!("{} unnamed fields", variant.fields.len()),
+    };
+
+    format!(
+        "the variant `{ident}` holds {fields}, but a variant holds one unnamed field or none; \
+         move the fields into a payload struct, as `{ident}({ident})`"
+    )
 }
 
 /// Return a variant's payload type: the newtype field's type, or `Nil` for a
