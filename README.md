@@ -132,7 +132,7 @@ bodies are elided here for brevity.)
   `no_std`-friendly when the chosen implementations support it.
 - **Still ordinary Rust.** Adopt CGP one component at a time: providers use familiar impl syntax,
   implicit arguments resemble parameters, and consumer traits can still be implemented directly. You
-  can introduce it in one corner of a codebase and step back from it without a rewrite.
+  can introduce it in one corner of an existing codebase.
 
 ## Learn CGP
 
