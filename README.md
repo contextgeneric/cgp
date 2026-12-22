@@ -155,8 +155,8 @@ CGP compiles to ordinary Rust, so a wiring mistake surfaces as a compiler error 
 types, often many errors with the real cause hard to find. **When you start with CGP, install
 [`cargo-cgp`](https://github.com/contextgeneric/cargo-cgp) alongside it.** It is CGP's error
 toolchain: a drop-in for `cargo check` that rewrites those errors into a compact, root-cause-first
-form. `cargo cgp check` leads with the root cause for the classes it recognizes, such as the field
-or wiring entry that is missing.
+form. For the classes it recognizes, `cargo cgp check` leads with the root cause, such as a missing
+field or wiring entry.
 
 ```bash
 cargo install --locked cargo-cgp   # the front-end (needs Rust 1.96 or newer)
