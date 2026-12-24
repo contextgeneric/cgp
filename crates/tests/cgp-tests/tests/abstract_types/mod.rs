@@ -49,3 +49,6 @@ pub mod use_type_fn_stacked_attributes;
 pub mod use_type_fn_trait_arg_alias;
 pub mod use_type_foreign_getter;
 pub mod use_type_uses_supertrait;
+
+// `#[use_provider]` bounds that name an imported type.
+pub mod use_type_in_use_provider;

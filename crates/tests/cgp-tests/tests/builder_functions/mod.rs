@@ -24,3 +24,7 @@ pub mod provider_fields;
 // The source shapes of the design's corner cases: generic sources, tuple and raw field names,
 // pattern arguments, record initializers, and `#[handle_error]` sources.
 pub mod source_shapes;
+
+// Steps that insert a value of an abstract type or a module type that `#[use_type]` imports, and a
+// composite that names an imported type in a step's type arguments.
+pub mod imported_types;

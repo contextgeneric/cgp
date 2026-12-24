@@ -1,6 +1,5 @@
-use syn::{Generics, Type};
+use syn::{Type, WherePredicate};
 
-use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::UseProviderAttribute;
 
 /// The `#[use_provider]` imports of a function or impl block.
@@ -10,19 +9,13 @@ pub struct UseProviderAttributes {
     pub attributes: Vec<UseProviderAttribute>,
 }
 
-impl AddTypeParamBounds for UseProviderAttributes {
-    fn add_type_param_bounds(&self, self_type: &Type, generics: &mut Generics) -> syn::Result<()> {
-        if self.attributes.is_empty() {
-            return Ok(());
-        }
-
-        let where_clause = generics.make_where_clause();
-
-        for use_provider in &self.attributes {
-            let predicate = use_provider.to_provider_bounds(self_type)?;
-            where_clause.predicates.push(predicate);
-        }
-
-        Ok(())
+impl UseProviderAttributes {
+    /// The `where` predicate of each import, in order, with `self_type` as the context. A predicate
+    /// may name a `#[use_type]` import by its alias.
+    pub fn to_predicates(&self, self_type: &Type) -> syn::Result<Vec<WherePredicate>> {
+        self.attributes
+            .iter()
+            .map(|use_provider| use_provider.to_provider_bounds(self_type))
+            .collect()
     }
 }

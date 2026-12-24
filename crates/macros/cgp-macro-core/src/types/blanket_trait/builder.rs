@@ -7,7 +7,6 @@ use syn::{
 };
 
 use crate::functions::parse_internal;
-use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::FunctionAttributes;
 use crate::types::implicits::ImplicitArgFields;
 
@@ -42,7 +41,8 @@ pub struct BlanketTraitBuilder<'a> {
     pub log_bounds: &'a [TypeParamBound],
     /// The `#[implicit]` arguments, whose `HasField` bounds join the impl.
     pub implicit_args: &'a ImplicitArgFields,
-    /// Predicates added last to the impl.
+    /// Predicates added last to the impl, which may name the `#[use_type]` imports by their
+    /// aliases.
     pub extra_predicates: Vec<WherePredicate>,
 }
 
@@ -281,17 +281,12 @@ impl BlanketTraitBuilder<'_> {
             .add_bounds(&self_type, &mut item_impl.generics)?;
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
-        attributes
-            .use_provider
-            .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
 
-        if !self.extra_predicates.is_empty() {
-            item_impl
-                .generics
-                .make_where_clause()
-                .predicates
-                .extend(self.extra_predicates.iter().cloned());
-        }
+        let mut late_predicates = attributes.use_provider.to_predicates(&self_type)?;
+        late_predicates.extend(self.extra_predicates.iter().cloned());
+        attributes
+            .use_type
+            .add_late_predicates(late_predicates, &mut item_impl.generics)?;
 
         item_impl.attrs.extend(self.impl_attrs.iter().cloned());
 

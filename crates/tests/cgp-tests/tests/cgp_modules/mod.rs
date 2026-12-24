@@ -100,3 +100,6 @@ pub mod open_hand_written;
 
 // A private type that names `Self` needs `Self: Sized` on a signature that names it, not in a body.
 pub mod private_self_types;
+
+// `#[bounds]` that name a type the module imports.
+pub mod bounds_on_imports;
