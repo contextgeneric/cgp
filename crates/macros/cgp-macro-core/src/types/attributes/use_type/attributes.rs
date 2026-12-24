@@ -1,6 +1,6 @@
 use quote::ToTokens;
 use syn::visit_mut::VisitMut;
-use syn::{ItemImpl, ItemTrait, Type};
+use syn::{Generics, ItemImpl, ItemTrait, Type, WherePredicate};
 
 use crate::functions::parse_internal;
 use crate::types::attributes::UseTypeAttribute;
@@ -50,6 +50,36 @@ impl UseTypeAttributes {
         }
 
         Ok(grounded)
+    }
+
+    /// Adds predicates to an impl's `where` clause, with the imports in them substituted.
+    ///
+    /// Use it for predicates that join the impl after `transform_item_impl`, which rewrites only
+    /// those that the impl already has.
+    ///
+    /// Postcondition: `generics` ends with `predicates`, in order. Each bare alias in them, at any
+    /// depth, is replaced by its projection on the import's context: `T: Into<Database>` becomes
+    /// `T: Into<<Self as HasDatabaseType>::Database>`. The alias of an open import is replaced in
+    /// the same way.
+    pub fn add_late_predicates(
+        &self,
+        mut predicates: Vec<WherePredicate>,
+        generics: &mut Generics,
+    ) -> syn::Result<()> {
+        if predicates.is_empty() {
+            return Ok(());
+        }
+
+        let grounded = self.resolved_specs()?;
+        let mut visitor = SubstituteAbstractTypes::new(&grounded);
+
+        for predicate in predicates.iter_mut() {
+            visitor.visit_where_predicate_mut(predicate);
+        }
+
+        generics.make_where_clause().predicates.extend(predicates);
+
+        Ok(())
     }
 
     /// Substitutes the imports in a trait and adds their bounds.

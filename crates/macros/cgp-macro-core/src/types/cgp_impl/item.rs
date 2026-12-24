@@ -75,9 +75,10 @@ impl ItemCgpImpl {
         }
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
-        attributes
-            .use_provider
-            .add_type_param_bounds(&self_type, &mut item_impl.generics)?;
+        attributes.use_type.add_late_predicates(
+            attributes.use_provider.to_predicates(&self_type)?,
+            &mut item_impl.generics,
+        )?;
 
         let default_impls = attributes
             .default_impls
