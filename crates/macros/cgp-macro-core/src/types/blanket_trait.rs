@@ -7,6 +7,10 @@ use syn::{
 use crate::parse_internal;
 use crate::visitors::RemoveSelfPathVisitor;
 
+mod builder;
+
+pub use builder::*;
+
 /// The parsed `#[blanket_trait]` input.
 pub struct ItemBlanketTrait {
     /// The context parameter's name.

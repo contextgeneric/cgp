@@ -19,6 +19,10 @@ pub mod tuple_record;
 pub mod build_field_derive;
 pub mod cgp_record_derive;
 
+// The partial records' wiring: every provider wired on a `CgpData` or `CgpRecord`
+// record serves its `__Partial…` records, through the forwarding impls the derives emit.
+pub mod partial_record_wiring;
+
 // Behavioral record building: assembling a record from other records and from
 // handler pipelines. These reuse `#[derive(CgpData)]` as plain scaffolding —
 // the derive expansion is already pinned by `record_derive`.

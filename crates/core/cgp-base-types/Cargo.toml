@@ -9,6 +9,6 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's type-level primitives: symbols, lists, sums, and paths."
+description  = "CGP's type-level primitives: symbols, lists, sums, and paths, with its formatted error messages."
 
 [dependencies]

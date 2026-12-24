@@ -4,8 +4,9 @@ use syn::token::Comma;
 use syn::{Attribute, TypeParamBound};
 
 use crate::types::attributes::{
-    DefaultImplAttribute, DefaultImplAttributes, UseProviderAttribute, UseProviderAttributes,
-    UseTypeAttribute, UseTypeAttributes, UsesAttributes,
+    DefaultImplAttribute, DefaultImplAttributes, HandleErrorAttribute, HandleLogAttribute,
+    UseProviderAttribute, UseProviderAttributes, UseTypeAttribute, UseTypeAttributes,
+    UsesAttributes,
 };
 
 /// The modifier attributes a `#[cgp_impl]` block carries.
@@ -19,6 +20,10 @@ pub struct CgpImplAttributes {
     pub use_provider: UseProviderAttributes,
     /// The `#[default_impl]` registrations.
     pub default_impls: DefaultImplAttributes,
+    /// The `#[handle_error]` attribute, when given.
+    pub handle_error: Option<HandleErrorAttribute>,
+    /// The `#[handle_log]` attribute, when given.
+    pub handle_log: Option<HandleLogAttribute>,
     /// The attributes the macro passes through.
     pub raw_attributes: Vec<Attribute>,
 }
@@ -63,6 +68,28 @@ impl CgpImplAttributes {
                             .default_impls
                             .attributes
                             .push(default_impl);
+                    }
+                    "handle_error" => {
+                        HandleErrorAttribute::parse_into(
+                            &mut parsed_attributes.handle_error,
+                            attribute,
+                        )?;
+                    }
+                    name @ ("builder" | "use_builder" | "finalize") => {
+                        return Err(syn::Error::new_spanned(
+                            attribute,
+                            format!(
+                                "`#[{name}]` does not apply to a `#[cgp_impl]` provider; a builder \
+                                 step comes from a `#[cgp_fn]` or a `pub` `#[cgp_module]` function, \
+                                 and a composite from `#[cgp_builder]`"
+                            ),
+                        ));
+                    }
+                    "handle_log" => {
+                        HandleLogAttribute::parse_into(
+                            &mut parsed_attributes.handle_log,
+                            attribute,
+                        )?;
                     }
                     _ => {
                         parsed_attributes.raw_attributes.push(attribute.clone());

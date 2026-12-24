@@ -49,11 +49,14 @@ pub fn assert_macro_rejects_with(
 }
 
 pub mod blanket_trait;
+pub mod builder_attributes;
 pub mod cgp_auto_dispatch;
+pub mod cgp_builder;
 pub mod cgp_component;
 pub mod cgp_computer;
 pub mod cgp_fn;
 pub mod cgp_impl;
+pub mod cgp_module;
 pub mod cgp_namespace;
 pub mod cgp_producer;
 pub mod cgp_provider;
@@ -62,9 +65,13 @@ pub mod check_components;
 pub mod delegate_and_check_components;
 pub mod delegate_components;
 pub mod derive_cgp_data;
+pub mod derive_dispatch;
+pub mod derive_dyn;
 pub mod derive_from_variant;
 pub mod enum_macro;
 pub mod getters;
+pub mod handle_error;
+pub mod handle_log;
 pub mod struct_macro;
 pub mod use_provider;
 pub mod use_type;

@@ -37,16 +37,17 @@ CGP requires **Rust 1.89+** and runs on the **stable** toolchain, and needs neit
 ### `no_std`
 
 The `cgp` crate builds for a target without `std`, and its default features need neither `std` nor
-`alloc`. Turn on the `alloc` feature for the providers that need an allocator, such as
-`DebugError` and `DisplayError`:
+`alloc`. Turn on the `alloc` feature for the parts that need an allocator, such as the
+`DebugError` and `DisplayError` providers and `String` values in log fields:
 
 ```toml
 [dependencies]
 cgp = { version = "0.8.0", default-features = false, features = ["alloc"] }
 ```
 
-The error backends are separate crates: `cgp-error-anyhow` and `cgp-error-std` need `alloc`, and
-`cgp-error-eyre` needs `std`.
+The error backends are separate crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository. `cgp-error-anyhow` and
+`cgp-error-std` need `alloc`, and `cgp-error-eyre` needs `std`.
 
 ## A quick look
 
@@ -126,8 +127,12 @@ bodies are elided here for brevity.)
 - **One interface, many implementations.** Write interchangeable implementations of one interface and choose between them per application. Separate provider types let implementations coexist while each application makes its choice explicit.
 - **Zero-cost abstraction.** Provider selection resolves at compile time and compiles down to direct calls, without a runtime container or vtable lookup, and unused providers are never instantiated. The selected code still does its own work.
 - **Type-safe wiring.** Check the wiring at compile time, with `check_components!` or by using the component, so a missing dependency fails the build rather than a call, in safe Rust, without `dyn`, `Any`, or reflection.
-- **Abstract over every dependency.** Write core logic that names its error type, runtime, and I/O abstractly and let each context supply the concrete choice, which keeps the core `no_std`-friendly when the chosen implementations support it.
-- **Still ordinary Rust.** Adopt CGP one component at a time: providers use familiar impl syntax, implicit arguments resemble parameters, and consumer traits can still be implemented directly.
+- **Abstract over every dependency.** Write core logic that names its error type, logging, runtime,
+  and I/O abstractly and let each context supply the concrete choice, which keeps the core
+  `no_std`-friendly when the chosen implementations support it.
+- **Still ordinary Rust.** Adopt CGP one component at a time: providers use familiar impl syntax,
+  implicit arguments resemble parameters, and consumer traits can still be implemented directly. You
+  can introduce it in one corner of an existing codebase.
 
 ## Learn CGP
 
@@ -150,8 +155,8 @@ CGP compiles to ordinary Rust, so a wiring mistake surfaces as a compiler error 
 types, often many errors with the real cause hard to find. **When you start with CGP, install
 [`cargo-cgp`](https://github.com/contextgeneric/cargo-cgp) alongside it.** It is CGP's error
 toolchain: a drop-in for `cargo check` that rewrites those errors into a compact, root-cause-first
-form, leading with the field or wiring that actually failed. `cargo cgp check` leads with the root
-cause for the classes it recognizes, and the tool does not yet reshape every class.
+form. For the classes it recognizes, `cargo cgp check` leads with the root cause, such as a missing
+field or wiring entry.
 
 ```bash
 cargo install --locked cargo-cgp   # the front-end (needs Rust 1.96 or newer)
@@ -171,32 +176,6 @@ cargo-cgp is optional and adds only the reading commands `check` and `expand`: k
 running, and testing with ordinary cargo, since CGP is a plain library needing only stable Rust
 (1.89+), and reach for `cargo cgp check` when you want a wiring error made readable. Plain
 `cargo check` still works too, and is fine when you are not expecting a compile error.
-
-## When CGP fits
-
-CGP works today on stable Rust, with components and providers, abstract types, extensible records and
-variants, a handler and computation family, namespaces, and modular error handling. It fits best where
-an interface needs more than one implementation and the choice belongs to the context. Other tools fit
-other cases:
-
-- **One implementation:** a plain trait or function.
-- **A small, closed set of variants:** an `enum` and a `match`.
-- **Implementations chosen at runtime**, such as plugins, config-driven selection, or heterogeneous
-  collections: `dyn Trait`, since CGP resolves its choices at compile time.
-- **One implementation that must be globally unique**, as with a single `Ord` for a map key: a
-  coherent trait, since CGP's per-context choice is deliberately not global.
-
-Because CGP is a superset of ordinary traits, you can introduce it in one corner of a codebase and step
-back from it without a rewrite. It also runs without a framework runtime, so it does not tie a project
-to a framework's lifecycle. The
-[modularity hierarchy](https://contextgeneric.dev/docs/concepts/modularity-hierarchy) works through the
-choice in more detail.
-
-CGP has costs too: more declarations and wiring, extra compile-time work, verbose raw diagnostics, and
-concepts to learn. A delegation entry alone does not verify its provider's dependencies, so add a check
-or use the component to force verification. CGP is also young, with its ecosystem still evolving, so
-start with a small part of a project and use the worked examples on the
-[website](https://contextgeneric.dev/docs/projects/) to see what the code looks like in practice.
 
 ## Documentation
 
@@ -228,8 +207,9 @@ Start from [AGENTS.md](AGENTS.md) for the rules agents follow in this repository
 CGP is a collection of small, layered crates, arranged so that low-level primitives stay independent
 of the high-level facade. Most users depend only on the single **`cgp`** crate, which re-exports the
 core and extra functionality under `cgp::core` and `cgp::extra` and gathers the names users write in
-`cgp::prelude`. Pluggable error backends are opt-in as separate crates: `cgp-error-anyhow`,
-`cgp-error-eyre`, and `cgp-error-std`. Browse [`crates/`](crates) for the full layout.
+`cgp::prelude`. Pluggable error and logging backends are opt-in crates in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository, such as `cgp-error-anyhow`
+and `cgp-log-tracing`. Browse [`crates/`](crates) for the full layout.
 
 ## Contributing
 

@@ -4,12 +4,15 @@
 #![warn(missing_docs)]
 
 mod blanket_trait;
+mod cgp_auto_dispatch;
 mod cgp_auto_getter;
+mod cgp_builder;
 mod cgp_component;
 mod cgp_data;
 mod cgp_fn;
 mod cgp_getter;
 mod cgp_impl;
+mod cgp_module;
 mod cgp_namespace;
 mod cgp_new_provider;
 mod cgp_provider;
@@ -32,12 +35,15 @@ mod sum;
 mod symbol;
 
 pub use blanket_trait::*;
+pub use cgp_auto_dispatch::*;
 pub use cgp_auto_getter::*;
+pub use cgp_builder::*;
 pub use cgp_component::*;
 pub use cgp_data::*;
 pub use cgp_fn::*;
 pub use cgp_getter::*;
 pub use cgp_impl::*;
+pub use cgp_module::*;
 pub use cgp_namespace::*;
 pub use cgp_new_provider::*;
 pub use cgp_provider::*;

@@ -1,5 +1,6 @@
 pub use crate::namespaces::DefaultNamespace;
 pub use crate::providers::{
-    RedirectLookup, UseContext, UseDefault, UseDelegate, UseFields, WithContext, WithProvider,
+    AsDyn, RedirectLookup, UseContext, UseDefault, UseDelegate, UseDispatch, UseDyn, UseFields,
+    WithContext, WithProvider,
 };
 pub use crate::traits::{CanUseComponent, DelegateComponent, IsProviderFor};

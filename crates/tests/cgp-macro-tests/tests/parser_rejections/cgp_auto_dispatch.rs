@@ -1,10 +1,15 @@
-//! `#[cgp_auto_dispatch]` rejects dispatch traits it cannot lower: a non-method
-//! trait item, a method without a `self` receiver, and a method with a type
-//! generic parameter, which the blanket impl could only bound with a quantified
-//! constraint Rust does not have. Associated consts and const generic methods are
-//! rejected the same way as associated types and type generic methods. A typed
-//! receiver such as `self: Box<Self>`, which no matcher can take, and any
-//! attribute argument are rejected too. Each case pins the rejection's message.
+//! `#[cgp_auto_dispatch]` rejects the dispatch traits it cannot serve, and each case pins the
+//! rejection's message:
+//!
+//! - **Items:** an associated const, an associated type with generic parameters or a `where`
+//!   clause, and an item other than a method or an associated type.
+//! - **Receivers:** a method without a `self` receiver, and a typed receiver such as
+//!   `self: Box<Self>`.
+//! - **`Self` outside the receiver:** in an argument, in a return type, in a method's bounds other
+//!   than `Self: Sized`, and a supertrait's associated type projected on `Self`, including one
+//!   whose name the trait's own associated type shares.
+//! - **The trait's `where` clause:** a bound that names the trait's own associated type.
+//! - **Arguments:** any attribute argument.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
 //! these failure cases, and cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md for
@@ -15,32 +20,12 @@ use quote::quote;
 use super::assert_macro_rejects_with;
 
 #[test]
-fn rejects_associated_type() {
-    assert_macro_rejects_with(
-        "cgp_auto_dispatch with an associated type",
-        "Only function items are allowed in a dispatch trait",
-        || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
-                quote!(),
-                quote!(
-                    pub trait HasArea {
-                        type Area;
-
-                        fn area(&self) -> f64;
-                    }
-                ),
-            )
-        },
-    );
-}
-
-#[test]
 fn rejects_method_without_receiver() {
     assert_macro_rejects_with(
         "cgp_auto_dispatch on a method without self",
         "Dispatcher method must have a self argument",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -53,30 +38,12 @@ fn rejects_method_without_receiver() {
 }
 
 #[test]
-fn rejects_generic_method() {
-    assert_macro_rejects_with(
-        "cgp_auto_dispatch on a generic method",
-        "Dispatch trait methods cannot contain non-lifetime generic parameters due to the lack of quantified constraints in Rust",
-        || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
-                quote!(),
-                quote!(
-                    pub trait CanScale {
-                        fn scale<T: Into<f64>>(&mut self, factor: T);
-                    }
-                ),
-            )
-        },
-    );
-}
-
-#[test]
 fn rejects_associated_const() {
     assert_macro_rejects_with(
         "cgp_auto_dispatch with an associated const",
-        "Only function items are allowed in a dispatch trait",
+        "`#[cgp_auto_dispatch]` cannot serve a trait with an associated const, since nothing makes the variants agree on its value",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -91,30 +58,12 @@ fn rejects_associated_const() {
 }
 
 #[test]
-fn rejects_const_generic_method() {
-    assert_macro_rejects_with(
-        "cgp_auto_dispatch on a const-generic method",
-        "Dispatch trait methods cannot contain non-lifetime generic parameters due to the lack of quantified constraints in Rust",
-        || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
-                quote!(),
-                quote!(
-                    pub trait CanScale {
-                        fn scale<const N: usize>(&mut self);
-                    }
-                ),
-            )
-        },
-    );
-}
-
-#[test]
 fn rejects_typed_receiver() {
     assert_macro_rejects_with(
         "cgp_auto_dispatch on a method with a typed receiver",
         "Dispatcher method receiver must be `self`, `&self`, or `&mut self`",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(),
                 quote!(
                     pub trait HasArea {
@@ -132,11 +81,190 @@ fn rejects_attribute_arguments() {
         "cgp_auto_dispatch with an attribute argument",
         "`#[cgp_auto_dispatch]` takes no arguments",
         || {
-            cgp_macro_extra_lib::cgp_auto_dispatch(
+            cgp_macro_lib::cgp_auto_dispatch(
                 quote!(AreaDispatcher),
                 quote!(
                     pub trait HasArea {
                         fn area(&self) -> f64;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_generic_associated_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with a generic associated type",
+        "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters or a `where` clause",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasItems {
+                        type Item<'a>;
+
+                        fn first(&self) -> Self::Item<'_>;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_associated_type_where_clause() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with an associated type's where clause",
+        "`#[cgp_auto_dispatch]` cannot serve an associated type with generic parameters or a `where` clause",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit {
+                        type Unit
+                        where
+                            Self: Sized;
+
+                        fn unit(&self) -> u8;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_item_other_than_method_or_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with a macro item",
+        "Only methods and associated types are allowed in a dispatch trait",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasArea {
+                        items!();
+
+                        fn area(&self) -> f64;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_self_in_argument() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with `Self` in an argument",
+        "the method `same_kind`'s signature names the dispatched type `Self` outside the receiver, which a variant's payload could not satisfy",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait CanCompare {
+                        fn same_kind(&self, other: &Self) -> bool;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_self_in_return_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with `Self` in a return type",
+        "the method `duplicate`'s signature names the dispatched type `Self` outside the receiver, which a variant's payload could not satisfy",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait CanDuplicate {
+                        fn duplicate(&self) -> Self;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_self_in_method_bounds() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with `Self: Clone` on a method",
+        "the method `name`'s bounds names the dispatched type `Self` outside the receiver, which a variant's payload could not satisfy",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasName {
+                        fn name(&self) -> String
+                        where
+                            Self: Clone;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_supertrait_projection_on_self() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with a supertrait type projected on `Self`",
+        "the method `check`'s signature projects a supertrait's associated type on `Self`, which `#[cgp_auto_dispatch]` cannot require each payload to share",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait CanCheck: HasErrorKind {
+                        fn check(&self) -> Result<u8, Self::Error>;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_where_clause_on_own_associated_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with a trait where clause on its own associated type",
+        "`#[cgp_auto_dispatch]` cannot serve a trait `where` clause that names the trait's own associated type `Unit`; bound the associated type itself, as `type Unit: …`",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit
+                    where
+                        Self::Unit: Copy,
+                    {
+                        type Unit;
+
+                        fn unit(&self) -> Self::Unit;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_supertrait_projection_named_as_an_own_type() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch with `<Self as Other>::Unit` beside its own `Unit`",
+        "the method `other`'s signature projects a supertrait's associated type on `Self`, which `#[cgp_auto_dispatch]` cannot require each payload to share",
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit: HasOtherUnit {
+                        type Unit;
+
+                        fn other(&self) -> <Self as HasOtherUnit>::Unit;
                     }
                 ),
             )

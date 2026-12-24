@@ -1,14 +1,14 @@
 use syn::punctuated::Punctuated;
 use syn::token::Plus;
-use syn::{Block, ImplItem, TypeParamBound};
+use syn::{Block, Generics, ImplItem, Type, TypeParamBound};
 
 use crate::functions::extract_and_parse_implicit_args;
 use crate::parse_internal;
-use crate::traits::ToTypeParamBounds;
+use crate::traits::{AddTypeParamBounds, ToTypeParamBounds};
 use crate::types::implicits::ImplicitArgField;
 
 /// The `#[implicit]` arguments of a function or impl block.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ImplicitArgFields {
     /// The arguments.
     pub fields: Vec<ImplicitArgField>,
@@ -26,8 +26,9 @@ impl ToTypeParamBounds for ImplicitArgFields {
         let mut constraints: Punctuated<TypeParamBound, Plus> = Punctuated::new();
 
         for field in &self.fields {
-            let constraint = field.to_has_field_bound()?;
-            constraints.push(parse_internal!(#constraint));
+            if let Some(constraint) = field.to_has_field_bound() {
+                constraints.push(parse_internal!(#constraint));
+            }
         }
 
         Ok(constraints)
@@ -35,6 +36,29 @@ impl ToTypeParamBounds for ImplicitArgFields {
 }
 
 impl ImplicitArgFields {
+    /// Adds the arguments' predicates to a `where` clause: the joined `Self:` bounds of the
+    /// `Field` reads, then one predicate per distinct getter read.
+    pub fn add_bounds(&self, self_type: &Type, generics: &mut Generics) -> syn::Result<()> {
+        self.add_type_param_bounds(self_type, generics)?;
+
+        let mut predicates: Vec<syn::WherePredicate> = Vec::new();
+        for predicate in self
+            .fields
+            .iter()
+            .filter_map(ImplicitArgField::to_getter_predicate)
+        {
+            if !predicates.contains(&predicate) {
+                predicates.push(predicate);
+            }
+        }
+
+        if !predicates.is_empty() {
+            generics.make_where_clause().predicates.extend(predicates);
+        }
+
+        Ok(())
+    }
+
     /// Prepends the field reads to a block.
     pub fn prepend_to_block(&self, block: &mut Block) -> syn::Result<()> {
         let block_statements = core::mem::take(&mut block.stmts);

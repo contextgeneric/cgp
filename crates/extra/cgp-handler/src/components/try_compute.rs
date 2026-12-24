@@ -14,13 +14,18 @@ use crate::UseInputDelegate;
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanTryCompute<Code, Input> {
     /// The transform's output.
     type Output;
 
     /// Computes the output from the input.
-    fn try_compute(&self, _code: PhantomData<Code>, input: Input) -> Result<Self::Output, Error>;
+    fn try_compute(
+        &self,
+        _code: PhantomData<Code>,
+        #[dispatch] input: Input,
+    ) -> Result<Self::Output, Error>;
 }
 
 /// The handler-family component for a synchronous computation that can fail and only reads its
@@ -33,6 +38,7 @@ pub trait CanTryCompute<Code, Input> {
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanTryComputeRef<Code, Input> {
     /// The transform's output.
@@ -42,6 +48,6 @@ pub trait CanTryComputeRef<Code, Input> {
     fn try_compute_ref(
         &self,
         _code: PhantomData<Code>,
-        input: &Input,
+        #[dispatch] input: &Input,
     ) -> Result<Self::Output, Error>;
 }

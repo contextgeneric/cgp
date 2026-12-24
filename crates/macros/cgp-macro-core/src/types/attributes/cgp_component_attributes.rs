@@ -3,11 +3,12 @@ use core::mem;
 use syn::parse::Parse;
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
-use syn::{Attribute, ItemTrait, TypeParamBound};
+use syn::{Attribute, ItemTrait, Meta, TypeParamBound};
 
 use crate::types::attributes::{
-    DeriveDelegateAttribute, DeriveDelegateAttributes, PrefixAttribute, UseTypeAttribute,
-    UseTypeAttributes,
+    DeriveDelegateAttribute, DeriveDelegateAttributes, DeriveDispatchAttribute, DeriveDynAttribute,
+    PrefixAttribute, UseTypeAttribute, UseTypeAttributes, extract_dispatch,
+    reject_stray_dispatch_markers,
 };
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
@@ -21,6 +22,11 @@ pub struct CgpComponentAttributes {
     pub prefixes: Vec<PrefixAttribute>,
     /// The `#[derive_delegate]` tables.
     pub derive_delegate_attributes: DeriveDelegateAttributes,
+    /// The `#[derive_dyn]` attribute, which may appear once.
+    pub derive_dyn: Option<DeriveDynAttribute>,
+    /// The `#[derive_dispatch]` attribute, which may appear once, with the records of the
+    /// trait's `#[dispatch]` markers.
+    pub derive_dispatch: Option<DeriveDispatchAttribute>,
 }
 
 impl CgpComponentAttributes {
@@ -28,7 +34,28 @@ impl CgpComponentAttributes {
     pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<(Self, ItemTrait)> {
         let mut item_trait = item_trait.clone();
 
-        let attributes = Self::parse(&mut item_trait.attrs)?;
+        let mut attributes = Self::parse(&mut item_trait.attrs)?;
+
+        // The dispatch step removes the markers before any other step reads the trait, and
+        // before `#[use_type]` rewrites it, so each error points at the source the user wrote.
+        match &mut attributes.derive_dispatch {
+            Some(derive_dispatch) => {
+                let imported_types: Vec<_> = attributes
+                    .use_type
+                    .attributes
+                    .iter()
+                    .flat_map(|spec| spec.type_idents.iter())
+                    // The provider trait's projection names the associated type by its own name,
+                    // whatever alias the trait writes it as, so the step records that name.
+                    .map(|type_ident| type_ident.type_ident.clone())
+                    .collect();
+
+                let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;
+                item_trait = stripped;
+                derive_dispatch.records = records;
+            }
+            None => reject_stray_dispatch_markers(&item_trait)?,
+        }
 
         item_trait.supertraits.extend(attributes.extend.clone());
 
@@ -55,6 +82,13 @@ impl CgpComponentAttributes {
 
                     for use_type_spec in use_type_specs.iter() {
                         for type_ident in use_type_spec.type_idents.iter() {
+                            if type_ident.open {
+                                return Err(syn::Error::new_spanned(
+                                    &type_ident.type_ident,
+                                    "Open imports cannot be used in component trait definition",
+                                ));
+                            }
+
                             if let Some(equals) = &type_ident.equals {
                                 return Err(syn::Error::new_spanned(
                                     equals,
@@ -78,6 +112,19 @@ impl CgpComponentAttributes {
                             "`#[uses]` declares the dependencies of a provider, not of a trait; write `#[extend({bounds})]` to make it a supertrait"
                         ),
                     ));
+                } else if ident == "handle_error" {
+                    // `#[handle_error]` rewrites a body, and a trait definition has none to
+                    // rewrite; left in place, the compiler would report an unknown attribute.
+                    return Err(syn::Error::new_spanned(
+                        &attribute,
+                        "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition",
+                    ));
+                } else if ident == "handle_log" {
+                    // `#[handle_log]` rewrites a body too, which a trait definition lacks.
+                    return Err(syn::Error::new_spanned(
+                        &attribute,
+                        "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition",
+                    ));
                 } else if ident == "derive_delegate" {
                     let derive_delegate_attribute =
                         attribute.parse_args_with(DeriveDelegateAttribute::parse)?;
@@ -85,6 +132,30 @@ impl CgpComponentAttributes {
                         .derive_delegate_attributes
                         .attributes
                         .push(derive_delegate_attribute);
+                } else if ident == "derive_dyn" {
+                    if parsed_attributes.derive_dyn.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "`#[derive_dyn]` may appear once on a component",
+                        ));
+                    }
+
+                    let derive_dyn = match &attribute.meta {
+                        Meta::Path(_) => DeriveDynAttribute::default(),
+                        _ => attribute.parse_args_with(DeriveDynAttribute::parse)?,
+                    };
+
+                    parsed_attributes.derive_dyn = Some(derive_dyn);
+                } else if ident == "derive_dispatch" {
+                    if parsed_attributes.derive_dispatch.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "`#[derive_dispatch]` may appear once on a component",
+                        ));
+                    }
+
+                    parsed_attributes.derive_dispatch =
+                        Some(DeriveDispatchAttribute::parse_attribute(&attribute)?);
                 } else {
                     attributes.push(attribute);
                 }

@@ -1,5 +1,6 @@
 mod append_product;
 mod build_field;
+mod builder_step;
 mod concat_product;
 mod extract_field;
 mod from_fields;
@@ -19,9 +20,11 @@ mod take_field;
 mod to_fields;
 mod transform_map;
 mod update_field;
+mod value_getter;
 
 pub use append_product::*;
 pub use build_field::*;
+pub use builder_step::*;
 pub use concat_product::*;
 pub use extract_field::*;
 pub use from_fields::*;
@@ -41,3 +44,4 @@ pub use take_field::*;
 pub use to_fields::*;
 pub use transform_map::*;
 pub use update_field::*;
+pub use value_getter::*;

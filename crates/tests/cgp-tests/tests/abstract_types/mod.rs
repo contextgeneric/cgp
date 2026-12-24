@@ -22,7 +22,8 @@ pub mod use_type_path_qualified;
 pub mod use_type_trait_arg_component;
 
 // The `#[use_type]` attribute rewriting abstract types inside `#[cgp_fn]`: the
-// bare alias, alias renaming, type-equality bounds, foreign/nested type sources
+// bare alias, alias renaming, type-equality bounds, open imports of a module's
+// types, foreign/nested type sources
 // (including a two-hop foreign chain), the grounding of an alias that appears in
 // the imported trait's own generic arguments, and the arrangements resolution must
 // be indifferent to — a reversed chain, a shared context, and specs split across
@@ -41,9 +42,13 @@ pub mod use_type_fn_foreign_equality;
 pub mod use_type_fn_foreign_equality_cross_trait;
 pub mod use_type_fn_generic_trait_equality;
 pub mod use_type_fn_nested_foreign;
+pub mod use_type_fn_open;
 pub mod use_type_fn_reverse_order;
 pub mod use_type_fn_shared_context;
 pub mod use_type_fn_stacked_attributes;
 pub mod use_type_fn_trait_arg_alias;
 pub mod use_type_foreign_getter;
 pub mod use_type_uses_supertrait;
+
+// `#[use_provider]` bounds that name an imported type.
+pub mod use_type_in_use_provider;

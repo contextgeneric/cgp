@@ -1,14 +1,15 @@
 //! Dispatching an owned extensible-variant value to per-variant handlers, over
-//! an enum whose variants carry struct payloads. A `#[cgp_auto_dispatch]` trait
-//! (`HasArea`) yields a `ComputeArea` provider that each variant's payload
-//! implements; the dispatch combinators (`MatchWithHandlers`/
+//! an enum whose variants carry struct payloads. A `#[cgp_computer]` function
+//! yields a `ComputeArea` provider over the plain trait `HasArea`, which each
+//! variant's payload implements; the dispatch combinators (`MatchWithHandlers`/
 //! `MatchWithValueHandlers` with `ExtractFieldAndHandle`/`HandleFieldValue`, and
 //! their `First` variants for handlers that take extra arguments) route each
 //! variant to it, and `UseInputDelegate` selects a per-input-type provider.
 //!
-//! The dispatch combinators, `delegate_components!`, and `check_components!` are
-//! owned by other concepts, so those macros appear plainly here; the derives are
-//! plain scaffolding. This file exercises the variant side of owned dispatch.
+//! The dispatch combinators, `#[cgp_computer]`, `delegate_components!`, and
+//! `check_components!` are owned by other concepts, so those macros appear
+//! plainly here; the derives are plain scaffolding. This file exercises the
+//! variant side of owned dispatch.
 //!
 //! See cgp-knowledge-base/cgp/concepts/extensible-variants.md.
 
@@ -52,7 +53,6 @@ pub struct Triangle {
     pub height: f64,
 }
 
-#[cgp_auto_dispatch]
 pub trait HasArea {
     fn area(self) -> f64;
 }
@@ -73,6 +73,11 @@ impl HasArea for Triangle {
     fn area(self) -> f64 {
         self.base * self.height / 2.0
     }
+}
+
+#[cgp_computer]
+fn compute_area<T: HasArea>(shape: T) -> f64 {
+    shape.area()
 }
 
 #[test]

@@ -25,8 +25,8 @@ refuses during expansion, and for pinning the invalid tokens a macro currently
 emits.
 
 **`cgp-no-std-tests`** builds the `cgp` crate for a target without `std`, so a `std` or `alloc` leak
-in the dependency tree fails the build. It is `#![no_std]`, uses the macros, and gates an alloc-using
-provider behind its `alloc` feature.
+in the dependency tree fails the build. It is `#![no_std]`, uses the macros and the logging
+components, and gates the items that need an allocator behind its `alloc` feature.
 
 A fourth category lives in another repository: the cases where a macro *accepts*
 input whose *expansion* then fails to compile are UI fixtures in
@@ -46,20 +46,57 @@ is the reference example of the layout.
 
 The concept targets currently cover: basic delegation, impl-side dependencies,
 implicit arguments, higher-order providers, generic components, abstract types,
-getters, field access, extensible records, extensible variants, checking,
-dispatching, namespaces, handlers, monadic handlers, async and Send bounds,
-blanket traits, and the standalone error backends (`error_backends`). The crate's build script
-turns the example in each error backend's README into a test module, which the `readme_*.rs` files
-in `error_backends` include, so those examples are tested without being copied.
+getters, field access, extensible records, extensible variants, the shape macros,
+checking, dispatching, automatic dispatch, namespaces, handlers, monadic handlers,
+async and Send bounds, blanket traits, error handling with `#[handle_error]`
+(`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
+with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
+(`dyn_providers`), components that dispatch on an enum's variants with `#[derive_dispatch]`
+(`dispatch_derive`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
+(`builder_functions`). The error backends and their tests live in the
+[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a
 generated item that loses its doc line fails the build. The `implicit_arguments` and
 `basic_delegation` targets pin where a user's own doc comment lands.
 
-The set grows and subdivides over time. `cgp-macro-tests` follows
-the same shape, with `ident_with_type_params` and `shape_macro_parsing` for parser corner cases,
-`companion_attrs` for the attributes the data derives copy onto their companion types, and the
-failure-case targets `parser_rejections` and `invalid_expansion`.
+The set grows and subdivides over time. `cgp-macro-tests` follows the same shape, with one target
+per part of the macros it checks:
+
+- `ident_with_type_params` and `shape_macro_parsing` for parser corner cases.
+- `companion_attrs` for the attributes the data derives copy onto their companion types.
+- `builder_parsing` for the parsing that builder steps and composite builders share: a source
+  function's return shape, `#[builder]`, the `#[use_builder]` chains with the predicates and
+  shared-type bounds they give a composite, and the trait declaration of a method with `mut`
+  patterns.
+- `span_helpers` for the helpers that re-span generated tokens.
+- `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
+  bounds, adds the error import, and picks a provider's context type.
+- `log_handling_desugar` for how `#[handle_log]` parses and rewrites each magic macro, collects its
+  bounds, and composes with `#[handle_error]`.
+- `module_types` for how `#[cgp_module]` reads the names a module type's body mentions, infers each
+  module type's parameters, and rewrites the module types in its hidden items, aliases, functions,
+  impl predicates, and builder steps' signatures.
+- `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
+  consumer's struct expressions and patterns.
+- `implicit_read` for the getter table that the `#[implicit]` read decision follows.
+- `partial_delegation` for the impls that forward a record's or an enum's wiring to its builder and
+  extractors.
+- `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
+  generic parameters, and `impl Trait` positions, and the trait's associated items.
+- `dispatch_desugar` for `#[derive_dispatch]`'s preprocessing step: the record of each method's
+  `#[dispatch]` marker, the trait it returns without the markers, and which rejection a trait with
+  several problems gets; and for the walks and `UseDispatch` impl it generates under argument and
+  receiver dispatch, with the lifetimes that the walk trait and the `UseDispatch` impl take in
+  each walk lifetime case.
+- `dispatch_walk` for the parts of the dispatch walk in `cgp-macro-core`'s `types/dispatch/`: the
+  specification that the walk reads from a component's traits, the lifetime case that each
+  marked input's walk takes, where a signature names the dispatched type, the trait's bounds
+  rewritten for a variant's payload, the rejections of `validate_dispatch` in each dispatch
+  macro's wording, and a plain trait's records, specification, walks, and blanket impl.
+- `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
+  items of an expansion that a snapshot pins.
+- `parser_rejections` and `invalid_expansion` for the failure cases.
 
 ## Running the tests
 
@@ -82,7 +119,7 @@ cargo check -p cgp-no-std-tests --features alloc --target x86_64-unknown-none
 ```
 
 The first proves that `cgp` with default features needs neither `std` nor `alloc`; the second turns on
-the `alloc` feature and compiles the provider that needs an allocator. A `std` use planted in the
+the `alloc` feature and compiles the items that need an allocator. A `std` use planted in the
 crate fails the first command with "cannot find module or crate `std`".
 
 Many tests assert the exact code a macro generates, through the `snapshot_*!`

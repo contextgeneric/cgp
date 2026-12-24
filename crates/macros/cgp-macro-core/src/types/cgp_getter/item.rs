@@ -18,6 +18,22 @@ pub struct ItemCgpGetter {
 impl ItemCgpGetter {
     /// Emits the component's items.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
+        if self.item_component.attributes.derive_dyn.is_some() {
+            return Err(Error::new_spanned(
+                &self.item_component.consumer_trait.ident,
+                "`#[derive_dyn]` does not apply to a `#[cgp_getter]` trait, whose getters read the \
+                 context's fields, so a dyn value would have nothing to choose",
+            ));
+        }
+
+        if self.item_component.attributes.derive_dispatch.is_some() {
+            return Err(Error::new_spanned(
+                &self.item_component.consumer_trait.ident,
+                "`#[derive_dispatch]` does not apply to a `#[cgp_getter]` trait, whose getters read \
+                 the context's fields rather than a variant's payload",
+            ));
+        }
+
         let mut items = self.item_component.to_items()?;
 
         let item_impls = self.to_item_provider_impls()?.to_item_impls()?;

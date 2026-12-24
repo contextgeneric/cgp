@@ -202,12 +202,43 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
+/// Turn a function that calls builder steps into a composite builder step. The composite chains
+/// the steps that its `#[use_builder]` attributes declare, and `#[finalize]` also finishes the
+/// build.
+///
+/// See [`cgp_builder`](https://contextgeneric.dev/docs/reference/macros/cgp_builder).
+#[proc_macro_attribute]
+pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_builder(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /// Turn a plain Rust function into a trait with a single blanket implementation, so it runs on any context that supplies the fields it needs.
+///
+/// With `#[builder(field => method)]`, the function also becomes a builder step, which inserts its
+/// value into a record under construction; see
+/// [`builder`](https://contextgeneric.dev/docs/reference/attributes/builder).
 ///
 /// See [`cgp_fn`](https://contextgeneric.dev/docs/reference/macros/cgp_fn).
 #[proc_macro_attribute]
 pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_fn(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Turn an inline module into one trait with a single blanket implementation, whose methods are
+/// the module's functions and whose associated types are its public types.
+///
+/// With `#[builder(field => method)]` on a public function, the function also becomes a builder
+/// step over the module's trait; see
+/// [`builder`](https://contextgeneric.dev/docs/reference/attributes/builder).
+///
+/// See [`cgp_module`](https://contextgeneric.dev/docs/reference/macros/cgp_module).
+#[proc_macro_attribute]
+pub fn cgp_module(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_module(attr.into(), item.into())
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }
@@ -733,6 +764,48 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /**
+    `#[cgp_auto_dispatch]` implements a trait for every extensible enum whose
+    variants' payloads implement it.
+
+    The macro keeps the trait as written and adds a blanket impl of it for every
+    extensible enum. Each method of that impl walks the enum's variants, finds
+    the one the value holds, and calls the same method on its payload. A
+    variant's behavior is its payload's own impl, so the trait needs no
+    component or wiring. Every method must take `self`, `&self`, or
+    `&mut self`, and may have its own type and const parameters. The trait
+    may declare associated types, and every payload must give them the same
+    types. Its `where` clause may bound `Self`, as a supertrait does. A
+    method's signature may name `Self` only in its receiver, in the trait's
+    own associated types such as `Self::Unit`, and in `where Self: Sized`.
+    The attribute takes no arguments.
+
+    ## Example
+
+    ```rust,ignore
+    #[cgp_auto_dispatch]
+    pub trait HasArea {
+        fn area(&self) -> f64;
+    }
+
+    #[derive(CgpData)]
+    pub enum Shape {
+        Circle(Circle),
+        Rectangle(Rectangle),
+    }
+    ```
+
+    With `HasArea` implemented for `Circle` and `Rectangle`, `Shape` implements
+    it too. The full reference is at
+    <https://contextgeneric.dev/docs/reference/macros/cgp_auto_dispatch>.
+*/
+#[proc_macro_attribute]
+pub fn cgp_auto_dispatch(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_auto_dispatch(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/**
     The `Symbol!` macro is used to create a type-level string through the string literal
     given to the macro.
 
@@ -966,7 +1039,8 @@ pub fn derive_from_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate a structural representation, constructors, and an extractor for an enum, as the variant half of the extensible-data derives.
+/// Generate a structural representation, constructors, and an extractor for an enum, whose
+/// extractors use the enum's wiring, as the variant half of the extensible-data derives.
 ///
 /// See [`derive_cgp_variant`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant).
 #[proc_macro_derive(CgpVariant)]
@@ -976,7 +1050,8 @@ pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate field access, a structural representation, and a builder for a struct, as the record half of the extensible-data derives.
+/// Generate field access, a structural representation, and a builder for a struct, whose partial
+/// records use the struct's wiring, as the record half of the extensible-data derives.
 ///
 /// See [`derive_cgp_record`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_record).
 #[proc_macro_derive(CgpRecord)]
@@ -986,7 +1061,8 @@ pub fn derive_cgp_record(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate structural access and the incremental building and extraction operations for a struct or enum, as the umbrella over the narrower derives.
+/// Generate structural access and the incremental building and extraction operations for a struct
+/// or enum, whose partial types use its wiring, as the umbrella over the narrower derives.
 ///
 /// See [`derive_cgp_data`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_data).
 #[proc_macro_derive(CgpData)]

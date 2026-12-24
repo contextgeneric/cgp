@@ -13,16 +13,14 @@ categories   = { workspace = true }
 description  = { workspace = true }
 
 [dependencies]
-cgp                     = { workspace = true }
+cgp                     = { workspace = true, features = [ "alloc" ] }
 cgp-macro-test-util     = { workspace = true }
 insta                   = { version = "1.49.0" }
 futures                 = { version = "0.3.34" }
 
 [dev-dependencies]
-cgp-error-anyhow        = { workspace = true }
-cgp-error-eyre          = { workspace = true }
-cgp-error-std           = { workspace = true }
 cgp-macro-core          = { workspace = true }
 syn                     = { version = "2.0.119", features = [ "full", "extra-traits" ] }
 quote                   = { version = "1.0.47" }
 proc-macro2             = { version = "1.0.107" }
+async-trait             = { version = "0.1.89" }

@@ -15,6 +15,9 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialStatus` and `__PartialRefStatus`, the
+//   borrowed one after `'__a__` and `__R__`: `type Delegate = Status`, and an `IsProviderFor` impl
+//   required of `Status`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub enum Status {
@@ -989,6 +992,55 @@ snapshot_derive_cgp_data! {
                 }
             }
         }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__> for __PartialStatus<__F0__, __F1__, __F2__, __F3__> {
+            type Delegate = Status;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialStatus<__F0__, __F1__, __F2__, __F3__>
+        where
+            Status: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialRefStatus<'__a__, __R__, __F0__, __F1__, __F2__, __F3__> {
+            type Delegate = Status;
+        }
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialRefStatus<'__a__, __R__, __F0__, __F1__, __F2__, __F3__>
+        where
+            Status: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }
