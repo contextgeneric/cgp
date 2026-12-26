@@ -74,10 +74,11 @@ impl ItemCgpModule {
 
         let mut implicit_bounds = Vec::new();
         for item_fn in &items.functions {
-            reject_implicit_method_generics(item_fn)?;
-
             let mut inputs = item_fn.sig.inputs.clone();
-            implicit_bounds.extend(extract_and_parse_implicit_args(&mut inputs)?.bounds()?);
+            let implicit_args = extract_and_parse_implicit_args(&mut inputs)?;
+
+            reject_implicit_method_generics(&item_fn.sig.generics, &implicit_args.fields)?;
+            implicit_bounds.extend(implicit_args.bounds()?);
         }
         reject_conflicting_implicit_fields(&implicit_bounds)?;
 
