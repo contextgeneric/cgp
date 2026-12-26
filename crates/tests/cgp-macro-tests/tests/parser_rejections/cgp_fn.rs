@@ -303,7 +303,7 @@ fn rejects_getter_on_option_ref_implicit() {
     assert_macro_rejects_with(
         "cgp_fn with a getter on an `Option<&T>` implicit",
         "`#[implicit(...)]` cannot name a getter on an `Option<&...>` argument; without a \
-         conversion the read would be an owned value that borrows from the context, and a \
+         conversion the read would be an owned value that borrows the field, and a \
          `ValueGetter`'s value cannot borrow; read `&Option<T>` instead",
         || {
             cgp_macro_lib::cgp_fn(
@@ -323,7 +323,7 @@ fn rejects_getter_on_mref_implicit() {
     assert_macro_rejects_with(
         "cgp_fn with a getter on an `MRef` implicit",
         "`#[implicit(...)]` cannot name a getter on an `MRef` argument; without a \
-         conversion the read would be an owned value that borrows from the context, and a \
+         conversion the read would be an owned value that borrows the field, and a \
          `ValueGetter`'s value cannot borrow; read `&T` instead",
         || {
             cgp_macro_lib::cgp_fn(
