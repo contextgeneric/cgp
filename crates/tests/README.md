@@ -80,9 +80,9 @@ per part of the macros it checks:
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
 - `implicit_read` for the getter table that the `#[implicit]` read decision follows.
-- `implicit_source` for which `#[implicit]` arguments may read from the context together, and for
-  how the arguments' bounds are joined by the type that has the field and ordered in the `where`
-  clause.
+- `implicit_source` for the decisions on what an `#[implicit]` argument reads from: the argument
+  that a source names, the type that has the field, which arguments may read from the context
+  together, and the order of the bounds in the `where` clause.
 - `partial_delegation` for the impls that forward a record's or an enum's wiring to its builder and
   extractors.
 - `dyn_desugar` for which consumer traits `#[derive_dyn]`'s checks accept: each method's receiver,
