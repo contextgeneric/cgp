@@ -1,5 +1,5 @@
-//! Reads from an argument beside a mutable read from the context, in an `async` method, and in a
-//! function that starts a build.
+//! Reads from an argument beside a mutable read from the context, under a `self` that is taken by
+//! value, in an `async` method, and in a function that starts a build.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/implicit.md.
 
@@ -65,6 +65,23 @@ fn a_mutable_read_stands_beside_reads_from_arguments() {
     }
 
     assert_eq!(logger.buffer.lines, ["first"]);
+}
+
+#[cgp_fn]
+pub fn into_line(self, message: &Message, #[implicit(in message)] text: &str) -> String {
+    text.to_owned()
+}
+
+// Concern: a function that takes `self` by value cannot read an implicit argument from the context.
+// Handled: a read from an argument does not use `self`.
+// Reaches: the context has a `text` with another value.
+#[test]
+fn a_consumed_context_stands_beside_a_read_from_an_argument() {
+    let message = Message {
+        text: "hello".to_owned(),
+    };
+
+    assert_eq!(logger(0).into_line(&message), "hello");
 }
 
 #[cgp_component(Sender)]
