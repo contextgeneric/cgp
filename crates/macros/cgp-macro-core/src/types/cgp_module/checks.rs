@@ -2,10 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use quote::{ToTokens, quote};
 use syn::visit::{self, Visit};
-use syn::{Attribute, FnArg, GenericParam, Ident, ItemFn, Lifetime, Type, TypePath, Visibility};
+use syn::{Attribute, GenericParam, Generics, Ident, Lifetime, Type, TypePath, Visibility};
 
 use crate::exports::CopyField;
-use crate::functions::{ImplicitAttr, is_implicit_attr, parse_implicit_attr};
 use crate::types::attributes::{
     BuilderAttribute, BuilderChain, UseTypeAttributes, reject_composite_attributes,
 };
@@ -13,7 +12,7 @@ use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
-use crate::types::implicits::{FieldRead, ImplicitBound, ImplicitRead};
+use crate::types::implicits::{FieldRead, ImplicitArgField, ImplicitBound, ImplicitRead};
 
 /// Rejects a function or a module type whose visibility is neither `pub` nor private.
 ///
@@ -452,12 +451,13 @@ fn reject_duplicates<'a>(idents: impl Iterator<Item = &'a Ident>) -> syn::Result
 /// function: its field or getter bound goes on the impl, where the method's parameters are not in
 /// scope.
 ///
-/// Postcondition: `Ok` exactly when neither an `#[implicit]` argument's type nor its getter has a
-/// path whose first segment is one of the function's type or const parameters.
-pub fn reject_implicit_method_generics(item_fn: &ItemFn) -> syn::Result<()> {
-    let generics: BTreeSet<String> = item_fn
-        .sig
-        .generics
+/// Postcondition: `Ok` exactly when, for each argument of `args`, neither its type nor its getter
+/// has a path whose first segment is one of the type or const parameters of `generics`.
+pub fn reject_implicit_method_generics(
+    generics: &Generics,
+    args: &[ImplicitArgField],
+) -> syn::Result<()> {
+    let generics: BTreeSet<String> = generics
         .params
         .iter()
         .filter_map(|param| match param {
@@ -467,36 +467,23 @@ pub fn reject_implicit_method_generics(item_fn: &ItemFn) -> syn::Result<()> {
         })
         .collect();
 
-    if generics.is_empty() {
-        return Ok(());
-    }
-
-    for input in &item_fn.sig.inputs {
-        let FnArg::Typed(arg) = input else {
-            continue;
-        };
-
-        if !arg.attrs.iter().any(is_implicit_attr) {
-            continue;
-        }
-
+    for arg in args {
         let mut finder = GenericFinder {
             generics: &generics,
             found: None,
         };
-        for attr in &arg.attrs {
-            if let Some(ImplicitAttr::WithGetter(getter)) = parse_implicit_attr(attr)? {
-                finder.visit_type(&getter);
-            }
+        match &arg.field.read {
+            ImplicitRead::Field => {}
+            ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) => finder.visit_type(getter),
         }
-        finder.visit_type(&arg.ty);
+        finder.visit_type(&arg.arg_type);
 
         if let Some(generic) = finder.found {
-            let arg_pat = arg.pat.to_token_stream();
+            let arg_name = &arg.field.field_name;
             return Err(syn::Error::new_spanned(
-                &arg.ty,
+                &arg.arg_type,
                 format!(
-                    "the implicit argument `{arg_pat}` names the function's generic parameter \
+                    "the implicit argument `{arg_name}` names the function's generic parameter \
                      `{generic}`, which the module's shared `where` clause cannot see; read the \
                      field with a concrete type"
                 ),
