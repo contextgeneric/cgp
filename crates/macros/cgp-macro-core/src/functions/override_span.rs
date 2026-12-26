@@ -195,6 +195,6 @@ fn respan_trees_tracking(
 /// as synthesized. Every span there lacks source text, so a plain comparison
 /// would match every token to `call_site` and move the user's tokens as well,
 /// out of reach of the editor's hover and go-to-definition.
-fn is_synthesized(token_span: Span, call_site_text: &Option<String>) -> bool {
+pub fn is_synthesized(token_span: Span, call_site_text: &Option<String>) -> bool {
     call_site_text.is_some() && token_span.source_text() == *call_site_text
 }
