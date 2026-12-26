@@ -7,7 +7,7 @@ use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::{CgpImplAttributes, add_error_import};
 use crate::types::cgp_impl::{ImplArgs, LoweredCgpImpl};
-use crate::types::implicits::ImplicitArgFields;
+use crate::types::implicits::{add_implicit_bounds, lower_implicit_args_in_impl_items};
 use crate::visitors::QualifiedSelf;
 
 /// The raw input stage of `#[cgp_impl]`: the parsed attribute args and the
@@ -31,8 +31,8 @@ impl ItemCgpImpl {
 
         let self_type: Type = parse_internal!(Self);
 
-        let implicit_args = ImplicitArgFields::extract_from_impl_items(&mut item_impl.items)?;
-        implicit_args.add_bounds(&self_type, &mut item_impl.generics)?;
+        let implicit_bounds = lower_implicit_args_in_impl_items(&mut item_impl.items)?;
+        add_implicit_bounds(&implicit_bounds, &mut item_impl.generics)?;
         attributes
             .uses
             .add_type_param_bounds(&self_type, &mut item_impl.generics)?;

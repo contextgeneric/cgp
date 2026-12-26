@@ -19,7 +19,7 @@ use crate::types::cgp_module::{
     reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
     reject_restricted_visibility,
 };
-use crate::types::implicits::ImplicitArgFields;
+use crate::types::implicits::ImplicitBound;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
 /// The parsed `#[cgp_module]` input.
@@ -36,8 +36,8 @@ impl ItemCgpModule {
     ///
     /// Postcondition: `Err` with the first failing check's message when the module is rejected;
     /// otherwise each function is lowered once, into the public methods when it is `pub` and into
-    /// the private ones otherwise, and the implicit arguments, error bounds, and log bounds of
-    /// all functions are joined with each one kept once.
+    /// the private ones otherwise, and the implicit, error, and log bounds of all functions are
+    /// joined, with each error and log bound kept once.
     pub fn preprocess(&self) -> syn::Result<PreprocessedItemCgpModule> {
         let items = ModuleItems::sort(&self.item_mod)?;
 
@@ -72,14 +72,14 @@ impl ItemCgpModule {
             },
         )?;
 
-        let mut implicit_fields = Vec::new();
+        let mut implicit_bounds = Vec::new();
         for item_fn in &items.functions {
             reject_implicit_method_generics(item_fn)?;
 
             let mut inputs = item_fn.sig.inputs.clone();
-            implicit_fields.extend(extract_and_parse_implicit_args(&mut inputs)?.fields);
+            implicit_bounds.extend(extract_and_parse_implicit_args(&mut inputs)?.bounds()?);
         }
-        reject_conflicting_implicit_fields(&implicit_fields)?;
+        reject_conflicting_implicit_fields(&implicit_bounds)?;
 
         let names = module_type_names(&items.types, &attributes);
         let context_specs = attributes
@@ -154,7 +154,7 @@ impl ItemCgpModule {
             bounds_predicates,
             public_methods: lowered.public_methods,
             private_methods: lowered.private_methods,
-            implicit_args: ImplicitArgFields::new(lowered.implicit_args),
+            implicit_bounds: lowered.implicit_bounds,
             error_bounds: lowered.error_bounds,
             log_bounds: lowered.log_bounds,
             builder_steps: lowered.builder_steps,
@@ -253,7 +253,7 @@ fn assoc_type(
 struct LoweredFunctions {
     public_methods: Vec<LoweredMethod>,
     private_methods: Vec<LoweredMethod>,
-    implicit_args: Vec<crate::types::implicits::ImplicitArgField>,
+    implicit_bounds: Vec<ImplicitBound>,
     error_bounds: Vec<TypeParamBound>,
     log_bounds: Vec<TypeParamBound>,
     builder_steps: Vec<ModuleBuilderStep>,
@@ -274,11 +274,7 @@ impl LoweredFunctions {
 
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
         implicit_args.prepend_to_block(&mut item_fn.block)?;
-        for field in implicit_args.fields {
-            if !self.implicit_args.contains(&field) {
-                self.implicit_args.push(field);
-            }
-        }
+        self.implicit_bounds.extend(implicit_args.bounds()?);
 
         if let Some(builder) = builder {
             self.builder_steps.push(ModuleBuilderStep {

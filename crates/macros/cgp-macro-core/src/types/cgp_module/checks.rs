@@ -13,7 +13,7 @@ use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
-use crate::types::implicits::{ImplicitArgField, ImplicitRead};
+use crate::types::implicits::{FieldRead, ImplicitBound, ImplicitRead};
 
 /// Rejects a function or a module type whose visibility is neither `pub` nor private.
 ///
@@ -532,7 +532,7 @@ impl<'ast> Visit<'ast> for GenericFinder<'_> {
 ///
 /// Postcondition: `None` exactly when the bound `HasFieldBound` emits for `field` names no
 /// `Value = ...` equality, and otherwise the type of that equality.
-pub fn pinned_field_type(field: &ImplicitArgField) -> Option<&Type> {
+pub fn pinned_field_type(field: &FieldRead) -> Option<&Type> {
     let is_str = field.field_type.to_token_stream().to_string() == "str";
 
     match field.field_mode {
@@ -542,13 +542,9 @@ pub fn pinned_field_type(field: &ImplicitArgField) -> Option<&Type> {
     }
 }
 
-/// Rejects two implicit arguments, from any functions of the module, that fix one field's value
-/// to different types, which would give the shared `where` clause two equality bounds on the
-/// field (`E0284`).
-///
 /// The key under which the conflict check compares an argument's pinned field type: bare
 /// arguments are keyed by the field name, and named getters by the getter's tokens and the name.
-fn implicit_field_key(field: &ImplicitArgField) -> String {
+fn implicit_field_key(field: &FieldRead) -> String {
     match &field.read {
         ImplicitRead::Field => field.field_name.to_string(),
         ImplicitRead::Value(getter)
@@ -562,12 +558,16 @@ fn implicit_field_key(field: &ImplicitArgField) -> String {
     }
 }
 
-/// Postcondition: `Ok` exactly when, for each key, every `pinned_field_type` among `fields` with
+/// Rejects two implicit arguments, from any functions of the module, that fix one field's value
+/// to different types, which would give the shared `where` clause two equality bounds on the
+/// field (`E0284`).
+///
+/// Postcondition: `Ok` exactly when, for each key, every `pinned_field_type` among `bounds` with
 /// that key is the same type, compared by its tokens.
-pub fn reject_conflicting_implicit_fields(fields: &[ImplicitArgField]) -> syn::Result<()> {
+pub fn reject_conflicting_implicit_fields(bounds: &[ImplicitBound]) -> syn::Result<()> {
     let mut pinned: BTreeMap<String, String> = BTreeMap::new();
 
-    for field in fields {
+    for ImplicitBound { field, .. } in bounds {
         let Some(field_type) = pinned_field_type(field) else {
             continue;
         };

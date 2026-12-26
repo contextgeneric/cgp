@@ -10,7 +10,6 @@ use crate::types::attributes::{BuilderChains, FunctionAttributes};
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
 use crate::types::builder::ReturnShape;
 use crate::types::cgp_builder::{chain_params, chain_predicates, shared_type_predicates};
-use crate::types::implicits::ImplicitArgFields;
 
 /// The parsed `#[cgp_builder]` input.
 pub struct ItemCgpBuilder {
@@ -165,7 +164,7 @@ impl ItemCgpBuilder {
             }],
             error_bounds: &[],
             log_bounds: &[],
-            implicit_args: &ImplicitArgFields::default(),
+            implicit_bounds: &[],
             extra_predicates: predicates,
         };
 

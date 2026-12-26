@@ -17,7 +17,6 @@ use crate::types::attributes::{
 };
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
 use crate::types::builder::ReturnShape;
-use crate::types::implicits::ImplicitArgFields;
 
 /// How a source function takes the context, which decides how its builder step calls it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,7 +307,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
         }],
         error_bounds: &[],
         log_bounds: &[],
-        implicit_args: &ImplicitArgFields::default(),
+        implicit_bounds: &[],
         extra_predicates,
     };
 
