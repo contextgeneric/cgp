@@ -74,12 +74,23 @@ pub fn port_by_value(&self, server: Server, #[implicit(in server)] port: u16) ->
 }
 
 #[cgp_fn]
+pub fn ports_of_mut_binding(
+    &self,
+    mut server: Server,
+    #[implicit(in server)] port: u16,
+) -> (u16, u16) {
+    server.port += 1;
+    (port, server.port)
+}
+
+#[cgp_fn]
 pub fn rename_by_mut(&self, server: &mut Server, #[implicit(in server)] port: u16) {
     server.name = format!("port-{port}");
 }
 
 // Property: for all contexts and servers, `#[implicit(in server)] port` binds the port of `server`,
-//   whether `server` is a `&Server`, a `Server`, or a `&mut Server`.
+//   whether `server` is a `&Server`, a `Server`, a `Server` bound as `mut server`, or a
+//   `&mut Server`. The read comes before the body changes the source.
 // Relies on: the postcondition of owner_of, whose three borrows these functions use.
 // Reaches: the context has a `port` and a `server` with other ports.
 #[test]
@@ -88,6 +99,7 @@ fn each_form_of_a_source_gives_its_own_field() {
 
     assert_eq!(app().port_by_ref(&server), 6);
     assert_eq!(app().port_by_value(server.clone()), 6);
+    assert_eq!(app().ports_of_mut_binding(server.clone()), (6, 7));
 
     app().rename_by_mut(&mut server);
     assert_eq!(server.name, "port-6");
