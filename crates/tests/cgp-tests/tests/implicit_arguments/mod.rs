@@ -50,3 +50,16 @@ pub mod cgp_fn_implicit_getter;
 pub mod cgp_impl_implicit_getters;
 pub mod implicit_getter_owned;
 pub mod implicit_getter_paths;
+
+// Sources on `#[implicit(in foo)]`: a field read from an earlier argument.
+pub mod source_beside_context;
+pub mod source_examples;
+pub mod source_reads;
+pub mod source_types;
+
+// The expansions of sources: a chain, a getter with a source, a function without `self`, and a
+// `#[cgp_impl]` whose methods read one field from two arguments.
+pub mod cgp_fn_source_chain;
+pub mod cgp_fn_source_getter;
+pub mod cgp_fn_source_without_self;
+pub mod cgp_impl_sources;

@@ -30,6 +30,7 @@ impl ItemCgpFn {
 
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
         implicit_args.prepend_to_block(&mut item_fn.block)?;
+        let implicit_bounds = implicit_args.bounds()?;
 
         let mut attributes = FunctionAttributes::parse(core::mem::take(&mut item_fn.attrs))?;
         reject_composite_attributes(
@@ -74,7 +75,7 @@ impl ItemCgpFn {
         Ok(PreprocessedItemCgpFn {
             ident,
             item_fn,
-            implicit_args,
+            implicit_bounds,
             attributes,
             error_bounds,
             log_bounds,

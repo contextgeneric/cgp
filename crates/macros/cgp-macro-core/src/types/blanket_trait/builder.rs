@@ -8,7 +8,7 @@ use syn::{
 
 use crate::functions::parse_internal;
 use crate::types::attributes::FunctionAttributes;
-use crate::types::implicits::ImplicitArgFields;
+use crate::types::implicits::{ImplicitBound, add_implicit_bounds};
 
 /// One trait and its blanket impl over `__Context__`, built from lowered methods and
 /// associated types.
@@ -39,8 +39,8 @@ pub struct BlanketTraitBuilder<'a> {
     pub error_bounds: &'a [TypeParamBound],
     /// The `Self` bounds `#[handle_log]` needs, joined into one predicate.
     pub log_bounds: &'a [TypeParamBound],
-    /// The `#[implicit]` arguments, whose `HasField` bounds join the impl.
-    pub implicit_args: &'a ImplicitArgFields,
+    /// The bounds of the `#[implicit]` arguments, which join the impl with each distinct one once.
+    pub implicit_bounds: &'a [ImplicitBound],
     /// Predicates added last to the impl, which may name the `#[use_type]` imports by their
     /// aliases.
     pub extra_predicates: Vec<WherePredicate>,
@@ -277,8 +277,7 @@ impl BlanketTraitBuilder<'_> {
             }
         }
 
-        self.implicit_args
-            .add_bounds(&self_type, &mut item_impl.generics)?;
+        add_implicit_bounds(self.implicit_bounds, &mut item_impl.generics)?;
 
         attributes.use_type.transform_item_impl(&mut item_impl)?;
 

@@ -50,12 +50,12 @@ impl GetterRejection {
             }
             GetterRejection::OptionRef => {
                 "`#[implicit(...)]` cannot name a getter on an `Option<&...>` argument; without a \
-                 conversion the read would be an owned value that borrows from the context, and a \
+                 conversion the read would be an owned value that borrows the field, and a \
                  `ValueGetter`'s value cannot borrow; read `&Option<T>` instead"
             }
             GetterRejection::MRef => {
                 "`#[implicit(...)]` cannot name a getter on an `MRef` argument; without a \
-                 conversion the read would be an owned value that borrows from the context, and a \
+                 conversion the read would be an owned value that borrows the field, and a \
                  `ValueGetter`'s value cannot borrow; read `&T` instead"
             }
         }

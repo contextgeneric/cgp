@@ -1,16 +1,12 @@
-use syn::punctuated::Punctuated;
-use syn::token::Plus;
-use syn::{Block, Generics, ImplItem, Type, TypeParamBound};
+use syn::{Block, ImplItem};
 
 use crate::functions::extract_and_parse_implicit_args;
-use crate::parse_internal;
-use crate::traits::{AddTypeParamBounds, ToTypeParamBounds};
-use crate::types::implicits::ImplicitArgField;
+use crate::types::implicits::{ImplicitArgField, ImplicitBound};
 
-/// The `#[implicit]` arguments of a function or impl block.
+/// The `#[implicit]` arguments of a function.
 #[derive(Default, Clone)]
 pub struct ImplicitArgFields {
-    /// The arguments.
+    /// The arguments, in order.
     pub fields: Vec<ImplicitArgField>,
 }
 
@@ -19,44 +15,10 @@ impl ImplicitArgFields {
     pub fn new(fields: Vec<ImplicitArgField>) -> Self {
         Self { fields }
     }
-}
 
-impl ToTypeParamBounds for ImplicitArgFields {
-    fn to_type_param_bounds(&self) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
-        let mut constraints: Punctuated<TypeParamBound, Plus> = Punctuated::new();
-
-        for field in &self.fields {
-            if let Some(constraint) = field.to_has_field_bound() {
-                constraints.push(parse_internal!(#constraint));
-            }
-        }
-
-        Ok(constraints)
-    }
-}
-
-impl ImplicitArgFields {
-    /// Adds the arguments' predicates to a `where` clause: the joined `Self:` bounds of the
-    /// `Field` reads, then one predicate per distinct getter read.
-    pub fn add_bounds(&self, self_type: &Type, generics: &mut Generics) -> syn::Result<()> {
-        self.add_type_param_bounds(self_type, generics)?;
-
-        let mut predicates: Vec<syn::WherePredicate> = Vec::new();
-        for predicate in self
-            .fields
-            .iter()
-            .filter_map(ImplicitArgField::to_getter_predicate)
-        {
-            if !predicates.contains(&predicate) {
-                predicates.push(predicate);
-            }
-        }
-
-        if !predicates.is_empty() {
-            generics.make_where_clause().predicates.extend(predicates);
-        }
-
-        Ok(())
+    /// The arguments' bounds, one for each argument, in order.
+    pub fn bounds(&self) -> syn::Result<Vec<ImplicitBound>> {
+        self.fields.iter().map(ImplicitArgField::bound).collect()
     }
 
     /// Prepends the field reads to a block.
@@ -72,24 +34,22 @@ impl ImplicitArgFields {
 
         Ok(())
     }
+}
 
-    /// Extracts the implicit arguments from an impl block's methods.
-    pub fn extract_from_impl_items(impl_items: &mut [ImplItem]) -> syn::Result<Self> {
-        let mut all_fields = Vec::new();
+/// Moves the implicit arguments of an impl block's methods into the methods' bodies, and returns
+/// the bounds that the arguments need.
+pub fn lower_implicit_args_in_impl_items(
+    impl_items: &mut [ImplItem],
+) -> syn::Result<Vec<ImplicitBound>> {
+    let mut bounds = Vec::new();
 
-        for item in impl_items {
-            if let ImplItem::Fn(method) = item {
-                let implicit_args = extract_and_parse_implicit_args(&mut method.sig.inputs)?;
-                implicit_args.prepend_to_block(&mut method.block)?;
-
-                for implicit_arg in implicit_args.fields {
-                    if !all_fields.contains(&implicit_arg) {
-                        all_fields.push(implicit_arg);
-                    }
-                }
-            }
+    for item in impl_items {
+        if let ImplItem::Fn(method) = item {
+            let implicit_args = extract_and_parse_implicit_args(&mut method.sig.inputs)?;
+            implicit_args.prepend_to_block(&mut method.block)?;
+            bounds.extend(implicit_args.bounds()?);
         }
-
-        Ok(ImplicitArgFields { fields: all_fields })
     }
+
+    Ok(bounds)
 }

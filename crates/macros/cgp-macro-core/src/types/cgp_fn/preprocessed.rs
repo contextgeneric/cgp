@@ -4,16 +4,16 @@ use crate::parse_internal;
 use crate::types::attributes::FunctionAttributes;
 use crate::types::blanket_trait::{BlanketTraitBuilder, LoweredMethod};
 use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
-use crate::types::implicits::ImplicitArgFields;
+use crate::types::implicits::ImplicitBound;
 
-/// The checked `#[cgp_fn]` input: the function, its implicits, and its attributes.
+/// The checked `#[cgp_fn]` input: the function, its implicit bounds, and its attributes.
 pub struct PreprocessedItemCgpFn {
     /// The trait's name.
     pub ident: Ident,
     /// The annotated function.
     pub item_fn: ItemFn,
-    /// The `#[implicit]` arguments.
-    pub implicit_args: ImplicitArgFields,
+    /// The bounds of the `#[implicit]` arguments, whose reads are in the function's body.
+    pub implicit_bounds: Vec<ImplicitBound>,
     /// The function's modifier attributes.
     pub attributes: FunctionAttributes,
     /// The `Self` bounds `#[handle_error]` needs, in order; empty without the attribute.
@@ -68,7 +68,7 @@ impl PreprocessedItemCgpFn {
         let Self {
             ident,
             item_fn,
-            implicit_args,
+            implicit_bounds,
             attributes,
             error_bounds,
             log_bounds,
@@ -118,7 +118,7 @@ impl PreprocessedItemCgpFn {
             assoc_types: Vec::new(),
             error_bounds,
             log_bounds,
-            implicit_args,
+            implicit_bounds,
             extra_predicates: Vec::new(),
         }
     }
