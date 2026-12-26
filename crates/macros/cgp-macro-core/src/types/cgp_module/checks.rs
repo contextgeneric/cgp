@@ -12,7 +12,9 @@ use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
-use crate::types::implicits::{FieldRead, ImplicitArgField, ImplicitBound, ImplicitRead};
+use crate::types::implicits::{
+    FieldRead, ImplicitArgField, ImplicitBound, ImplicitRead, ImplicitSource,
+};
 
 /// Rejects a function or a module type whose visibility is neither `pub` nor private.
 ///
@@ -447,39 +449,28 @@ fn reject_duplicates<'a>(idents: impl Iterator<Item = &'a Ident>) -> syn::Result
     Ok(())
 }
 
-/// Rejects an `#[implicit]` argument whose type or getter names a generic parameter of its
+/// Rejects an `#[implicit]` argument whose type, getter, or source names a generic parameter of its
 /// function: its field or getter bound goes on the impl, where the method's parameters are not in
 /// scope.
 ///
 /// Postcondition: `Ok` exactly when, for each argument of `args`, neither its type nor its getter
-/// has a path whose first segment is one of the type or const parameters of `generics`.
+/// has a path whose first segment is one of the type or const parameters of `generics`, and the
+/// type of its source has neither such a path nor one of the lifetimes of `generics`.
 pub fn reject_implicit_method_generics(
     generics: &Generics,
     args: &[ImplicitArgField],
 ) -> syn::Result<()> {
-    let generics: BTreeSet<String> = generics
-        .params
-        .iter()
-        .filter_map(|param| match param {
-            GenericParam::Type(param) => Some(param.ident.to_string()),
-            GenericParam::Const(param) => Some(param.ident.to_string()),
-            GenericParam::Lifetime(_) => None,
-        })
-        .collect();
-
     for arg in args {
-        let mut finder = GenericFinder {
-            generics: &generics,
-            found: None,
-        };
+        let arg_name = &arg.field.field_name;
+
+        let mut finder = GenericFinder::new(generics);
         match &arg.field.read {
             ImplicitRead::Field => {}
             ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) => finder.visit_type(getter),
         }
         finder.visit_type(&arg.arg_type);
 
-        if let Some(generic) = finder.found {
-            let arg_name = &arg.field.field_name;
+        if let Some(generic) = finder.param {
             return Err(syn::Error::new_spanned(
                 &arg.arg_type,
                 format!(
@@ -489,28 +480,75 @@ pub fn reject_implicit_method_generics(
                 ),
             ));
         }
+
+        if let ImplicitSource::Argument { name, owner, .. } = &arg.source {
+            let mut finder = GenericFinder::new(generics);
+            finder.visit_type(owner);
+
+            let generic = finder.param.map(|param| param.to_string());
+            let lifetime = finder.lifetime.map(|lifetime| lifetime.to_string());
+
+            if let Some(generic) = generic.or(lifetime) {
+                return Err(syn::Error::new_spanned(
+                    name,
+                    format!(
+                        "the type of `{name}`, the source of the implicit argument `{arg_name}`, \
+                         names the function's generic parameter `{generic}`, which the module's \
+                         shared `where` clause cannot see; declare the parameter in the module's \
+                         `#[generics]`, or give `{name}` a concrete type"
+                    ),
+                ));
+            }
+        }
     }
 
     Ok(())
 }
 
+/// Finds the first type or const parameter, and the first lifetime, of `generics` in a type.
 struct GenericFinder<'a> {
-    generics: &'a BTreeSet<String>,
-    found: Option<Ident>,
+    generics: &'a Generics,
+    param: Option<Ident>,
+    lifetime: Option<Lifetime>,
+}
+
+impl<'a> GenericFinder<'a> {
+    fn new(generics: &'a Generics) -> Self {
+        Self {
+            generics,
+            param: None,
+            lifetime: None,
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for GenericFinder<'_> {
     fn visit_type_path(&mut self, node: &'ast TypePath) {
-        if self.found.is_none()
+        if self.param.is_none()
             && node.qself.is_none()
             && let Some(first) = node.path.segments.first()
-            && self.generics.contains(&first.ident.to_string())
+            && self.generics.params.iter().any(|param| match param {
+                GenericParam::Type(param) => param.ident == first.ident,
+                GenericParam::Const(param) => param.ident == first.ident,
+                GenericParam::Lifetime(_) => false,
+            })
         {
-            self.found = Some(first.ident.clone());
+            self.param = Some(first.ident.clone());
             return;
         }
 
         visit::visit_type_path(self, node);
+    }
+
+    fn visit_lifetime(&mut self, node: &'ast Lifetime) {
+        if self.lifetime.is_none()
+            && self
+                .generics
+                .lifetimes()
+                .any(|param| param.lifetime == *node)
+        {
+            self.lifetime = Some(node.clone());
+        }
     }
 }
 
@@ -529,40 +567,53 @@ pub fn pinned_field_type(field: &FieldRead) -> Option<&Type> {
     }
 }
 
-/// The key under which the conflict check compares an argument's pinned field type: bare
-/// arguments are keyed by the field name, and named getters by the getter's tokens and the name.
-fn implicit_field_key(field: &FieldRead) -> String {
-    match &field.read {
-        ImplicitRead::Field => field.field_name.to_string(),
-        ImplicitRead::Value(getter)
-            if getter.to_token_stream().to_string() == quote!(#CopyField).to_string() =>
-        {
-            field.field_name.to_string()
-        }
-        ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) => {
-            format!("{}::{}", getter.to_token_stream(), field.field_name)
+/// The key under which the conflict check compares a bound's pinned field type: the type that has
+/// the field, the named getter, and the field's name, each by its tokens.
+#[derive(Eq, Ord, PartialEq, PartialOrd)]
+struct ImplicitFieldKey {
+    owner: String,
+    /// `None` for a bare argument, whether it borrows the field or copies it.
+    getter: Option<String>,
+    field_name: String,
+}
+
+impl ImplicitFieldKey {
+    fn new(bound: &ImplicitBound) -> Self {
+        let copy_field = quote!(#CopyField).to_string();
+        let getter = match &bound.field.read {
+            ImplicitRead::Field => None,
+            ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) => {
+                Some(getter.to_token_stream().to_string()).filter(|getter| *getter != copy_field)
+            }
+        };
+
+        Self {
+            owner: bound.owner.to_token_stream().to_string(),
+            getter,
+            field_name: bound.field.field_name.to_string(),
         }
     }
 }
 
 /// Rejects two implicit arguments, from any functions of the module, that fix one field's value
 /// to different types, which would give the shared `where` clause two equality bounds on the
-/// field (`E0284`).
+/// field (`E0284`). Fields of one name on two types do not conflict.
 ///
 /// Postcondition: `Ok` exactly when, for each key, every `pinned_field_type` among `bounds` with
 /// that key is the same type, compared by its tokens.
 pub fn reject_conflicting_implicit_fields(bounds: &[ImplicitBound]) -> syn::Result<()> {
-    let mut pinned: BTreeMap<String, String> = BTreeMap::new();
+    let mut pinned: BTreeMap<ImplicitFieldKey, String> = BTreeMap::new();
 
-    for ImplicitBound { field, .. } in bounds {
+    for bound in bounds {
+        let field = &bound.field;
         let Some(field_type) = pinned_field_type(field) else {
             continue;
         };
 
-        let name = implicit_field_key(field);
+        let key = ImplicitFieldKey::new(bound);
         let tokens = field_type.to_token_stream().to_string();
 
-        match pinned.get(&name) {
+        match pinned.get(&key) {
             Some(first) if *first != tokens => {
                 let field_name = &field.field_name;
                 return Err(syn::Error::new_spanned(
@@ -576,7 +627,7 @@ pub fn reject_conflicting_implicit_fields(bounds: &[ImplicitBound]) -> syn::Resu
             }
             Some(_) => {}
             None => {
-                pinned.insert(name, tokens);
+                pinned.insert(key, tokens);
             }
         }
     }
