@@ -1,7 +1,7 @@
 use syn::{Stmt, Type};
 
 use crate::parse_internal;
-use crate::types::implicits::{FieldRead, ImplicitBound, ImplicitSource};
+use crate::types::implicits::{ContextRead, FieldRead, ImplicitBound, ImplicitSource};
 
 /// One `#[implicit]` argument parsed into the field it reads.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -21,6 +21,14 @@ impl ImplicitArgField {
             owner: self.source.owner()?,
             field: self.field.clone(),
         })
+    }
+
+    /// How the argument uses the context.
+    pub fn context_read(&self) -> ContextRead {
+        match (&self.source, self.field.field_mut) {
+            (ImplicitSource::Context, None) => ContextRead::Shared,
+            (ImplicitSource::Context, Some(_)) => ContextRead::Mutable,
+        }
     }
 
     /// Builds the statement that reads the field into the argument.

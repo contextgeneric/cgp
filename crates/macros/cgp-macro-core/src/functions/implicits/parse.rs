@@ -1,13 +1,14 @@
 use std::mem;
 
 use syn::punctuated::Punctuated;
-use syn::token::Comma;
+use syn::token::{Comma, Mut};
 use syn::visit::{self, Visit};
-use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Receiver, Type};
+use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Type};
 
 use crate::functions::parse_field_type_with;
 use crate::types::implicits::{
-    FieldRead, ImplicitArgField, ImplicitArgFields, ImplicitSource, implicit_read,
+    ContextRead, FieldRead, ImplicitArgField, ImplicitArgFields, ImplicitSource,
+    check_context_reads, implicit_read,
 };
 
 /// Extracts the `#[implicit]` arguments and parses them into fields.
@@ -20,42 +21,39 @@ pub fn extract_and_parse_implicit_args(
         return Ok(ImplicitArgFields::default());
     }
 
-    let Some(FnArg::Receiver(receiver)) = args.first() else {
-        return Err(syn::Error::new_spanned(
-            &args,
-            "The first argument of a function with implicit arguments must be `self`",
-        ));
+    let receiver = match args.first() {
+        Some(FnArg::Receiver(receiver)) => Some(receiver),
+        _ => None,
     };
 
-    let mut implicit_args = Vec::new();
+    // Without a receiver, `check_context_reads` rejects a read from the context, whether it is
+    // mutable or not, so each argument is parsed as though the context could be borrowed mutably.
+    let context_mut = match receiver {
+        Some(receiver) => receiver.mutability,
+        None => Some(Mut::default()),
+    };
 
-    for arg in implicit_fn_args {
-        let spec = parse_implicit_arg(receiver, &arg)?;
-        implicit_args.push(spec);
-    }
-
-    // A `&mut` implicit reads through `get_field_mut`, which borrows the whole
-    // context exclusively for the rest of the body, so it cannot coexist with any
-    // other implicit read — the emitted impl would borrow the context mutably and
-    // (im)mutably at once and fail to compile. Purely immutable implicits are all
-    // shared borrows and combine freely, so the constraint applies only once a
-    // mutable one is present.
-    let has_mutable = implicit_args
+    let implicit_args = implicit_fn_args
         .iter()
-        .any(|arg| arg.field.field_mut.is_some());
+        .map(|arg| parse_implicit_arg(&context_mut, arg))
+        .collect::<syn::Result<Vec<_>>>()?;
 
-    if has_mutable && implicit_args.len() > 1 {
-        return Err(syn::Error::new_spanned(
-            &args,
-            "a `&mut` implicit argument must be the only implicit argument, since its mutable borrow of the context conflicts with reading any other field",
-        ));
-    }
+    let reads: Vec<ContextRead> = implicit_args
+        .iter()
+        .map(ImplicitArgField::context_read)
+        .collect();
+    check_context_reads(receiver.is_some(), &reads)
+        .map_err(|error| syn::Error::new_spanned(&args, error.message()))?;
 
     Ok(ImplicitArgFields::new(implicit_args))
 }
 
-/// Parses one `#[implicit]` argument into a field.
-pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<ImplicitArgField> {
+/// Parses one `#[implicit]` argument into a field, where `context_mut` is the `mut` of a context
+/// that a read can borrow mutably.
+pub fn parse_implicit_arg(
+    context_mut: &Option<Mut>,
+    arg: &PatType,
+) -> syn::Result<ImplicitArgField> {
     let Pat::Ident(pat_ident) = &*arg.pat else {
         return Err(syn::Error::new_spanned(&arg.pat, "Expected an identifier"));
     };
@@ -78,11 +76,10 @@ pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<Imp
 
     // `parse_field_type` derives the field-access mutability from the reference in
     // the argument type — the outer `&mut` of a `&mut T`/`&mut [T]`, or the inner
-    // `&mut` of an `Option<&mut T>` — and rejects a mutable read without a `&mut
-    // self` receiver. The receiver's own mutability never forces a mutable read of
+    // `&mut` of an `Option<&mut T>` — and rejects a mutable read without a mutable
+    // context. The receiver's own mutability never forces a mutable read of
     // an immutably-typed argument.
-    let (field_type, field_mode, field_mut) =
-        parse_field_type_with(&arg_type, &receiver.mutability, true)?;
+    let (field_type, field_mode, field_mut) = parse_field_type_with(&arg_type, context_mut, true)?;
     let read = implicit_read(getter, &field_mode, field_mut)
         .map_err(|rejection| syn::Error::new_spanned(&arg.ty, rejection.message()))?;
 

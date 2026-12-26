@@ -25,16 +25,20 @@ fn rejects_implicit_arg_without_self() {
     // The value of an implicit argument is read from a field of `self`, so a
     // function that declares one without a `self` receiver has nowhere to read
     // from and is rejected.
-    assert_macro_rejects("cgp_fn with an implicit argument but no self", || {
-        cgp_macro_lib::cgp_fn(
-            quote!(),
-            quote!(
-                pub fn rectangle_area(#[implicit] width: f64) -> f64 {
-                    width
-                }
-            ),
-        )
-    });
+    assert_macro_rejects_with(
+        "cgp_fn with an implicit argument but no self",
+        "The first argument of a function with implicit arguments must be `self`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn rectangle_area(#[implicit] width: f64) -> f64 {
+                        width
+                    }
+                ),
+            )
+        },
+    );
 }
 
 #[test]
@@ -61,8 +65,10 @@ fn rejects_mutable_implicit_with_other_implicit() {
     // other implicit read; the macro rejects the combination rather than emit an
     // impl that fails to borrow-check. (A lone `&mut` implicit, or any number of
     // purely immutable implicits, is accepted.)
-    assert_macro_rejects(
+    assert_macro_rejects_with(
         "cgp_fn with a &mut implicit alongside another implicit",
+        "a `&mut` implicit argument must be the only implicit argument, since its mutable borrow of \
+         the context conflicts with reading any other field",
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
