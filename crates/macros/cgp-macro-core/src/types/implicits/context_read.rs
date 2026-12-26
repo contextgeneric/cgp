@@ -19,15 +19,25 @@ pub enum ContextReadError {
 }
 
 impl ContextReadError {
-    /// The user-facing message for this error, spanned on the function's arguments.
+    /// Whether an argument that uses the context as `read` is at fault for this error.
+    pub fn concerns(self, read: ContextRead) -> bool {
+        match self {
+            ContextReadError::NoReceiver => read != ContextRead::None,
+            ContextReadError::MutableNotAlone => read == ContextRead::Mutable,
+        }
+    }
+
+    /// The user-facing message for this error, spanned on the first argument at fault.
     pub fn message(self) -> &'static str {
         match self {
             ContextReadError::NoReceiver => {
-                "The first argument of a function with implicit arguments must be `self`"
+                "an implicit argument without a source reads its field from `self`, which this \
+                 function does not take; add `self`, or read from an earlier argument, as \
+                 `#[implicit(in foo)]`"
             }
             ContextReadError::MutableNotAlone => {
-                "a `&mut` implicit argument must be the only implicit argument, since its mutable \
-                 borrow of the context conflicts with reading any other field"
+                "a `&mut` implicit argument must be the only one that reads from `self`, since its \
+                 mutable borrow of the context conflicts with reading any other field"
             }
         }
     }

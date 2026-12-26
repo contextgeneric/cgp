@@ -26,6 +26,11 @@ const MALFORMED_IMPLICIT: &str = "`#[implicit]` takes nothing, a getter type, a 
                                   as `#[implicit(CloneField)]`, `#[implicit(in foo)]`, or \
                                   `#[implicit(CloneField in foo)]`";
 
+/// The message of a read from the context in a function without `self`.
+const READ_WITHOUT_SELF: &str = "an implicit argument without a source reads its field from \
+                                 `self`, which this function does not take; add `self`, or read \
+                                 from an earlier argument, as `#[implicit(in foo)]`";
+
 #[test]
 fn rejects_implicit_arg_without_self() {
     // The value of an implicit argument is read from a field of `self`, so a
@@ -33,7 +38,7 @@ fn rejects_implicit_arg_without_self() {
     // from and is rejected.
     assert_macro_rejects_with(
         "cgp_fn with an implicit argument but no self",
-        "The first argument of a function with implicit arguments must be `self`",
+        READ_WITHOUT_SELF,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -73,8 +78,8 @@ fn rejects_mutable_implicit_with_other_implicit() {
     // purely immutable implicits, is accepted.)
     assert_macro_rejects_with(
         "cgp_fn with a &mut implicit alongside another implicit",
-        "a `&mut` implicit argument must be the only implicit argument, since its mutable borrow of \
-         the context conflicts with reading any other field",
+        "a `&mut` implicit argument must be the only one that reads from `self`, since its mutable \
+         borrow of the context conflicts with reading any other field",
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -526,7 +531,7 @@ fn rejects_a_read_from_the_context_without_self_beside_a_source() {
     // Reaches: the first implicit argument has a source, so only the second reads from `self`.
     assert_macro_rejects_with(
         "cgp_fn without self, with one of two implicit arguments lacking a source",
-        "The first argument of a function with implicit arguments must be `self`",
+        READ_WITHOUT_SELF,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),

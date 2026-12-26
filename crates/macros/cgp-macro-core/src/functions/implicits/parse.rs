@@ -61,8 +61,13 @@ pub fn extract_and_parse_implicit_args(
         .iter()
         .map(ImplicitArgField::context_read)
         .collect();
-    check_context_reads(receiver.is_some(), &reads)
-        .map_err(|error| syn::Error::new_spanned(&args, error.message()))?;
+    check_context_reads(receiver.is_some(), &reads).map_err(|error| {
+        let at_fault = implicit_args
+            .iter()
+            .find(|arg| error.concerns(arg.context_read()))
+            .map(|arg| &arg.field.field_name);
+        syn::Error::new_spanned(at_fault, error.message())
+    })?;
 
     Ok(ImplicitArgFields::new(implicit_args))
 }
