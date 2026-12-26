@@ -12,7 +12,7 @@ use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
 use crate::types::cgp_module::{
     ModuleTypeNames, QualifyModuleProjections, rewrite_self_projections,
 };
-use crate::types::implicits::ImplicitArgFields;
+use crate::types::implicits::ImplicitBound;
 
 /// A `pub` module function's `#[builder]`, with what its step needs from the function.
 pub struct ModuleBuilderStep {
@@ -59,8 +59,8 @@ pub struct PreprocessedItemCgpModule {
     pub public_methods: Vec<LoweredMethod>,
     /// The private functions.
     pub private_methods: Vec<LoweredMethod>,
-    /// The implicit arguments of every function, each field once.
-    pub implicit_args: ImplicitArgFields,
+    /// The bounds of every function's `#[implicit]` arguments, one for each argument.
+    pub implicit_bounds: Vec<ImplicitBound>,
     /// The `#[handle_error]` bounds of every function, each once.
     pub error_bounds: Vec<TypeParamBound>,
     /// The `#[handle_log]` bounds of every function, each once.
@@ -269,7 +269,7 @@ impl PreprocessedItemCgpModule {
             assoc_types,
             error_bounds: &self.error_bounds,
             log_bounds: &self.log_bounds,
-            implicit_args: &self.implicit_args,
+            implicit_bounds: &self.implicit_bounds,
             extra_predicates: self.bounds_predicates.clone(),
         }
     }

@@ -6,7 +6,9 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, FnArg, Meta, Pat, PatIdent, PatType, Receiver, Type};
 
 use crate::functions::parse_field_type_with;
-use crate::types::implicits::{ImplicitArgField, ImplicitArgFields, implicit_read};
+use crate::types::implicits::{
+    FieldRead, ImplicitArgField, ImplicitArgFields, ImplicitSource, implicit_read,
+};
 
 /// Extracts the `#[implicit]` arguments and parses them into fields.
 pub fn extract_and_parse_implicit_args(
@@ -38,7 +40,9 @@ pub fn extract_and_parse_implicit_args(
     // (im)mutably at once and fail to compile. Purely immutable implicits are all
     // shared borrows and combine freely, so the constraint applies only once a
     // mutable one is present.
-    let has_mutable = implicit_args.iter().any(|field| field.field_mut.is_some());
+    let has_mutable = implicit_args
+        .iter()
+        .any(|arg| arg.field.field_mut.is_some());
 
     if has_mutable && implicit_args.len() > 1 {
         return Err(syn::Error::new_spanned(
@@ -83,11 +87,14 @@ pub fn parse_implicit_arg(receiver: &Receiver, arg: &PatType) -> syn::Result<Imp
         .map_err(|rejection| syn::Error::new_spanned(&arg.ty, rejection.message()))?;
 
     let spec = ImplicitArgField {
-        field_name: pat_ident.ident.clone(),
-        field_type,
-        field_mut,
-        field_mode,
-        read,
+        source: ImplicitSource::Context,
+        field: FieldRead {
+            field_name: pat_ident.ident.clone(),
+            field_type,
+            field_mut,
+            field_mode,
+            read,
+        },
         arg_type,
     };
 
