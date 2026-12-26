@@ -5,9 +5,10 @@
 //! field), a `&mut`-reference implicit under a `&self` receiver (a mutable field
 //! read requires `&mut self`), an optional slice reference (the `Option<&T>` form
 //! would read an unsized `Option<[T]>` field), a malformed `#[implicit]` attribute,
-//! and a getter on a form that cannot name one. Each is a rejection the macro makes
-//! during expansion (a returned `Err`), so it is pinned by driving the entrypoint
-//! directly here rather than by a `trybuild` compile-fail fixture, which is
+//! a getter on a form that cannot name one, a source that is not an earlier argument
+//! or whose type cannot have the field, and a mutable read from a source. Each is a
+//! rejection the macro makes during expansion (a returned `Err`), so it is pinned by
+//! driving the entrypoint directly here rather than by a `trybuild` compile-fail fixture, which is
 //! reserved for input the macro accepts but whose expansion then fails to compile.
 //! One case pins a Known issue instead:
 //! a function named with a raw identifier makes the macro panic.
@@ -19,6 +20,11 @@
 use quote::quote;
 
 use super::{assert_macro_rejects, assert_macro_rejects_with};
+
+/// The message of every malformed `#[implicit]` attribute.
+const MALFORMED_IMPLICIT: &str = "`#[implicit]` takes nothing, a getter type, a source, or both, \
+                                  as `#[implicit(CloneField)]`, `#[implicit(in foo)]`, or \
+                                  `#[implicit(CloneField in foo)]`";
 
 #[test]
 fn rejects_implicit_arg_without_self() {
@@ -147,11 +153,11 @@ fn rejects_optional_slice_implicit() {
 
 #[test]
 fn rejects_implicit_attr_with_empty_arguments() {
-    // `#[implicit]` takes either nothing or one getter type; an empty list is
+    // `#[implicit]` takes nothing, a getter type, a source, or both; an empty list is
     // rejected with a spanned error rather than left on the parameter.
     assert_macro_rejects_with(
         "cgp_fn with a `#[implicit()]` attribute",
-        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        MALFORMED_IMPLICIT,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -173,7 +179,7 @@ fn rejects_implicit_attr_with_multiple_getters() {
     // as the other malformed forms.
     assert_macro_rejects_with(
         "cgp_fn with two getter types in `#[implicit(...)]`",
-        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        MALFORMED_IMPLICIT,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -195,7 +201,7 @@ fn rejects_implicit_attr_with_malformed_getter_type() {
     // as the other malformed forms.
     assert_macro_rejects_with(
         "cgp_fn with a malformed getter type in `#[implicit(...)]`",
-        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        MALFORMED_IMPLICIT,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -212,10 +218,10 @@ fn rejects_implicit_attr_with_malformed_getter_type() {
 #[test]
 fn rejects_implicit_attr_name_value() {
     // The name-value form `#[implicit = ...]` is likewise rejected: `#[implicit]`
-    // takes either nothing or one getter type.
+    // takes nothing or a list.
     assert_macro_rejects_with(
         "cgp_fn with a `#[implicit = ...]` attribute",
-        "`#[implicit]` takes either nothing or one getter type, as `#[implicit(CloneField)]`",
+        MALFORMED_IMPLICIT,
         || {
             cgp_macro_lib::cgp_fn(
                 quote!(),
@@ -340,6 +346,199 @@ fn panics_on_raw_function_name() {
             fn r#type(&self) -> u64 {
                 1
             }
+        },
+    );
+}
+
+/// Asserts that each function is rejected with its message.
+#[track_caller]
+fn assert_each_rejected_with(cases: Vec<(&str, &str, proc_macro2::TokenStream)>) {
+    for (label, message, function) in cases {
+        assert_macro_rejects_with(label, message, || cgp_macro_lib::cgp_fn(quote!(), function));
+    }
+}
+
+#[test]
+fn rejects_a_source_that_is_not_an_earlier_argument() {
+    // Relies on: find_source's postcondition. One input for each of its errors checks the message,
+    // which the reference document states.
+    assert_each_rejected_with(vec![
+        (
+            "a source that no argument is named",
+            "`#[implicit(in request)]` reads from an earlier argument, but no argument is named \
+             `request`",
+            quote!(
+                pub fn name_of(&self, message: &Message, #[implicit(in request)] name: &str) {}
+            ),
+        ),
+        (
+            "a source after the argument that reads from it",
+            "the source `request` stands after the argument that reads from it; move `request` \
+             before that argument",
+            quote!(
+                pub fn name_of(&self, #[implicit(in request)] name: &str, request: &Request) {}
+            ),
+        ),
+        (
+            "an argument that names itself",
+            "the implicit argument `name` cannot be its own source; name an earlier argument, or \
+             write `#[implicit]` to read the field from `self`",
+            quote!(
+                pub fn name_of(&self, #[implicit(in name)] name: &str) {}
+            ),
+        ),
+        (
+            "a source inside a pattern",
+            "the source `request` is bound inside a pattern, so its type is not written; bind the \
+             whole argument to a name, and read from that name",
+            quote!(
+                pub fn name_of(
+                    &self,
+                    (request, id): (Request, u32),
+                    #[implicit(in request)] name: &str,
+                ) {
+                }
+            ),
+        ),
+        (
+            "`self` as a source",
+            "an implicit argument without a source reads its field from `self`; leave `in self` out",
+            quote!(
+                pub fn name_of(&self, #[implicit(in self)] name: &str) {}
+            ),
+        ),
+    ]);
+}
+
+#[test]
+fn rejects_a_source_whose_type_cannot_have_the_field() {
+    // Relies on: owner_of's postcondition. One input for each of its errors checks the message,
+    // which the reference document states.
+    assert_each_rejected_with(vec![
+        (
+            "a `&str` source",
+            "a `&str` cannot be the source of an implicit argument, since it has no fields; a \
+             source is a `T`, a `&T`, or a `&mut T` whose type has the field",
+            quote!(
+                pub fn name_of(&self, request: &str, #[implicit(in request)] name: &str) {}
+            ),
+        ),
+        (
+            "a slice source",
+            "a slice cannot be the source of an implicit argument, since it has no fields; a \
+             source is a `T`, a `&T`, or a `&mut T` whose type has the field",
+            quote!(
+                pub fn name_of(&self, request: &[Request], #[implicit(in request)] name: &str) {}
+            ),
+        ),
+        (
+            "a trait object source",
+            "a trait object cannot be the source of an implicit argument, since it has no fields; \
+             a source is a `T`, a `&T`, or a `&mut T` whose type has the field",
+            quote!(
+                pub fn name_of(&self, request: &dyn Request, #[implicit(in request)] name: &str) {}
+            ),
+        ),
+        (
+            "an `Option<&T>` source, from an implicit argument",
+            "an `Option<&T>` cannot be the source of an implicit argument, since it may hold no \
+             value to read from; take a `&T`, or match the option in the body",
+            quote!(
+                pub fn name_of(
+                    &self,
+                    #[implicit] request: Option<&Request>,
+                    #[implicit(in request)] name: &str,
+                ) {
+                }
+            ),
+        ),
+        (
+            "an `MRef` source",
+            "an `MRef` cannot be the source of an implicit argument; take a `&T` instead",
+            quote!(
+                pub fn name_of(
+                    &self,
+                    request: MRef<'_, Request>,
+                    #[implicit(in request)] name: &str,
+                ) {
+                }
+            ),
+        ),
+        (
+            "an `impl Trait` source",
+            "the source's type holds an `impl Trait`, which the `where` clause of the impl cannot \
+             name; name the type with a generic parameter instead",
+            quote!(
+                pub fn name_of(&self, request: &impl Request, #[implicit(in request)] name: &str) {}
+            ),
+        ),
+        (
+            "a source whose type leaves out a lifetime",
+            "the source's type leaves out a lifetime, which the `where` clause of the impl cannot \
+             infer; name the lifetime, as in `&Request<'a>`",
+            quote!(
+                pub fn name_of(&self, request: &Request<'_>, #[implicit(in request)] name: &str) {}
+            ),
+        ),
+    ]);
+}
+
+#[test]
+fn rejects_a_mutable_read_from_a_source() {
+    // Concern: a mutable read of an `Option` borrows through the reference inside it.
+    // Handled: both forms give the read a `mut`, which the extraction rejects for a source, also
+    //   under `&mut self`, and before the message of a getter on a mutable argument.
+    const MESSAGE: &str = "an implicit argument cannot read its source mutably; read the field from \
+                           `self`, or bound the source's type by `HasFieldMut` and read the field \
+                           in the body";
+
+    assert_each_rejected_with(vec![
+        (
+            "a `&mut` read from a source",
+            MESSAGE,
+            quote!(
+                pub fn rename(
+                    &self,
+                    request: &mut Request,
+                    #[implicit(in request)] name: &mut String,
+                ) {
+                }
+            ),
+        ),
+        (
+            "an `Option<&mut T>` read from a source, through a getter",
+            MESSAGE,
+            quote!(
+                pub fn rename(
+                    &mut self,
+                    request: &mut Request,
+                    #[implicit(CloneField in request)] name: Option<&mut String>,
+                ) {
+                }
+            ),
+        ),
+    ]);
+}
+
+#[test]
+fn rejects_a_read_from_the_context_without_self_beside_a_source() {
+    // Property: a function without `self` needs a source on every implicit argument.
+    // Reaches: the first implicit argument has a source, so only the second reads from `self`.
+    assert_macro_rejects_with(
+        "cgp_fn without self, with one of two implicit arguments lacking a source",
+        "The first argument of a function with implicit arguments must be `self`",
+        || {
+            cgp_macro_lib::cgp_fn(
+                quote!(),
+                quote!(
+                    pub fn greet(
+                        request: &Request,
+                        #[implicit(in request)] name: &str,
+                        #[implicit] greeting: &str,
+                    ) {
+                    }
+                ),
+            )
         },
     );
 }

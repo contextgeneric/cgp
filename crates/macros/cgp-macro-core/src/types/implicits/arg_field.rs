@@ -26,6 +26,7 @@ impl ImplicitArgField {
     /// How the argument uses the context.
     pub fn context_read(&self) -> ContextRead {
         match (&self.source, self.field.field_mut) {
+            (ImplicitSource::Argument { .. }, _) => ContextRead::None,
             (ImplicitSource::Context, None) => ContextRead::Shared,
             (ImplicitSource::Context, Some(_)) => ContextRead::Mutable,
         }
