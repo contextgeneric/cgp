@@ -2,10 +2,11 @@
 //! without an inline body; an item other than a struct, an enum, a type alias, a function, or a
 //! `use` declaration; a restricted visibility; a companion attribute on an item; `#[bounds]` on a
 //! function or a private type; a `pub` module type with a lifetime parameter; two functions that
-//! read one field as different types; an implicit argument that names its function's generic
-//! parameter; and each name that would mean two things in the expansion. Every case pins its
-//! message, so an input that starts failing for another reason fails the test. The last test
-//! checks a near miss beside each rejection, which the macro must accept.
+//! read one field of one type as different types; an implicit argument, or a source of one, that
+//! names its function's generic parameter; and each name that would mean two things in the
+//! expansion. Every case pins its message, so an input that starts failing for another reason
+//! fails the test. The last test checks a near miss beside each rejection, which the macro must
+//! accept.
 //!
 //! Property: for every input the design excludes, `#[cgp_module]` returns `Err` with the message
 //! its case pins, from the check named in the case's label; for each near miss it returns `Ok`.
@@ -381,6 +382,85 @@ fn accepts_two_getters_on_one_field() {
 
     if let Err(error) = cgp_module(quote!(CanRead), module) {
         panic!("two getters on one field were rejected: {error}");
+    }
+}
+
+#[test]
+fn rejects_a_source_that_names_a_method_generic() {
+    // Inputs: the function's type parameter inside a source's type and as the whole type, and its
+    // lifetime, since the bound on the source's type names both kinds.
+    for (generic, source) in [
+        ("T", quote!(&Request<T>)),
+        ("T", quote!(T)),
+        ("'a", quote!(&Request<'a>)),
+    ] {
+        assert_macro_rejects_with(
+            "a source over a generic parameter of `fn title_of<'a, T>`",
+            &format!(
+                "the type of `request`, the source of the implicit argument `title`, names the \
+                 function's generic parameter `{generic}`, which the module's shared `where` \
+                 clause cannot see; declare the parameter in the module's `#[generics]`, or give \
+                 `request` a concrete type"
+            ),
+            || {
+                cgp_module(
+                    quote!(),
+                    quote! {
+                        pub mod requests {
+                            pub fn title_of<'a, T>(
+                                &self,
+                                request: #source,
+                                #[implicit(in request)] title: &String,
+                            ) -> usize {
+                                title.len()
+                            }
+                        }
+                    },
+                )
+            },
+        );
+    }
+}
+
+/// A module whose two functions read the field `id` from an argument, the second one as `u64`.
+fn two_reads_of_id(first: TokenStream, second: TokenStream) -> TokenStream {
+    quote! {
+        pub mod requests {
+            pub fn small(&self, request: &#first, #[implicit(in request)] id: u32) -> u32 {
+                id
+            }
+
+            pub fn large(&self, input: &#second, #[implicit(in input)] id: u64) -> u64 {
+                id
+            }
+
+            pub fn own(&self, #[implicit] id: &String) -> usize {
+                id.len()
+            }
+        }
+    }
+}
+
+#[test]
+fn rejects_sources_of_one_type_that_disagree_on_a_field_type() {
+    // Concern: two functions read one field of one type through arguments of different names.
+    // Handled: the conflict check compares the types that have the field, not the arguments.
+    assert_macro_rejects_with(
+        "`id` of `Request` as `u32` and `u64`",
+        "the implicit argument `id` reads its field as `u64` here and as `u32` in another \
+         function; every function of a module must read a field as one type",
+        || cgp_module(quote!(), two_reads_of_id(quote!(Request), quote!(Request))),
+    );
+}
+
+#[test]
+fn accepts_one_field_name_on_several_types() {
+    // Property: fields of one name on `Request`, `Response`, and the context do not conflict, since
+    // each bound has its own owner.
+    let module = two_reads_of_id(quote!(Request), quote!(Response));
+
+    if let Err(error) = cgp_module(quote!(), module) {
+        panic!("fields of different types were rejected: {error}");
     }
 }
 

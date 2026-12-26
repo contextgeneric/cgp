@@ -6,7 +6,7 @@ use syn::{ItemImpl, Type, TypeParamBound};
 use crate::functions::parse_internal;
 use crate::traits::AddTypeParamBounds;
 use crate::types::attributes::{CgpImplAttributes, add_error_import};
-use crate::types::cgp_impl::{ImplArgs, LoweredCgpImpl};
+use crate::types::cgp_impl::{ImplArgs, LoweredCgpImpl, reject_own_associated_types};
 use crate::types::implicits::{add_implicit_bounds, lower_implicit_args_in_impl_items};
 use crate::visitors::QualifiedSelf;
 
@@ -32,6 +32,7 @@ impl ItemCgpImpl {
         let self_type: Type = parse_internal!(Self);
 
         let implicit_bounds = lower_implicit_args_in_impl_items(&mut item_impl.items)?;
+        reject_own_associated_types(&implicit_bounds, &item_impl.items)?;
         add_implicit_bounds(&implicit_bounds, &mut item_impl.generics)?;
         attributes
             .uses

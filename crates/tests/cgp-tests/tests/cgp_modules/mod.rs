@@ -103,3 +103,7 @@ pub mod private_self_types;
 
 // `#[bounds]` that name a type the module imports.
 pub mod bounds_on_imports;
+
+// `#[implicit(in ...)]` sources: a module type, a `#[generics]` parameter, and two types with a
+// field of one name.
+pub mod implicit_sources;
