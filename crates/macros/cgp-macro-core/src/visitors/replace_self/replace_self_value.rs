@@ -1,6 +1,7 @@
 use itertools::Itertools;
-use proc_macro2::{Group, TokenStream, TokenTree};
+use proc_macro2::{Group, Span, TokenStream, TokenTree};
 use quote::format_ident;
+use syn::spanned::Spanned;
 use syn::visit_mut::{self, VisitMut};
 use syn::{Expr, Ident, Item, Macro, Path};
 
@@ -18,7 +19,8 @@ impl VisitMut for ReplaceSelfValueVisitor<'_> {
             Expr::Path(expr_path)
                 if expr_path.qself.is_none() && expr_path.path.is_ident("self") =>
             {
-                expr_path.path = Path::from(self.replaced_ident.clone());
+                let place = expr_path.path.span();
+                expr_path.path = Path::from(ident_in_place(self.replaced_ident, place));
             }
             _ => visit_mut::visit_expr_mut(self, expr),
         }
@@ -36,7 +38,14 @@ impl VisitMut for ReplaceSelfValueVisitor<'_> {
     }
 }
 
-/// Replaces `self` in a macro body's tokens.
+/// `ident`, printed at `place` and resolved as before. An error on the value then points at the
+/// `self` that the program wrote, while the name still refers to the macro's own parameter.
+pub fn ident_in_place(ident: &Ident, place: Span) -> Ident {
+    Ident::new(&ident.to_string(), place.resolved_at(ident.span()))
+}
+
+/// Replaces `self` in a macro body's tokens, each at its own place. Each group keeps its place too,
+/// so an error on an expression that ends in one, such as `self.name(1)`, stays on the expression.
 pub fn replace_self_value_in_token_stream(
     stream: TokenStream,
     replaced_ident: &Ident,
@@ -58,7 +67,10 @@ pub fn replace_self_value_in_token_stream(
                     && matches!(token_iter.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ':');
 
                 if ident == self_ident && !is_module_path {
-                    result_stream.push(TokenTree::Ident(replaced_ident.clone()));
+                    result_stream.push(TokenTree::Ident(ident_in_place(
+                        replaced_ident,
+                        ident.span(),
+                    )));
                 } else {
                     result_stream.push(TokenTree::Ident(ident));
                 }
@@ -66,7 +78,8 @@ pub fn replace_self_value_in_token_stream(
             TokenTree::Group(group) => {
                 let replaced_stream =
                     replace_self_value_in_token_stream(group.stream(), replaced_ident);
-                let replaced_group = Group::new(group.delimiter(), replaced_stream);
+                let mut replaced_group = Group::new(group.delimiter(), replaced_stream);
+                replaced_group.set_span(group.span());
 
                 result_stream.push(TokenTree::Group(replaced_group));
             }

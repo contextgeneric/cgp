@@ -73,7 +73,8 @@ impl VisitMut for ReplaceSelfTypeVisitor<'_> {
     }
 }
 
-/// Replaces `Self` in a macro body's tokens.
+/// Replaces `Self` in a macro body's tokens. Each group keeps its place, so an error on an
+/// expression that ends in one, such as a call, stays on the expression.
 pub fn replace_self_type_in_token_stream(
     stream: TokenStream,
     replaced_ident: TokenStream,
@@ -122,7 +123,8 @@ pub fn replace_self_type_in_token_stream(
                     replaced_ident.clone(),
                     local_assoc_items,
                 );
-                let replaced_group = Group::new(group.delimiter(), replaced_stream);
+                let mut replaced_group = Group::new(group.delimiter(), replaced_stream);
+                replaced_group.set_span(group.span());
 
                 result_stream.push(TokenTree::Group(replaced_group));
             }
