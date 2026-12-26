@@ -1,6 +1,11 @@
 use proc_macro2::Ident;
+use quote::ToTokens;
+use syn::spanned::Spanned;
 use syn::visit_mut::VisitMut;
 use syn::{FnArg, Item, Receiver, Signature, Type, parse_quote};
+
+use crate::functions::respan_token_trees;
+use crate::visitors::ident_in_place;
 
 /// Rewrites a method's `self` receiver into an explicit context parameter,
 /// preserving the reference and mutability shape (`&self` → `ctx: &Context`,
@@ -29,31 +34,28 @@ impl<'a> VisitMut for ReplaceSelfReceiverVisitor<'a> {
 }
 
 /// Rewrites one receiver into an explicit context parameter.
+///
+/// The parameter stands at the receiver, so that an error on it, and an editor's jump to it from a
+/// `self` in the body, lead there: its name at the `self`, and its type, behind a reference, at the
+/// `&`. A label or a proposed edit such as `&mut self` then fits what the program wrote.
 pub fn replace_self_receiver(
     receiver: &mut Receiver,
     replaced_ident: &Ident,
     replaced_type: &Type,
 ) -> FnArg {
-    match (&receiver.reference, &receiver.mutability) {
-        (None, None) => {
-            parse_quote!(#replaced_ident : #replaced_type)
+    let ident = ident_in_place(replaced_ident, receiver.self_token.span);
+    let mutability = &receiver.mutability;
+
+    match &receiver.reference {
+        Some((and, lifetime)) => {
+            let place = and.span();
+            let context_type = respan_token_trees(replaced_type.to_token_stream(), &mut |tree| {
+                Some(place.resolved_at(tree.span()))
+            });
+            parse_quote!(#ident : #and #lifetime #mutability #context_type)
         }
-        (Some((_and, None)), None) => {
-            parse_quote!(#replaced_ident : & #replaced_type)
-        }
-        (Some((_and, Some(life))), None) => {
-            parse_quote!(#replaced_ident : & #life #replaced_type)
-        }
-        (Some((_and, None)), Some(_mut)) => {
-            parse_quote!(#replaced_ident : &mut #replaced_type)
-        }
-        (Some((_and, Some(life))), Some(_mut)) => {
-            parse_quote!(#replaced_ident : & #life mut #replaced_type)
-        }
-        (None, Some(_mut)) => {
-            // Owned mutable receiver `mut self`: `mut` binds the parameter, not
-            // the type, so it must precede the identifier — `mut ctx: Context`.
-            parse_quote!(mut #replaced_ident : #replaced_type)
-        }
+        // The `mut` of an owned receiver, `mut self`, binds the parameter and not the type, so it
+        // precedes the identifier.
+        None => parse_quote!(#mutability #ident : #replaced_type),
     }
 }
