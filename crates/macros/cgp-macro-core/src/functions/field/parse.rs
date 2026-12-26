@@ -222,7 +222,8 @@ fn require_mut_receiver(type_ref: &TypeReference, receiver_mut: &Option<Mut>) ->
     Ok(())
 }
 
-fn try_parse_option_ref(type_path: &TypePath) -> Option<&TypeReference> {
+/// The reference inside a type written as `Option<&T>` or `Option<&mut T>`.
+pub fn try_parse_option_ref(type_path: &TypePath) -> Option<&TypeReference> {
     let segment = parse_single_segment_type_path(type_path).ok()?;
 
     if segment.ident == "Option"
@@ -256,7 +257,8 @@ pub fn parse_single_segment_type_path(type_path: &TypePath) -> syn::Result<&Path
     Ok(segment)
 }
 
-fn try_parse_mref(type_path: &TypePath) -> Option<&Type> {
+/// The type inside a type written as `MRef<'_, T>`.
+pub fn try_parse_mref(type_path: &TypePath) -> Option<&Type> {
     let segment = parse_single_segment_type_path(type_path).ok()?;
 
     if segment.ident == "MRef"
