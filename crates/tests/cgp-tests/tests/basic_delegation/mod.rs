@@ -25,6 +25,7 @@ pub mod self_in_nested_item;
 pub mod self_local_assoc_const;
 pub mod self_local_assoc_const_scope;
 pub mod self_local_assoc_type;
+pub mod self_path_for_each_context;
 
 // `delegate_components!` shape variants (compile-time checks only).
 pub mod delegate_generic_nested_value;

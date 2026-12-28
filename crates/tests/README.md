@@ -101,6 +101,8 @@ per part of the macros it checks:
   marked input's walk takes, where a signature names the dispatched type, the trait's bounds
   rewritten for a variant's payload, the rejections of `validate_dispatch` in each dispatch
   macro's wording, and a plain trait's records, specification, walks, and blanket impl.
+- `replace_self` for the visitor that writes the context in place of `Self`, over a context of each
+  kind of type.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
