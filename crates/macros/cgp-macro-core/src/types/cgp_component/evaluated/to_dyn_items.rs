@@ -1,8 +1,9 @@
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
+use syn::visit_mut::VisitMut;
 use syn::{
-    Error, Expr, FnArg, Ident, ImplItem, Item, ItemImpl, ItemTrait, Meta, Path, TraitItem, Type,
-    parse_quote,
+    Error, Expr, FnArg, Ident, ImplItem, Item, ItemImpl, ItemTrait, Meta, Path, Signature,
+    TraitItem, Type, parse_quote,
 };
 
 use crate::exports::{AsDyn, HasField, UseDyn};
@@ -13,6 +14,7 @@ use crate::functions::{
 use crate::names::dyn_trait_ident;
 use crate::types::cgp_component::EvaluatedCgpComponent;
 use crate::types::provider_impl::ItemProviderImpl;
+use crate::visitors::NameElidedLifetimes;
 
 impl EvaluatedCgpComponent {
     /// The items `#[derive_dyn]` adds: the dyn-compatible trait and its `AsDyn` impl, or nothing
@@ -72,7 +74,8 @@ impl EvaluatedCgpComponent {
 ///
 /// Postcondition: the result has `provider_trait`'s generics, `where` clause, items, and
 /// attributes, under `dyn_ident`, with no supertraits, a `&self` receiver first in each method, no
-/// default bodies, no `mut` on a parameter, and `doc` as a doc line of its own.
+/// default bodies, no `mut` on a parameter, and `doc` as a doc line of its own. An output that
+/// leaves its lifetime out borrows from the context, and not from the new `&self`.
 pub fn to_dyn_trait(
     provider_trait: &ItemTrait,
     dyn_ident: &Ident,
@@ -100,6 +103,7 @@ pub fn to_dyn_trait(
                 method.default = None;
                 method.semi_token = Some(Default::default());
                 strip_parameter_mutability(&mut method.sig);
+                tie_output_to_context(&mut method.sig);
                 method.sig.inputs.insert(0, parse_internal!(&self));
             }
             TraitItem::Type(assoc_type) => assoc_type.default = None,
@@ -108,6 +112,40 @@ pub fn to_dyn_trait(
     }
 
     Ok(dyn_trait)
+}
+
+/// Names the lifetime of the context, `signature`'s first input, in an output that leaves its own
+/// out, since Rust would tie the output to the `&self` that the dyn-compatible trait adds.
+///
+/// Postcondition: each elided lifetime of the output is the context's, which takes the name
+/// `'__a__` when it has none. A signature without one in its output is unchanged.
+fn tie_output_to_context(signature: &mut Signature) {
+    let Some(FnArg::Typed(context)) = signature.inputs.first_mut() else {
+        return;
+    };
+    let Type::Reference(reference) = &mut *context.ty else {
+        return;
+    };
+
+    let named = reference
+        .lifetime
+        .clone()
+        .filter(|lifetime| lifetime.ident != "_");
+    let lifetime = named.clone().unwrap_or_else(|| parse_quote!('__a__));
+
+    let mut output = signature.output.clone();
+    NameElidedLifetimes { to: &lifetime }.visit_return_type_mut(&mut output);
+
+    if output == signature.output {
+        return;
+    }
+
+    signature.output = output;
+
+    if named.is_none() {
+        reference.lifetime = Some(lifetime.clone());
+        signature.generics.params.insert(0, parse_quote!(#lifetime));
+    }
 }
 
 /// The `AsDyn<__Provider__>` impl of the dyn-compatible trait, for every `__Provider__` of the
