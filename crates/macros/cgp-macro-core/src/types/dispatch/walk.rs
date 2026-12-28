@@ -144,14 +144,7 @@ impl MethodWalk {
         params.extend(shape.callee.walk_params());
         params.push(syn::parse_quote!(__Extractor__));
 
-        for param in shape.assoc_params() {
-            params.push(syn::parse_quote!(#param));
-        }
-
-        for projection in &shape.projections {
-            let param = &projection.param;
-            params.push(syn::parse_quote!(#param));
-        }
+        params.extend(shape.type_params.iter().cloned());
 
         params
     }

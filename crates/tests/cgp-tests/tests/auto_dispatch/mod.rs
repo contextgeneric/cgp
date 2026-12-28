@@ -27,10 +27,11 @@ pub mod shape;
 pub mod supertrait;
 
 // The trait shapes beyond a method's receiver and arguments: a method's own type and const
-// parameters, associated types that every payload gives alike, and `where` clauses that bound
-// `Self`.
+// parameters, associated types that every payload gives alike, one without a known size among
+// them, and `where` clauses that bound `Self`.
 pub mod associated_types;
 pub mod method_generics;
+pub mod unsized_types;
 pub mod where_self;
 
 // The walk's obligations and the corner cases it must handle: the variant a step

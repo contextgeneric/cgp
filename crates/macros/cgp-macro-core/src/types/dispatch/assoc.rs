@@ -1,14 +1,18 @@
-use syn::{Ident, Item, ItemImpl, ItemTrait};
+use quote::quote;
+use syn::{Item, ItemImpl, ItemTrait};
 
 use super::shape::*;
 use crate::exports::{Either, Field};
 use crate::functions::parse_internal;
 use crate::names::assoc_helper_ident;
+use crate::types::dispatch::{DispatchAssocType, is_relaxed};
 
 impl TraitShape {
-    /// The helper trait for the associated type `assoc_ident` and its `Either` impl, which reads
-    /// the type from what the first variant calls: its provider, or its payload's own impl.
-    pub(super) fn to_assoc_helper(&self, assoc_ident: &Ident) -> syn::Result<Vec<Item>> {
+    /// The helper trait for `assoc_type` and its `Either` impl, which reads the type from what the
+    /// first variant calls: its provider, or its payload's own impl. The helper's type takes
+    /// `?Sized` where the trait's does.
+    pub(super) fn to_assoc_helper(&self, assoc_type: &DispatchAssocType) -> syn::Result<Vec<Item>> {
+        let assoc_ident = &assoc_type.ident;
         let helper_ident = assoc_helper_ident(&self.trait_ident, assoc_ident);
         let vis = &self.vis;
         let other_params = &self.other_params;
@@ -22,6 +26,11 @@ impl TraitShape {
         let assoc_source = self
             .callee
             .item_path(&self.trait_ident, &provider_args, assoc_ident);
+        let relaxed_bound = assoc_type
+            .bounds
+            .iter()
+            .find(|bound| is_relaxed(bound))
+            .map(|bound| quote!(: #bound));
         let callee_params = self.callee.walk_params();
         let callee_args = self.callee.walk_args();
 
@@ -32,7 +41,7 @@ impl TraitShape {
             where
                 #(#other_predicates,)*
             {
-                type #assoc_ident;
+                type #assoc_ident #relaxed_bound;
             }
         };
 

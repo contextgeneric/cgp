@@ -52,7 +52,7 @@ pub fn build_dispatch_items(spec: &DispatchSpec) -> syn::Result<DispatchItems> {
     let mut items = Vec::new();
 
     for assoc_type in spec.associated_types() {
-        items.extend(shape.to_assoc_helper(&assoc_type.ident)?);
+        items.extend(shape.to_assoc_helper(assoc_type)?);
     }
 
     let mut walks = Vec::new();

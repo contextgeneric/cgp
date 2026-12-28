@@ -8,8 +8,8 @@ use syn::{
 use super::projections::*;
 use crate::functions::parse_internal;
 use crate::types::dispatch::{
-    DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, self_projection,
-    where_predicate_mentions,
+    DispatchCallee, DispatchSpec, DispatchTarget, dispatched_bounds, is_relaxed, self_projection,
+    undispatched_part,
 };
 
 /// What every generated item shares, for the trait that the specification reads, a component's
@@ -30,7 +30,8 @@ pub(super) struct TraitShape {
     pub(super) other_params: Vec<GenericParam>,
     /// The same parameters as arguments.
     pub(super) other_args: Vec<GenericArgument>,
-    /// The `where` predicates that do not mention `P`.
+    /// The `where` predicates that do not mention `P`, and the `?Sized` of another parameter
+    /// whose other bounds do.
     pub(super) other_predicates: Vec<WherePredicate>,
     /// The trait's own associated types with the parameter that each walk takes for it.
     pub(super) assoc_types: Vec<(Ident, Ident)>,
@@ -38,6 +39,9 @@ pub(super) struct TraitShape {
     pub(super) assoc_bounds: Vec<Punctuated<TypeParamBound, syn::token::Plus>>,
     /// Under receiver dispatch, the imported types that the methods project on the context.
     pub(super) projections: Vec<Projection>,
+    /// The parameters that a walk declares for the associated and the imported types, each with
+    /// `?Sized` where the type may lack a known size.
+    pub(super) type_params: Vec<GenericParam>,
 }
 
 impl TraitShape {
@@ -75,8 +79,7 @@ impl TraitShape {
             .where_clause
             .iter()
             .flat_map(|where_clause| where_clause.predicates.iter())
-            .filter(|predicate| !where_predicate_mentions(predicate, &target))
-            .cloned()
+            .filter_map(|predicate| undispatched_part(predicate, &target))
             .collect();
 
         let assoc_types: Vec<(Ident, Ident)> = spec
@@ -103,6 +106,22 @@ impl TraitShape {
             })
             .collect();
 
+        let own_params = spec.associated_types().iter().map(|assoc_type| {
+            let may_be_unsized = assoc_type.bounds.iter().any(is_relaxed);
+            type_param(&assoc_type.param, may_be_unsized)
+        });
+
+        // An import's bounds are out of sight, so its uses decide.
+        let imported_params = spec.projections().iter().map(|projection| {
+            let may_be_unsized = spec
+                .methods()
+                .iter()
+                .all(|method| stands_behind_references(&projection.ty, method.signature()));
+            type_param(&projection.param, may_be_unsized)
+        });
+
+        let type_params = own_params.chain(imported_params).collect();
+
         Ok(Self {
             trait_ident: spec.prefix().clone(),
             vis: spec.vis().clone(),
@@ -115,6 +134,7 @@ impl TraitShape {
             assoc_types,
             assoc_bounds,
             projections: spec.projections().to_vec(),
+            type_params,
         })
     }
 
@@ -177,6 +197,15 @@ impl TraitShape {
     /// The bounds that mention `P`, rewritten for `__Value__`.
     pub(super) fn value_predicates(&self) -> Vec<WherePredicate> {
         dispatched_bounds(&self.generics, &self.param, &syn::parse_quote!(__Value__))
+    }
+}
+
+/// The declaration of the type parameter `ident`.
+fn type_param(ident: &Ident, may_be_unsized: bool) -> GenericParam {
+    if may_be_unsized {
+        syn::parse_quote!(#ident: ?Sized)
+    } else {
+        syn::parse_quote!(#ident)
     }
 }
 

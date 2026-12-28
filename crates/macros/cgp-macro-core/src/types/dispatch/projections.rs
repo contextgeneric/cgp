@@ -1,5 +1,5 @@
 use syn::visit_mut::{self, VisitMut};
-use syn::{Ident, ItemTrait, TraitItem, Type};
+use syn::{Ident, ItemTrait, Signature, TraitItem, Type};
 
 use crate::types::dispatch::WalkNames;
 
@@ -89,6 +89,30 @@ impl<'ast> syn::visit::Visit<'ast> for ProjectionCollector<'_> {
         }
 
         syn::visit::visit_type_path(self, type_path);
+    }
+}
+
+/// Whether every use of `ty` in `signature` is the target of a reference, as in `&Name`, where
+/// a type without a known size may stand.
+pub(super) fn stands_behind_references(ty: &Type, signature: &Signature) -> bool {
+    let mut finder = SizedUseFinder { ty, found: false };
+    syn::visit::Visit::visit_signature(&mut finder, signature);
+    !finder.found
+}
+
+/// Finds a use of `ty` that is not the target of a reference.
+struct SizedUseFinder<'a> {
+    ty: &'a Type,
+    found: bool,
+}
+
+impl<'ast> syn::visit::Visit<'ast> for SizedUseFinder<'_> {
+    fn visit_type(&mut self, ty: &'ast Type) {
+        if ty == self.ty {
+            self.found = true;
+        } else if !matches!(ty, Type::Reference(reference) if &*reference.elem == self.ty) {
+            syn::visit::visit_type(self, ty);
+        }
     }
 }
 

@@ -1,7 +1,8 @@
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    GenericParam, Generics, Ident, PredicateType, Type, TypeParamBound, TypePath, WherePredicate,
+    GenericParam, Generics, Ident, PredicateType, TraitBoundModifier, Type, TypeParamBound,
+    TypePath, WherePredicate,
 };
 
 use crate::types::dispatch::{DispatchTarget, DispatchedTypeUse, find_dispatched_type};
@@ -13,7 +14,7 @@ use crate::types::dispatch::{DispatchTarget, DispatchedTypeUse, find_dispatched_
 /// `replacement: Bounds`, followed by each predicate of the `where` clause that mentions `param`
 /// in its bounded type or its bounds, with every path that starts with `param` rewritten to
 /// start with `replacement`, in source order; predicates that do not mention `param` are left
-/// out.
+/// out, and so is each `?Sized`, which requires nothing of a payload.
 pub fn dispatched_bounds(
     generics: &Generics,
     param: &Ident,
@@ -48,9 +49,49 @@ pub fn dispatched_bounds(
 
     for predicate in &mut predicates {
         replacer.visit_where_predicate_mut(predicate);
+
+        if let WherePredicate::Type(predicate) = predicate {
+            let bounds = core::mem::take(&mut predicate.bounds);
+            predicate.bounds = bounds
+                .into_iter()
+                .filter(|bound| !is_relaxed(bound))
+                .collect();
+        }
     }
 
     predicates
+        .retain(|predicate| !matches!(predicate, WherePredicate::Type(ty) if ty.bounds.is_empty()));
+
+    predicates
+}
+
+/// Whether `bound` is a relaxed one, as `?Sized`.
+pub fn is_relaxed(bound: &TypeParamBound) -> bool {
+    matches!(bound, TypeParamBound::Trait(bound)
+        if matches!(bound.modifier, TraitBoundModifier::Maybe(_)))
+}
+
+/// The part of `predicate` that every walk item can state: all of it when it does not mention
+/// the dispatched type, or else its `?Sized` for another type, as `U: ?Sized` of
+/// `U: ?Sized + From<P>`.
+pub fn undispatched_part(
+    predicate: &WherePredicate,
+    target: &DispatchTarget,
+) -> Option<WherePredicate> {
+    if !where_predicate_mentions(predicate, target) {
+        return Some(predicate.clone());
+    }
+
+    match predicate {
+        WherePredicate::Type(predicate)
+            if find_dispatched_type(&predicate.bounded_ty, target, &[]).is_none() =>
+        {
+            let bounded_ty = &predicate.bounded_ty;
+            let relaxed = predicate.bounds.iter().find(|bound| is_relaxed(bound))?;
+            Some(syn::parse_quote!(#bounded_ty: #relaxed))
+        }
+        _ => None,
+    }
 }
 
 /// Whether a `where` predicate names the dispatched type in its bounded type or its bounds; a
