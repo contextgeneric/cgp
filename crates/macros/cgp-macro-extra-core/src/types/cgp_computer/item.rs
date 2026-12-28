@@ -1,4 +1,4 @@
-use quote::ToTokens;
+use quote::{ToTokens, format_ident};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::{Error, FnArg, Ident, ItemFn, parse2};
@@ -48,7 +48,7 @@ impl ItemCgpComputer {
 
                     // Each input is rebound positionally, so the function's own
                     // pattern (a `mut` binding, a destructuring) is not repeated.
-                    input_idents.push(Ident::new(&format!("arg_{i}"), pat_type.span()));
+                    input_idents.push(format_ident!("arg_{}", i, span = pat_type.span()));
                     input_types.push(pat_type.ty.as_ref().clone());
                 }
             }

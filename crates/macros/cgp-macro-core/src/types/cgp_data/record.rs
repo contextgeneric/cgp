@@ -1,6 +1,7 @@
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, Item, ItemImpl, ItemStruct};
 
+use crate::names::partial_ident;
 use crate::types::cgp_data::{
     derive_builder_struct, derive_delegate_impls, derive_finalize_build_impl,
     derive_has_builder_impl, derive_has_field_impls, derive_has_field_impls_from_struct,
@@ -40,8 +41,7 @@ impl ItemCgpRecord {
 
     /// The name of the record's partial record, `__Partial{Name}`.
     pub fn builder_ident(&self) -> Ident {
-        let context_ident = &self.item_struct.ident;
-        Ident::new(&format!("__Partial{context_ident}"), context_ident.span())
+        partial_ident(&self.item_struct.ident)
     }
 
     /// Emits the `HasField` impls.

@@ -5,6 +5,7 @@ use syn::{
     Visibility, WherePredicate, parse_quote,
 };
 
+use crate::names::private_trait_ident;
 use crate::parse_internal;
 use crate::types::attributes::{BuilderAttribute, BuilderTarget, FunctionAttributes};
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
@@ -238,7 +239,7 @@ impl PreprocessedItemCgpModule {
 
     /// The private trait's name, as `__TransfersPrivate`.
     pub fn private_ident(&self) -> Ident {
-        Ident::new(&format!("__{}Private", self.ident), self.ident.span())
+        private_trait_ident(&self.ident)
     }
 
     /// The builder of one trait or one impl.

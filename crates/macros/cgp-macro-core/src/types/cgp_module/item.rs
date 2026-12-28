@@ -7,7 +7,8 @@ use syn::{
     TypeParamBound, Visibility, WherePredicate, parse_quote,
 };
 
-use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
+use crate::functions::extract_and_parse_implicit_args;
+use crate::names::pascal_case_ident;
 use crate::types::attributes::{BuilderAttribute, FunctionAttributes, add_error_import};
 use crate::types::blanket_trait::{AssocType, LoweredMethod};
 use crate::types::cgp_module::{
@@ -42,9 +43,10 @@ impl ItemCgpModule {
         let items = ModuleItems::sort(&self.item_mod)?;
 
         let mod_ident = self.item_mod.ident.clone();
-        let ident = self.ident.clone().unwrap_or_else(|| {
-            Ident::new(&to_camel_case_str(&mod_ident.to_string()), mod_ident.span())
-        });
+        let ident = self
+            .ident
+            .clone()
+            .unwrap_or_else(|| pascal_case_ident(&mod_ident));
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
         reject_module_builder_attributes(

@@ -1,6 +1,7 @@
 use syn::visit_mut::VisitMut;
 use syn::{GenericArgument, GenericParam, Generics, Item, ItemType, Type, parse_quote};
 
+use crate::names::hidden_type_ident;
 use crate::types::attributes::UseTypeAttribute;
 use crate::types::cgp_module::{
     HIDDEN_CONTEXT_PARAM, ModuleTypeItem, ModuleTypeName, ModuleTypeNames, RewriteInTypeDefs,
@@ -49,7 +50,7 @@ pub fn hidden_item(item: &ModuleTypeItem, names: &ModuleTypeNames) -> Option<Ite
 
     let span = ident.span();
     insert_params(generics, name, names, span);
-    *ident = ModuleTypeNames::hidden_ident(ident);
+    *ident = hidden_type_ident(ident);
     attrs.push(parse_quote!(#[doc(hidden)]));
 
     rewrite_body(&mut item);
@@ -93,7 +94,7 @@ pub fn context_alias(
     let mut body: Type = match item {
         ModuleTypeItem::Alias(alias) => (*alias.ty).clone(),
         _ => {
-            let hidden = ModuleTypeNames::hidden_ident(ident);
+            let hidden = hidden_type_ident(ident);
             let args = hidden_args(own_generics, name);
             parse_quote!(#hidden <#(#args),*>)
         }

@@ -1,8 +1,9 @@
 use syn::parse::{Parse, ParseStream};
 use syn::token::Colon;
-use syn::{Error, Ident, ItemImpl, ItemStruct, ItemTrait, Type, braced};
+use syn::{Error, ItemImpl, ItemStruct, ItemTrait, Type, braced};
 
 use crate::functions::parse_internal;
+use crate::names::namespace_table_ident;
 use crate::traits::ParseOptionalKeyword;
 use crate::types::delegate_component::{
     DelegateEntries, EvalDelegateEntries, EvalDelegateEntry, EvalForEntry,
@@ -164,10 +165,7 @@ impl NamespaceTable {
 
         let namespace_ident = &self.namespace.ident;
 
-        let namespace_struct_ident = Ident::new(
-            &format!("__{}Components", namespace_ident),
-            namespace_ident.span(),
-        );
+        let namespace_struct_ident = namespace_table_ident(namespace_ident);
 
         let namespace_doc = format!("Wiring table for the `{namespace_ident}` namespace.");
         let namespace_struct: ItemStruct = parse_internal! {
@@ -188,10 +186,7 @@ impl NamespaceTable {
 
         let table_type: Type = parse_internal!(__Table__);
 
-        let namespace_struct_ident = Ident::new(
-            &format!("__{}Components", namespace_ident),
-            namespace_ident.span(),
-        );
+        let namespace_struct_ident = namespace_table_ident(&namespace_ident);
 
         let for_entry = InheritNamespaceStatement {
             namespace: parent_namespace.clone(),

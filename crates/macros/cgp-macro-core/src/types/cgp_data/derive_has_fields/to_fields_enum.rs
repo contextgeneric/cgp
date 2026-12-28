@@ -1,9 +1,9 @@
 use proc_macro2::TokenStream;
-use quote::quote;
+use quote::{format_ident, quote};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::token::Comma;
-use syn::{Error, Fields, Ident, ItemEnum, ItemImpl, Variant};
+use syn::{Error, Fields, ItemEnum, ItemImpl, Variant};
 
 use crate::exports::{Either, HasFields, ToFields};
 use crate::functions::parse_internal;
@@ -50,7 +50,8 @@ pub fn derive_to_fields_match_arms(
                 ::core::convert::Into::into(#label)
             },
             FieldLabel::Unnamed(label) => {
-                let field_name = Ident::new(&format!("field_{label}"), label.span());
+                let field_name =
+                    format_ident!("field_{}", label.base10_digits(), span = label.span());
 
                 quote! {
                     ::core::convert::Into::into(#field_name)
@@ -107,7 +108,7 @@ pub fn extract_variant_args(fields: &Fields) -> syn::Result<TokenStream> {
                 let mut args = TokenStream::new();
 
                 for (i, field) in fields.unnamed.iter().enumerate().rev() {
-                    let field_name = Ident::new(&format!("field_{i}"), field.span());
+                    let field_name = format_ident!("field_{}", i, span = field.span());
 
                     args = quote! { #field_name , #args };
                 }

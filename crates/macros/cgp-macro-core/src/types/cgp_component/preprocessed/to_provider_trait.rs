@@ -3,7 +3,8 @@ use syn::visit_mut::VisitMut;
 use syn::{Ident, ItemTrait, TraitItem, Type, TypeParamBound};
 
 use crate::exports::IsProviderFor;
-use crate::functions::{parse_internal, parse_is_provider_params, to_snake_case_ident};
+use crate::functions::{parse_internal, parse_is_provider_params};
+use crate::names::context_value_ident;
 use crate::types::cgp_component::PreprocessedCgpComponent;
 use crate::visitors::{
     ReplaceSelfReceiverVisitor, ReplaceSelfTypeVisitor, ReplaceSelfValueVisitor,
@@ -68,7 +69,7 @@ impl PreprocessedCgpComponent {
 
         provider_trait.supertraits = Punctuated::from_iter([provider_supertrait]);
 
-        let context_value_ident = to_snake_case_ident(context_type_ident);
+        let context_value_ident = context_value_ident(context_type_ident);
 
         ReplaceSelfTypeVisitor {
             replaced_type: &context_type,

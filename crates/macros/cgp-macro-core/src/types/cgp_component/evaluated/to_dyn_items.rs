@@ -10,6 +10,7 @@ use crate::functions::{
     arg_to_ident, parse_internal, signature_to_qualified_call_impl_item_fn,
     strip_parameter_mutability, trait_to_impl_item_type,
 };
+use crate::names::dyn_trait_ident;
 use crate::types::cgp_component::EvaluatedCgpComponent;
 use crate::types::provider_impl::ItemProviderImpl;
 
@@ -54,7 +55,7 @@ impl EvaluatedCgpComponent {
             .derive_dyn
             .as_ref()
             .and_then(|attribute| attribute.dyn_trait_ident.clone())
-            .unwrap_or_else(|| Ident::new(&format!("Dyn{provider_ident}"), provider_ident.span()));
+            .unwrap_or_else(|| dyn_trait_ident(provider_ident));
 
         let consumer_ident = &self.consumer_trait.ident;
         let component_ident = &self.args.component_name.ident;

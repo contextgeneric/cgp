@@ -1,6 +1,7 @@
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, Item, ItemEnum, ItemImpl};
 
+use crate::names::{partial_ident, partial_ref_ident};
 use crate::types::cgp_data::{
     derive_extract_field_impls, derive_extractor_delegate_impls, derive_extractor_enum,
     derive_extractor_enum_ref, derive_finalize_extract_impl, derive_from_variant_from_enum,
@@ -55,11 +56,8 @@ impl ItemCgpVariant {
         let context_ident = &self.item_enum.ident;
 
         (
-            Ident::new(&format!("__Partial{context_ident}"), context_ident.span()),
-            Ident::new(
-                &format!("__PartialRef{context_ident}"),
-                context_ident.span(),
-            ),
+            partial_ident(context_ident),
+            partial_ref_ident(context_ident),
         )
     }
 

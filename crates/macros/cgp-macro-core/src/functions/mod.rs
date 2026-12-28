@@ -1,4 +1,3 @@
-mod camel_case;
 mod delegated_impls;
 mod field;
 mod generics;
@@ -9,11 +8,9 @@ mod override_span;
 mod parse_internal;
 mod reject_attributes;
 mod shape;
-mod snake_case;
 mod strip;
 mod ungrouped;
 
-pub use camel_case::*;
 pub use delegated_impls::*;
 pub use field::*;
 pub use generics::*;
@@ -24,6 +21,5 @@ pub use override_span::*;
 pub use parse_internal::*;
 pub use reject_attributes::*;
 pub use shape::*;
-pub use snake_case::*;
 pub use strip::*;
 pub use ungrouped::*;

@@ -1,5 +1,5 @@
 use proc_macro2::{Span, TokenStream};
-use quote::{ToTokens, quote};
+use quote::{ToTokens, format_ident, quote};
 use syn::spanned::Spanned;
 use syn::token::Colon;
 use syn::{AngleBracketedGenericArguments, Field, FieldValue, Generics, Ident, Member, parse2};
@@ -37,7 +37,7 @@ pub fn field_to_tag(index: usize, field: &Field) -> FieldName {
 
 /// The generic identifier for a field's index.
 pub fn index_to_generic_ident(index: usize) -> Ident {
-    Ident::new(&format!("__F{index}__"), Span::call_site())
+    format_ident!("__F{}__", index)
 }
 
 /// Builds a field-value expression.
