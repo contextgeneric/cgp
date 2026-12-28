@@ -3,10 +3,7 @@
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md.
 
-use core::marker::PhantomData;
-
 use cgp::core::component::{AsDyn, UseDyn};
-use cgp::core::field::traits::HasField;
 use cgp::prelude::*;
 
 #[cgp_component(Prefixer)]
@@ -15,13 +12,9 @@ pub trait CanPrefix {
     fn prefix(&self, name: &str) -> String;
 }
 
-// `#[implicit] title: &str` would require a `'static` field value, so the provider bounds the field
-// without `'static`, which a field of `&'a str` meets.
 #[cgp_impl(new PrefixWithTitle)]
-#[uses(HasField<Symbol!("title"), Value: AsRef<str>>)]
 impl Prefixer {
-    fn prefix(&self, name: &str) -> String {
-        let title = self.get_field(PhantomData::<Symbol!("title")>).as_ref();
+    fn prefix(&self, #[implicit] title: &str, name: &str) -> String {
         format!("{title} {name}")
     }
 }

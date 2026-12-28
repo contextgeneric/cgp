@@ -1,5 +1,5 @@
 //! `#[cgp_getter]` returning `&[u8]`: the getter reads any field whose type is
-//! `AsRef<[u8]> + 'static` (e.g. `Vec<u8>`) and calls `.as_ref()`, so an owned
+//! `AsRef<[u8]>` (e.g. `Vec<u8>`) and calls `.as_ref()`, so an owned
 //! byte buffer is exposed as a slice. The context binds the source field via
 //! `UseField`.
 //!

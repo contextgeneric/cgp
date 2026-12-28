@@ -85,8 +85,8 @@ pub fn partial_ref_ident(data_type: &Ident) -> Ident {
     format_ident!("__PartialRef{}", data_type)
 }
 
-/// The name of the module inside the module `module`, which holds its types with parameters:
-/// `transfers_types` for `transfers`.
+/// The name of the module inside the module `module` that holds its structs and enums with
+/// parameters: `transfers_types` for `transfers`.
 pub fn inner_module_ident(module: &Ident) -> Ident {
     format_ident!("{}_types", module)
 }
