@@ -22,17 +22,22 @@ impl ItemCgpAutoDispatch {
     /// - then, at the first item that has one: an associated const; an associated type with
     ///   generic parameters or a `where` clause; an item other than a method or an associated
     ///   type; a method with a missing or typed receiver; and a method that projects a type on
-    ///   `Self` through another trait, as `<Self as Other>::X`.
+    ///   `Self` through another trait, as `<Self as Other>::X`;
+    /// - then a trait without methods, whose blanket impl would cover an enum whatever its payloads
+    ///   implement, since each bound on a payload comes from a method's walk.
     ///
     /// `syn` already rejects a receiver after a method's first input.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpAutoDispatch> {
         check_where_clause(&self.item_trait)?;
+
+        let mut has_method = false;
 
         for item in &self.item_trait.items {
             match item {
                 TraitItem::Fn(method) => {
                     receiver_record(method)?;
                     check_projections(method, &self.item_trait.ident)?;
+                    has_method = true;
                 }
                 TraitItem::Type(item_type) => check_associated_type(item_type)?,
                 TraitItem::Const(item_const) => {
@@ -48,6 +53,14 @@ impl ItemCgpAutoDispatch {
                     ));
                 }
             }
+        }
+
+        if !has_method {
+            return Err(Error::new_spanned(
+                &self.item_trait.ident,
+                "`#[cgp_auto_dispatch]` needs at least one method, since only a method makes it \
+                 require the trait of each variant's payload",
+            ));
         }
 
         Ok(PreprocessedCgpAutoDispatch {

@@ -768,16 +768,17 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
     variants' payloads implement it.
 
     The macro keeps the trait as written and adds a blanket impl of it for every
-    extensible enum. Each method of that impl walks the enum's variants, finds
-    the one the value holds, and calls the same method on its payload. A
-    variant's behavior is its payload's own impl, so the trait needs no
-    component or wiring. Every method must take `self`, `&self`, or
-    `&mut self`, and may have its own type and const parameters. The trait
-    may declare associated types, and every payload must give them the same
-    types. Its `where` clause may bound `Self`, as a supertrait does. A
-    method's signature may name `Self` only in its receiver, in the trait's
-    own associated types such as `Self::Unit`, and in `where Self: Sized`.
-    The attribute takes no arguments.
+    extensible enum. Each method of that impl walks the enum's variants,
+    finds the one the value holds, and calls the same method on its payload.
+    A variant's behavior is its payload's own impl, so the trait needs no
+    component or wiring. The trait needs at least one method. Every method
+    must take `self`, `&self`, or `&mut self`, and may have its own type and
+    const parameters. The trait may declare associated types, and every
+    payload must give them the same types. Its `where` clause may bound
+    `Self`, as a supertrait does. A method's signature may name `Self` only
+    in its receiver, in the trait's own associated types such as
+    `Self::Unit`, and in `where Self: Sized`. The attribute takes no
+    arguments.
 
     ## Example
 
