@@ -30,7 +30,7 @@ snapshot_cgp_component! {
             __Context__: Fetcher<__Context__>,
         {
             async fn fetch(&self, id: u32) -> String {
-                __Context__::fetch(self, id).await
+                <__Context__ as Fetcher<__Context__>>::fetch(self, id).await
             }
         }
         #[async_trait]
@@ -48,9 +48,9 @@ snapshot_cgp_component! {
             >>::Delegate: Fetcher<__Context__>,
         {
             async fn fetch(__context__: &__Context__, id: u32) -> String {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     FetcherComponent,
-                >>::Delegate::fetch(__context__, id)
+                >>::Delegate as Fetcher<__Context__>>::fetch(__context__, id)
                     .await
             }
         }
@@ -62,7 +62,7 @@ snapshot_cgp_component! {
             __Context__: CanFetch,
         {
             async fn fetch(__context__: &__Context__, id: u32) -> String {
-                __Context__::fetch(__context__, id).await
+                <__Context__ as CanFetch>::fetch(__context__, id).await
             }
         }
         impl<__Context__> IsProviderFor<FetcherComponent, __Context__, ()> for UseContext
@@ -77,7 +77,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: Fetcher<__Context__>,
         {
             async fn fetch(__context__: &__Context__, id: u32) -> String {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::fetch(__context__, id)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as Fetcher<__Context__>>::fetch(__context__, id)
                     .await
             }
         }

@@ -8,7 +8,7 @@ use crate::functions::{
 };
 
 /// Build impl items that forward each trait item (method, associated type, or
-/// const) to `delegate_type`, projecting types/consts through `call_trait`.
+/// const) to the same item of `call_trait` on `delegate_type`.
 pub fn trait_items_to_delegated_impl_items(
     trait_items: &[TraitItem],
     delegate_type: &Type,
@@ -20,9 +20,8 @@ pub fn trait_items_to_delegated_impl_items(
         .collect()
 }
 
-/// Forward a single trait item (method, associated type, or const) to
-/// `delegate_type`, projecting associated types and consts through
-/// `call_trait`. Other trait-item kinds are rejected.
+/// Forward a single trait item (method, associated type, or const) to the same
+/// item of `call_trait` on `delegate_type`. Other trait-item kinds are rejected.
 pub fn trait_item_to_delegated_impl_items(
     trait_item: &TraitItem,
     delegate_type: &Type,
@@ -30,7 +29,8 @@ pub fn trait_item_to_delegated_impl_items(
 ) -> syn::Result<ImplItem> {
     let impl_item = match trait_item {
         TraitItem::Fn(trait_fn) => {
-            let impl_fn = signature_to_delegated_impl_item_fn(&trait_fn.sig, delegate_type)?;
+            let impl_fn =
+                signature_to_delegated_impl_item_fn(&trait_fn.sig, delegate_type, call_trait)?;
 
             ImplItem::Fn(impl_fn)
         }

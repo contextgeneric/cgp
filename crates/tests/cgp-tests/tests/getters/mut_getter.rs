@@ -28,7 +28,7 @@ snapshot_cgp_getter! {
             __Context__: CountGetter<__Context__>,
         {
             fn count(&mut self) -> &mut u32 {
-                __Context__::count(self)
+                <__Context__ as CountGetter<__Context__>>::count(self)
             }
         }
         ///Provider trait for [`HasCount`]. A provider imports this trait's component key, [`CountGetterComponent`], beside it.
@@ -46,9 +46,9 @@ snapshot_cgp_getter! {
             >>::Delegate: CountGetter<__Context__>,
         {
             fn count(__context__: &mut __Context__) -> &mut u32 {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     CountGetterComponent,
-                >>::Delegate::count(__context__)
+                >>::Delegate as CountGetter<__Context__>>::count(__context__)
             }
         }
         ///Component marker for [`HasCount`].
@@ -58,7 +58,7 @@ snapshot_cgp_getter! {
             __Context__: HasCount,
         {
             fn count(__context__: &mut __Context__) -> &mut u32 {
-                __Context__::count(__context__)
+                <__Context__ as HasCount>::count(__context__)
             }
         }
         impl<__Context__> IsProviderFor<CountGetterComponent, __Context__, ()> for UseContext
@@ -72,7 +72,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: CountGetter<__Context__>,
         {
             fn count(__context__: &mut __Context__) -> &mut u32 {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::count(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as CountGetter<__Context__>>::count(__context__)
             }
         }
         impl<

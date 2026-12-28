@@ -13,7 +13,7 @@ pub struct ForwardingImpl<'a> {
     pub self_type: Type,
     /// The type whose items are called, such as `<__Provider__ as DelegateComponent<K>>::Delegate`.
     pub callee: Type,
-    /// The callee's trait that has the items, through which each type and const is read.
+    /// The callee's trait that has the items, which each call, type, and const names.
     pub call_trait: Path,
     /// The parameters that the impl adds in front of the trait's own.
     pub leading_params: Vec<GenericParam>,

@@ -34,7 +34,7 @@ snapshot_cgp_getter! {
             __Context__: NameGetter<__Context__>,
         {
             fn name(&self) -> Self::Name {
-                __Context__::name(self)
+                <__Context__ as NameGetter<__Context__>>::name(self)
             }
         }
         ///Provider trait for [`HasName`]. A provider imports this trait's component key, [`NameGetterComponent`], beside it.
@@ -54,9 +54,9 @@ snapshot_cgp_getter! {
             >>::Delegate: NameGetter<__Context__>,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     NameGetterComponent,
-                >>::Delegate::name(__context__)
+                >>::Delegate as NameGetter<__Context__>>::name(__context__)
             }
         }
         ///Component marker for [`HasName`].
@@ -67,7 +67,7 @@ snapshot_cgp_getter! {
             __Context__: HasName,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                __Context__::name(__context__)
+                <__Context__ as HasName>::name(__context__)
             }
         }
         impl<__Context__> IsProviderFor<NameGetterComponent, __Context__, ()> for UseContext
@@ -83,7 +83,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: NameGetter<__Context__>,
         {
             fn name(__context__: &__Context__) -> __Context__::Name {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::name(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as NameGetter<__Context__>>::name(__context__)
             }
         }
         impl<

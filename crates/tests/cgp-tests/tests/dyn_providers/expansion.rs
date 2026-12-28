@@ -48,10 +48,10 @@ snapshot_cgp_component! {
                 template: &str,
                 width: usize,
             ) -> Result<Self::Output, <Self as HasErrorType>::Error> {
-                __Context__::render(self, template, width)
+                <__Context__ as TemplateRenderer<__Context__>>::render(self, template, width)
             }
             fn call_site(&self) -> u32 {
-                __Context__::call_site(self)
+                <__Context__ as TemplateRenderer<__Context__>>::call_site(self)
             }
         }
         ///Provider trait for [`CanRenderTemplate`]. A provider imports this trait's component key, [`TemplateRendererComponent`], beside it.
@@ -87,14 +87,16 @@ snapshot_cgp_component! {
                 template: &str,
                 width: usize,
             ) -> Result<Self::Output, <__Context__ as HasErrorType>::Error> {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     TemplateRendererComponent,
-                >>::Delegate::render(__context__, template, width)
+                >>::Delegate as TemplateRenderer<
+                    __Context__,
+                >>::render(__context__, template, width)
             }
             fn call_site(__context__: &__Context__) -> u32 {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     TemplateRendererComponent,
-                >>::Delegate::call_site(__context__)
+                >>::Delegate as TemplateRenderer<__Context__>>::call_site(__context__)
             }
         }
         ///Component marker for [`CanRenderTemplate`].
@@ -145,10 +147,10 @@ snapshot_cgp_component! {
                 template: &str,
                 width: usize,
             ) -> Result<Self::Output, <__Context__ as HasErrorType>::Error> {
-                __Context__::render(__context__, template, width)
+                <__Context__ as CanRenderTemplate>::render(__context__, template, width)
             }
             fn call_site(__context__: &__Context__) -> u32 {
-                __Context__::call_site(__context__)
+                <__Context__ as CanRenderTemplate>::call_site(__context__)
             }
         }
         impl<__Context__> IsProviderFor<TemplateRendererComponent, __Context__, ()>
@@ -174,12 +176,16 @@ snapshot_cgp_component! {
                 template: &str,
                 width: usize,
             ) -> Result<Self::Output, <__Context__ as HasErrorType>::Error> {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     __Path__,
-                >>::Delegate::render(__context__, template, width)
+                >>::Delegate as TemplateRenderer<
+                    __Context__,
+                >>::render(__context__, template, width)
             }
             fn call_site(__context__: &__Context__) -> u32 {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::call_site(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as TemplateRenderer<__Context__>>::call_site(__context__)
             }
         }
         impl<

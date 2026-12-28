@@ -74,7 +74,7 @@ snapshot_cgp_component! {
             __Context__: BarProvider<__Context__>,
         {
             fn bar(&self) {
-                __Context__::bar(self)
+                <__Context__ as BarProvider<__Context__>>::bar(self)
             }
         }
         ///Provider trait for [`Bar`]. A provider imports this trait's component key, [`BarProviderComponent`], beside it.
@@ -92,9 +92,9 @@ snapshot_cgp_component! {
             >>::Delegate: BarProvider<__Context__>,
         {
             fn bar(__context__: &__Context__) {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     BarProviderComponent,
-                >>::Delegate::bar(__context__)
+                >>::Delegate as BarProvider<__Context__>>::bar(__context__)
             }
         }
         ///Component marker for [`Bar`].
@@ -104,7 +104,7 @@ snapshot_cgp_component! {
             __Context__: Bar,
         {
             fn bar(__context__: &__Context__) {
-                __Context__::bar(__context__)
+                <__Context__ as Bar>::bar(__context__)
             }
         }
         impl<__Context__> IsProviderFor<BarProviderComponent, __Context__, ()> for UseContext
@@ -118,7 +118,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: BarProvider<__Context__>,
         {
             fn bar(__context__: &__Context__) {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::bar(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as BarProvider<__Context__>>::bar(__context__)
             }
         }
         impl<

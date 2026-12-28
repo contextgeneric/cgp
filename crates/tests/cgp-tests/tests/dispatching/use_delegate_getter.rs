@@ -211,7 +211,7 @@ snapshot_cgp_getter! {
             __Context__: FooGetterAt<__Context__, I, J>,
         {
             fn foo_at(&self, _tag: PhantomData<(I, J)>) -> &Self::Foo {
-                __Context__::foo_at(self, _tag)
+                <__Context__ as FooGetterAt<__Context__, I, J>>::foo_at(self, _tag)
             }
         }
         ///Provider trait for [`HasFooAt`]. A provider imports this trait's component key, [`FooGetterAtComponent`], beside it.
@@ -238,9 +238,9 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     FooGetterAtComponent,
-                >>::Delegate::foo_at(__context__, _tag)
+                >>::Delegate as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         ///Component marker for [`HasFooAt`].
@@ -254,7 +254,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Context__::foo_at(__context__, _tag)
+                <__Context__ as HasFooAt<I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<__Context__, I, J> IsProviderFor<FooGetterAtComponent, __Context__, (I, J)>
@@ -279,9 +279,9 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     <__Path__ as ConcatPath<PathCons<I, PathCons<J, Nil>>>>::Output,
-                >>::Delegate::foo_at(__context__, _tag)
+                >>::Delegate as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<
@@ -314,7 +314,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Delegate__::foo_at(__context__, _tag)
+                <__Delegate__ as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<
@@ -342,7 +342,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Delegate__::foo_at(__context__, _tag)
+                <__Delegate__ as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<

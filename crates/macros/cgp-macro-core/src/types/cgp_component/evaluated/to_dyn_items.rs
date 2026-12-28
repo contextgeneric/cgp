@@ -7,7 +7,7 @@ use syn::{
 
 use crate::exports::{AsDyn, HasField, UseDyn};
 use crate::functions::{
-    arg_to_ident, parse_internal, signature_to_qualified_call_impl_item_fn,
+    arg_to_expr, arg_to_ident, parse_internal, signature_to_qualified_call_impl_item_fn,
     strip_parameter_mutability, trait_to_impl_item_type,
 };
 use crate::names::dyn_trait_ident;
@@ -270,10 +270,4 @@ fn trait_path(item_trait: &ItemTrait) -> syn::Result<Path> {
     let ident = &item_trait.ident;
     let type_generics = item_trait.generics.split_for_impl().1;
     Ok(parse_internal!(#ident #type_generics))
-}
-
-/// The argument expression that forwards `arg` by its name.
-fn arg_to_expr(arg: &FnArg) -> syn::Result<Expr> {
-    let ident = arg_to_ident(arg)?;
-    Ok(parse_internal!(#ident))
 }

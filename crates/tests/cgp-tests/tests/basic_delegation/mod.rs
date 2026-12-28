@@ -41,3 +41,6 @@ pub mod provider_trait_doc_hidden;
 
 // A context parameter whose name an argument or a variable has too.
 pub mod context_argument_name;
+
+// Methods that share their names with those of other traits in scope.
+pub mod forwarding_call_ambiguous_name;

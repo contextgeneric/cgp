@@ -30,7 +30,7 @@ snapshot_cgp_getter! {
             __Context__: ItemsGetter<__Context__>,
         {
             fn items(&mut self) -> &mut [u32] {
-                __Context__::items(self)
+                <__Context__ as ItemsGetter<__Context__>>::items(self)
             }
         }
         ///Provider trait for [`HasItems`]. A provider imports this trait's component key, [`ItemsGetterComponent`], beside it.
@@ -48,9 +48,9 @@ snapshot_cgp_getter! {
             >>::Delegate: ItemsGetter<__Context__>,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     ItemsGetterComponent,
-                >>::Delegate::items(__context__)
+                >>::Delegate as ItemsGetter<__Context__>>::items(__context__)
             }
         }
         ///Component marker for [`HasItems`].
@@ -60,7 +60,7 @@ snapshot_cgp_getter! {
             __Context__: HasItems,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                __Context__::items(__context__)
+                <__Context__ as HasItems>::items(__context__)
             }
         }
         impl<__Context__> IsProviderFor<ItemsGetterComponent, __Context__, ()> for UseContext
@@ -74,7 +74,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: ItemsGetter<__Context__>,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::items(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as ItemsGetter<__Context__>>::items(__context__)
             }
         }
         impl<
