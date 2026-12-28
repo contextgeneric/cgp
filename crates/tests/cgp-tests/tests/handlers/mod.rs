@@ -23,7 +23,8 @@ pub mod raw_function_names;
 pub mod pipe_computers;
 pub mod pipe_handlers;
 
-// Each step of promotion, and the handlers without a computation of their own, over providers
-// written by hand.
+// Each step of promotion, each entry of the bundles, and the handlers without a computation of
+// their own, over providers written by hand.
 pub mod leaf_handlers;
+pub mod promotion_bundles;
 pub mod promotion_steps;
