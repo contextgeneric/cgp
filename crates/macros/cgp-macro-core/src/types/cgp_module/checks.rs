@@ -454,8 +454,10 @@ fn reject_duplicates<'a>(idents: impl Iterator<Item = &'a Ident>) -> syn::Result
 /// scope.
 ///
 /// Postcondition: `Ok` exactly when, for each argument of `args`, neither its type nor its getter
-/// has a path whose first segment is one of the type or const parameters of `generics`, and the
-/// type of its source has neither such a path nor one of the lifetimes of `generics`.
+/// holds a type path whose first segment is one of the type or const parameters of `generics`, and
+/// the type of its source holds neither such a path nor one of the lifetimes of `generics`. A const
+/// parameter in an expression, as `[u8; N]`, and a lifetime in an argument's own type are left to
+/// the compiler, whose error is at the argument.
 pub fn reject_implicit_method_generics(
     generics: &Generics,
     args: &[ImplicitArgField],
