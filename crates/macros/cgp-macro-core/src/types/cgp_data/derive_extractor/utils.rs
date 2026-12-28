@@ -80,10 +80,9 @@ impl VariantPayload<'_> {
     /// field to borrow and Rust does not promote `&mut Nil`, so the payload is a
     /// leaked `Box<Nil>`, which never allocates because `Nil` is zero-sized.
     ///
-    /// `Box` is written bare and resolved where the derive is used, the one name
-    /// a CGP expansion takes from the caller's scope rather than from `cgp`,
-    /// which links no `alloc`. It is spanned at the variant, so a `no_std` crate
-    /// without `Box` in scope sees the error on the empty variant.
+    /// `Box` is written bare and resolved where the derive is used, since `cgp`
+    /// links no `alloc` and cannot name it. It is spanned at the variant, so a
+    /// `no_std` crate without `Box` in scope sees the error on the empty variant.
     pub fn mut_value(&self, variant: &Variant) -> TokenStream {
         match self {
             Self::Single(_) => quote! { __value__ },
