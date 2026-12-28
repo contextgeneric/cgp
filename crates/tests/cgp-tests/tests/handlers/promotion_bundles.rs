@@ -1,9 +1,9 @@
 //! Every entry of the promotion bundles, over a provider written by hand that implements one
 //! member and has no wiring of its own.
 //!
-//! Each base takes a `u64` and a `&u64`. The first serves the members that own their input, and the
-//! second those that borrow it, since such an entry passes the borrow on as the input. The steps
-//! themselves are tested in `promotion_steps.rs`.
+//! Each base with an input takes a `u64` and a `&u64`. The first serves the members that own their
+//! input, and the second those that borrow it, since such an entry passes the borrow on as the
+//! input. The steps themselves are tested in `promotion_steps.rs`.
 //!
 //! See cgp-knowledge-base/cgp/reference/providers/handler_combinators.md.
 
