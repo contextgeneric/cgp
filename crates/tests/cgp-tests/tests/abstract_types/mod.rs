@@ -11,6 +11,9 @@ pub mod cgp_type_macro;
 pub mod cgp_type_self_referential;
 pub mod cgp_type_unsized;
 
+// The providers that answer an abstract type without being written for its component.
+pub mod generic_type_providers;
+
 // The `#[use_type]` attribute (and the `#[extend]` alternative) importing an
 // abstract type into a `#[cgp_component]`/`#[cgp_impl]`/`#[cgp_auto_getter]`.
 pub mod extend_component;
