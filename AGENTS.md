@@ -25,14 +25,17 @@ holds their canonical wording: read it first, and change a rule there before upd
 
 Each kind of task has a guide that holds its rules. Read the guide before the task:
 
-- **Changing a macro crate:** [crates/macros/README.md](crates/macros/README.md).
+- **Changing a macro crate:** [crates/macros/README.md](crates/macros/README.md), and first of all
+  [how to keep the macros simple](crates/macros/README.md#keep-the-macros-simple).
 - **Adding, moving, or refactoring a test, or adding a failure case:**
   [crates/tests/README.md](crates/tests/README.md#rules-for-the-test-suite).
 - **Reviewing a macro:** the knowledge base's
   [cgp/implementation/review.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/implementation/review.md),
   as [Macro review workflow](#macro-review-workflow) says.
-- **Adding a fixture for a post-codegen failure:** `cargo-cgp`'s
-  [tests/README.md](https://github.com/contextgeneric/cargo-cgp/blob/main/tests/README.md).
+- **Adding a fixture for a semantic error,** where each definition compiles by itself and the error
+  appears only where they meet: `cargo-cgp`'s
+  [tests/README.md](https://github.com/contextgeneric/cargo-cgp/blob/main/tests/README.md). Any
+  other input whose expansion fails to compile is documented with its macro, without a fixture.
 - **Writing a reference or implementation document:** the knowledge base's
   [cgp/writing-guide.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/writing-guide.md)
   and
