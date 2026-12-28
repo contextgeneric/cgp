@@ -18,8 +18,7 @@ export them:
 - **`cgp-macro-extra-core`**, **`cgp-macro-extra-lib`**, and **`cgp-macro-extra`:** the same three
   layers for the extra macros `#[cgp_computer]` and `#[cgp_producer]`, whose expansions name
   `cgp-extra`'s handler traits, and which lower through `cgp-macro-core`'s AST types.
-- **`cgp-async-macro`:** `#[async_trait]`, which rewrites a trait's `async fn` to return
-  `impl Future`.
+- **`cgp-async-macro`:** `#[async_trait]`, which allows the lint `async_fn_in_trait` on a trait.
 - **`cgp-macro-test-util-lib`** and **`cgp-macro-test-util`:** the snapshot-testing macros, which
   emit the real generated code and pin it as an inline `insta` snapshot; their
   [README](cgp-macro-test-util/README.md) describes them.

@@ -9,7 +9,7 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's #[async_trait] macro, which rewrites a trait's async fn to return impl Future."
+description  = "CGP's #[async_trait] macro, which lets a trait declare async fn without a warning."
 
 [lib]
 proc-macro = true

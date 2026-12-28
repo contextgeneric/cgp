@@ -191,8 +191,8 @@ fn dispatch_on_the_receiver_agrees_on_the_associated_type() {
 //   awaiting `p.price()` gives.
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
-// Reaches: the method is rewritten by `#[async_trait]` before `#[derive_dispatch]` sees it, so
-//   the walk returns a future; each value holds a different variant.
+// Reaches: the method is an `async fn`, so the walk returns a future; each value holds a different
+//   variant.
 #[test]
 fn dispatch_on_the_receiver_awaits_an_async_method() {
     let price = |input: Input| futures::executor::block_on(input.price());

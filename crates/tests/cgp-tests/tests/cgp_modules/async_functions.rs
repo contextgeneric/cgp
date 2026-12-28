@@ -1,5 +1,5 @@
-//! `#[async_trait]` on a module reaches both traits and both impls, so its `async fn`s become
-//! methods returning `impl Future`. The attribute is copied into the module, so the body imports
+//! `#[async_trait]` on a module reaches both traits, so its `async fn`s become methods without the
+//! lint `async_fn_in_trait`. The attribute is copied into the module, so the body imports
 //! `async_trait`.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
@@ -27,8 +27,6 @@ pub struct App {
 }
 
 // Property: an `async fn` of a module, public or private, returns a future of its body's result.
-// Relies on: `#[async_trait]`'s rewrite of each `async fn`, which the `async_and_send` target
-//   covers.
 // Reaches: the public function awaits the private one, so a method of each trait runs.
 #[test]
 fn async_module_functions_return_futures() {

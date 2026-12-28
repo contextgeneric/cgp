@@ -181,8 +181,6 @@ fn len_recurses_over_a_recursive_module_type() {
 //   and across the private trait.
 // Handled: each recursive call is boxed with `Box::pin`, so the future holds a pointer to the next.
 // Property: for all n <= 50, `sum_to(n) == n * (n + 1) / 2`.
-// Relies on: `#[async_trait]`'s rewrite of each `async fn`, which the `async_and_send` target
-//   covers.
 // Reaches: every `n >= 1` awaits `n` nested boxed futures before the base case; the bound keeps the
 //   domain small, with one boxed future per level.
 #[test]
