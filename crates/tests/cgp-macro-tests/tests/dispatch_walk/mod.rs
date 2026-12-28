@@ -5,6 +5,7 @@ pub mod plain_trait_items;
 pub mod receiver_records;
 pub mod validation_wording;
 pub mod walk_lifetimes;
+pub mod walk_names;
 
 use proc_macro2::TokenStream;
 use syn::{Ident, ItemTrait};

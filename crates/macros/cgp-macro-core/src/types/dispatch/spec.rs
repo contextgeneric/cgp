@@ -8,7 +8,7 @@ use syn::{
 
 use crate::types::dispatch::{
     DispatchCallee, DispatchForm, DispatchMethodRecord, DispatchPosition, DispatchRecords,
-    DispatchTarget, Projection, imported_projections,
+    DispatchTarget, Projection, WalkNames, imported_projections,
 };
 
 /// What the dispatch walk needs to know about a trait, whatever the trait comes from.
@@ -34,6 +34,8 @@ pub struct DispatchAssocType {
     pub ident: Ident,
     /// Its bounds, as the trait writes them.
     pub bounds: Punctuated<TypeParamBound, syn::token::Plus>,
+    /// The walk parameter that stands for it, such as `__Unit__`.
+    pub param: Ident,
 }
 
 /// One method of the trait, with the input it dispatches on.
@@ -66,13 +68,12 @@ impl DispatchSpec {
         records: &DispatchRecords,
         context_ident: &Ident,
     ) -> syn::Result<Self> {
-        let (param, projections) = match &records.target {
-            DispatchTarget::TypeParam(param) => (param.clone(), Vec::new()),
-            DispatchTarget::Receiver => (
-                context_ident.clone(),
-                imported_projections(provider_trait, context_ident, &records.imported_types),
-            ),
+        let param = match &records.target {
+            DispatchTarget::TypeParam(param) => param,
+            DispatchTarget::Receiver => context_ident,
         };
+
+        let mut names = WalkNames::new(&provider_trait.generics, param);
 
         let associated_types = provider_trait
             .items
@@ -84,17 +85,28 @@ impl DispatchSpec {
                     Some(DispatchAssocType {
                         ident: assoc_type.ident.clone(),
                         bounds: assoc_type.bounds.clone(),
+                        param: names.type_param(&assoc_type.ident),
                     })
                 }
                 _ => None,
             })
             .collect();
 
+        let projections = match &records.target {
+            DispatchTarget::TypeParam(_) => Vec::new(),
+            DispatchTarget::Receiver => imported_projections(
+                provider_trait,
+                context_ident,
+                &records.imported_types,
+                &mut names,
+            ),
+        };
+
         Ok(Self {
             prefix: provider_trait.ident.clone(),
             vis: provider_trait.vis.clone(),
             generics: provider_trait.generics.clone(),
-            param,
+            param: param.clone(),
             callee: DispatchCallee::Provider {
                 target: records.target.clone(),
             },
@@ -122,6 +134,9 @@ impl DispatchSpec {
     ///
     /// Errors: a method that `records` lacks.
     pub fn for_plain_trait(item_trait: &ItemTrait, records: &DispatchRecords) -> syn::Result<Self> {
+        let param = Ident::new("__Variants__", Span::call_site());
+        let mut names = WalkNames::new(&item_trait.generics, &param);
+
         let associated_types = item_trait
             .items
             .iter()
@@ -129,12 +144,11 @@ impl DispatchSpec {
                 TraitItem::Type(assoc_type) => Some(DispatchAssocType {
                     ident: assoc_type.ident.clone(),
                     bounds: assoc_type.bounds.clone(),
+                    param: names.type_param(&assoc_type.ident),
                 }),
                 _ => None,
             })
             .collect();
-
-        let param = Ident::new("__Variants__", Span::call_site());
 
         // A trait-level `where Self: …` bounds every implementer, so it bounds the enum and,
         // through the walk, each payload, as a supertrait does.

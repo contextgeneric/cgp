@@ -1,4 +1,3 @@
-use quote::format_ident;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
@@ -80,13 +79,11 @@ impl TraitShape {
             .cloned()
             .collect();
 
-        let mut assoc_types: Vec<(Ident, Ident)> = Vec::new();
-
-        for assoc_type in spec.associated_types() {
-            let taken: Vec<&Ident> = assoc_types.iter().map(|(_, param)| param).collect();
-            let assoc_param = assoc_type_param(&assoc_type.ident, param, &taken);
-            assoc_types.push((assoc_type.ident.clone(), assoc_param));
-        }
+        let assoc_types: Vec<(Ident, Ident)> = spec
+            .associated_types()
+            .iter()
+            .map(|assoc_type| (assoc_type.ident.clone(), assoc_type.param.clone()))
+            .collect();
 
         let assoc_bounds = spec
             .associated_types()
@@ -181,38 +178,6 @@ impl TraitShape {
     pub(super) fn value_predicates(&self) -> Vec<WherePredicate> {
         dispatched_bounds(&self.generics, &self.param, &syn::parse_quote!(__Value__))
     }
-}
-
-/// The names that the walk's items declare as their own parameters.
-const WALK_PARAMS: [&str; 5] = [
-    "__Extractor__",
-    "__Tag__",
-    "__Value__",
-    "__Rest__",
-    "__Inner__",
-];
-
-/// The parameter that stands for the associated type `assoc_ident`: `__X__` for `X`, or `__Xn__`
-/// with the least `n` that keeps it apart from the walk's own parameters, the dispatched `param`,
-/// and the parameters in `taken`.
-///
-/// Postcondition: the result is none of `WALK_PARAMS`, not `param`, and not in `taken`.
-pub(super) fn assoc_type_param(assoc_ident: &Ident, param: &Ident, taken: &[&Ident]) -> Ident {
-    let is_free = |candidate: &Ident| {
-        !WALK_PARAMS.iter().any(|walk_param| candidate == walk_param)
-            && candidate != param
-            && !taken.contains(&candidate)
-    };
-
-    let mut candidate = format_ident!("__{}__", assoc_ident);
-    let mut index: usize = 1;
-
-    while !is_free(&candidate) {
-        candidate = format_ident!("__{}{}__", assoc_ident, index);
-        index += 1;
-    }
-
-    candidate
 }
 
 /// The generics with each type parameter's inline bounds moved to the `where` clause, so every

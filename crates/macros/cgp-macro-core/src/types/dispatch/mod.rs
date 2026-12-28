@@ -13,6 +13,7 @@ mod spec;
 mod substitute;
 mod validate;
 mod walk;
+mod walk_names;
 
 pub use callee::*;
 pub use entry::*;
@@ -26,3 +27,4 @@ pub use records::*;
 pub use spec::*;
 pub use substitute::*;
 pub use validate::*;
+pub use walk_names::*;
