@@ -2,8 +2,7 @@ use cgp::component::UseContext;
 use cgp::prelude::*;
 use cgp_handler::{
     AsyncComputerComponent, AsyncComputerRefComponent, ComputerComponent, ComputerRefComponent,
-    HandlerComponent, HandlerRefComponent, PromoteRef, TryComputerComponent,
-    TryComputerRefComponent, UseInputDelegate,
+    PromoteRef, UseInputDelegate,
 };
 
 use crate::providers::matchers::to_field_handlers::{HasFieldHandlers, MapExtractFieldAndHandle};
@@ -28,6 +27,8 @@ pub type MatchWithValueHandlers<Provider = UseContext> =
     UseInputDelegate<MatchWithFieldHandlersInputs<HandleFieldValue<Provider>>>;
 
 /// Matches a borrowed value with field handlers.
+///
+/// `PromoteRef<MatchWithFieldHandlersRef<Provider>>` serves the components that take a reference.
 pub struct MatchWithFieldHandlersRef<Provider = UseContext>(pub PhantomData<Provider>);
 
 /// Matches a borrowed value with value handlers.
@@ -41,18 +42,9 @@ delegate_components! {
     MatchWithFieldHandlersRef<Provider> {
         [
             ComputerComponent,
-            TryComputerComponent,
             AsyncComputerComponent,
-            HandlerComponent,
         ]:
             UseInputDelegate<MatchWithFieldHandlersInputsRef<Provider>>,
-        [
-            ComputerRefComponent,
-            TryComputerRefComponent,
-            AsyncComputerRefComponent,
-            HandlerRefComponent,
-        ]:
-            PromoteRef<UseInputDelegate<MatchWithFieldHandlersInputsRef<PromoteRef<Provider>>>>,
     }
 }
 
@@ -61,16 +53,12 @@ delegate_components! {
     MatchWithValueHandlersRef<Provider> {
         [
             ComputerComponent,
-            TryComputerComponent,
             AsyncComputerComponent,
-            HandlerComponent,
         ]:
             UseInputDelegate<MatchWithFieldHandlersInputsRef<HandleFieldValue<Provider>>>,
         [
             ComputerRefComponent,
-            TryComputerRefComponent,
             AsyncComputerRefComponent,
-            HandlerRefComponent,
         ]:
             PromoteRef<UseInputDelegate<MatchWithFieldHandlersInputsRef<HandleFieldValue<PromoteRef<Provider>>>>>,
     }
@@ -81,18 +69,9 @@ delegate_components! {
     MatchWithValueHandlersMut<Provider> {
         [
             ComputerComponent,
-            TryComputerComponent,
             AsyncComputerComponent,
-            HandlerComponent,
         ]:
             UseInputDelegate<MatchWithFieldHandlersInputsMut<HandleFieldValue<Provider>>>,
-        [
-            ComputerRefComponent,
-            TryComputerRefComponent,
-            AsyncComputerRefComponent,
-            HandlerRefComponent,
-        ]:
-            PromoteRef<UseInputDelegate<MatchWithFieldHandlersInputsMut<HandleFieldValue<PromoteRef<Provider>>>>>,
     }
 }
 
