@@ -2,9 +2,7 @@
 //! its alias and on every form over `Self`.
 
 use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes};
-use cgp_macro_core::types::cgp_module::{
-    RewriteInFunctions, context_alias, rewrite_impl_predicate, rewrite_self_projections,
-};
+use cgp_macro_core::types::cgp_module::{RewriteModuleTypes, context_alias};
 use syn::visit_mut::VisitMut;
 use syn::{Item, ItemFn, ItemType, Type, WherePredicate, parse_quote};
 
@@ -77,14 +75,14 @@ fn module_generics_follow_context_and_self() {
     let mut function: ItemFn = parse_quote! {
         fn check(&self, mismatch: Mismatch<u8>, plain: Plain) {}
     };
-    RewriteInFunctions { names: &names }.visit_item_fn_mut(&mut function);
+    RewriteModuleTypes::in_functions(&names).visit_item_fn_mut(&mut function);
     let expected: ItemFn = parse_quote! {
         fn check(&self, mismatch: Mismatch<Self, T, U, u8>, plain: Plain<Self, T, U>) {}
     };
     assert_eq!(text(function), text(expected), "the forms in a function");
 
     let mut written: WherePredicate = parse_quote!(Vec<Amount>: Clone + From<Wrapper>);
-    rewrite_impl_predicate(&mut written, &names);
+    RewriteModuleTypes::in_impl_bounds(&names).visit_where_predicate_mut(&mut written);
     let expected: WherePredicate =
         parse_quote!(Vec<Amount<Self, T, U>>: Clone + From<Wrapper<Self, T, U>>);
     assert_eq!(text(written), text(expected), "a predicate the user writes");
@@ -93,7 +91,7 @@ fn module_generics_follow_context_and_self() {
         Self: HasField<Symbol!("amount"), Value = Self::Amount>
             + HasField<Symbol!("wrapper"), Value = Self::Wrapper>
     };
-    rewrite_self_projections(&mut implicit, &names);
+    RewriteModuleTypes::in_lowered_impl_bounds(&names).visit_where_predicate_mut(&mut implicit);
     let expected: WherePredicate = parse_quote! {
         Self: HasField<Symbol!("amount"), Value = Amount<Self, T, U>>
             + HasField<Symbol!("wrapper"), Value = Wrapper<Self, T, U>>

@@ -1,13 +1,14 @@
 //! Each module type in a function takes the form its position and its kind need.
 
-use cgp_macro_core::types::cgp_module::RewriteInFunctions;
+use cgp_macro_core::types::cgp_module::RewriteModuleTypes;
 use syn::visit_mut::VisitMut;
 use syn::{Item, ItemFn, parse_quote};
 
 use super::{module_names, text};
 
-// Property: the postcondition of `RewriteInFunctions`, in a module without `#[generics]`, for each
-//   position of the design report's "Rewriting module types" and each kind of module type:
+// Property: the postcondition of `RewriteModuleTypes::in_functions`, in a module without
+//   `#[generics]`, for each position of the design report's "Rewriting module types" and each kind
+//   of module type:
 //   - in a signature, a `where` clause, a `let`, a closure, or a turbofish: `Self::T` for a `pub`
 //     type, `T<Self>` for a private type with parameters, and `T` for a private type without;
 //   - in an expression or a pattern path: `__T` for a struct or an enum with parameters, and `T`
@@ -76,7 +77,7 @@ fn module_types_take_the_form_of_their_position_and_kind() {
         }
     };
 
-    RewriteInFunctions { names: &names }.visit_item_fn_mut(&mut function);
+    RewriteModuleTypes::in_functions(&names).visit_item_fn_mut(&mut function);
 
     let expected: ItemFn = parse_quote! {
         fn check<T>(&self, amount: Self::Amount, mismatch: &Mismatch<Self>, marker: Self::Marker, note: Note) -> Vec<Self::Tagged<Self::Amount>>

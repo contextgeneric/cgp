@@ -1,15 +1,15 @@
 //! A builder step's signature names each module type through the module trait, since the step's
 //! trait declares only its own `Output`.
 
-use cgp_macro_core::types::cgp_module::QualifyModuleProjections;
+use cgp_macro_core::types::cgp_module::RewriteModuleTypes;
 use syn::visit_mut::VisitMut;
 use syn::{Item, Signature, Type, parse_quote};
 
 use super::{module_names, text};
 
-// Property: for all `pub` module types `T`, `QualifyModuleProjections` turns `Self::T<args>` into
-//   `<Self as Trait>::T<args>`, with its arguments qualified too, leaves every other type as
-//   written, and sets `qualified` exactly when it rewrote a projection.
+// Property: for all `pub` module types `T`, `RewriteModuleTypes::in_step_signatures` turns
+//   `Self::T<args>` into `<Self as Trait>::T<args>`, with its arguments qualified too, leaves every
+//   other type as written, and sets `rewritten` exactly when it rewrote a projection.
 // Inputs: the forms the function rewrite leaves in a step's signature: a `pub` type without its
 //   own parameters, a generic one nested in another, a private type's alias over `Self`, a
 //   projection that names no module type, and a signature without module types; the expected
@@ -54,11 +54,7 @@ fn step_signatures_name_module_types_through_the_trait() {
             error: Self::Error,
         ) -> Self::Amount
     };
-    let mut qualify = QualifyModuleProjections {
-        names: &names,
-        module_trait: &module_trait,
-        qualified: false,
-    };
+    let mut qualify = RewriteModuleTypes::in_step_signatures(&names, &module_trait);
     qualify.visit_signature_mut(&mut sig);
 
     let expected: Signature = parse_quote! {
@@ -72,18 +68,14 @@ fn step_signatures_name_module_types_through_the_trait() {
     };
 
     assert_eq!(text(sig), text(expected));
-    assert!(qualify.qualified, "a rewritten projection sets `qualified`");
+    assert!(qualify.rewritten, "a rewritten projection sets `rewritten`");
 
     let mut plain: Signature = parse_quote!(fn count(&self, mismatch: Mismatch<Self>) -> u32);
-    let mut qualify = QualifyModuleProjections {
-        names: &names,
-        module_trait: &module_trait,
-        qualified: false,
-    };
+    let mut qualify = RewriteModuleTypes::in_step_signatures(&names, &module_trait);
     qualify.visit_signature_mut(&mut plain);
 
     assert!(
-        !qualify.qualified,
-        "a signature without projections leaves `qualified` unset"
+        !qualify.rewritten,
+        "a signature without projections leaves `rewritten` unset"
     );
 }

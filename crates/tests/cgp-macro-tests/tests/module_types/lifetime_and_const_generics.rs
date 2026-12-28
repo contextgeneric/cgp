@@ -2,9 +2,7 @@
 //! first in each declaration and reference, the consts with their types after the context.
 
 use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes};
-use cgp_macro_core::types::cgp_module::{
-    RewriteInFunctions, context_alias, hidden_item, rewrite_impl_predicate,
-};
+use cgp_macro_core::types::cgp_module::{RewriteModuleTypes, context_alias, hidden_item};
 use syn::visit_mut::VisitMut;
 use syn::{Item, ItemFn, ItemType, Type, WherePredicate, parse_quote};
 
@@ -112,7 +110,7 @@ fn lifetimes_lead_and_consts_keep_their_type() {
     let mut function: ItemFn = parse_quote! {
         fn read(inner: Inner<'b>, wrapped: Wrapped<u8>) -> Tag { todo!() }
     };
-    RewriteInFunctions { names: &names }.visit_item_fn_mut(&mut function);
+    RewriteModuleTypes::in_functions(&names).visit_item_fn_mut(&mut function);
     let expected: ItemFn = parse_quote! {
         fn read(inner: Inner<'a, 'b, Self, T, N>, wrapped: Self::Wrapped<u8>) -> Self::Tag {
             todo!()
@@ -121,7 +119,7 @@ fn lifetimes_lead_and_consts_keep_their_type() {
     assert_eq!(text(function), text(expected), "the forms in a function");
 
     let mut written: WherePredicate = parse_quote!(Vec<Tag>: Clone + From<Inner<'static>>);
-    rewrite_impl_predicate(&mut written, &names);
+    RewriteModuleTypes::in_impl_bounds(&names).visit_where_predicate_mut(&mut written);
     let expected: WherePredicate =
         parse_quote!(Vec<Tag<'a, Self, T, N>>: Clone + From<Inner<'a, 'static, Self, T, N>>);
     assert_eq!(text(written), text(expected), "a predicate the user writes");

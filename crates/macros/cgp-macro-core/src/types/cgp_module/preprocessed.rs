@@ -10,9 +10,7 @@ use crate::parse_internal;
 use crate::types::attributes::{BuilderAttribute, BuilderTarget, FunctionAttributes};
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
 use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
-use crate::types::cgp_module::{
-    ModuleTypeNames, QualifyModuleProjections, rewrite_self_projections,
-};
+use crate::types::cgp_module::{ModuleTypeNames, RewriteModuleTypes};
 use crate::types::implicits::ImplicitBound;
 
 /// A `pub` module function's `#[builder]`, with what its step needs from the function.
@@ -200,11 +198,7 @@ impl PreprocessedItemCgpModule {
         let module_trait: Type = parse_internal!(#public_ident #type_generics);
 
         let mut source_sig = step.source_sig.clone();
-        let qualify = || QualifyModuleProjections {
-            names: &self.names,
-            module_trait: &module_trait,
-            qualified: false,
-        };
+        let qualify = || RewriteModuleTypes::in_step_signatures(&self.names, &module_trait);
 
         // The step's trait declares `Self::Output` in place of the return type, so its signature
         // keeps only the arguments' module types. A record step's marker names the record, so a
@@ -218,8 +212,8 @@ impl PreprocessedItemCgpModule {
         in_return.visit_return_type_mut(&mut source_sig.output);
 
         let record_is_module_type =
-            in_return.qualified && matches!(step.builder.target, BuilderTarget::Record);
-        let names_module_type = in_arguments.qualified || record_is_module_type;
+            in_return.rewritten && matches!(step.builder.target, BuilderTarget::Record);
+        let names_module_type = in_arguments.rewritten || record_is_module_type;
 
         let supertraits: Vec<TypeParamBound> = if names_module_type {
             vec![parse_internal!(#module_trait)]
@@ -285,9 +279,8 @@ impl PreprocessedItemCgpModule {
     /// from depending on itself (`E0275`).
     fn to_impl(&self, mut item_impl: ItemImpl) -> ItemImpl {
         if let Some(where_clause) = &mut item_impl.generics.where_clause {
-            for predicate in where_clause.predicates.iter_mut() {
-                rewrite_self_projections(predicate, &self.names);
-            }
+            RewriteModuleTypes::in_lowered_impl_bounds(&self.names)
+                .visit_where_clause_mut(where_clause);
         }
 
         item_impl

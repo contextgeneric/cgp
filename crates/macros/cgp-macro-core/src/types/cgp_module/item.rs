@@ -13,9 +13,9 @@ use crate::types::attributes::{BuilderAttribute, FunctionAttributes, add_error_i
 use crate::types::blanket_trait::{AssocType, LoweredMethod};
 use crate::types::cgp_module::{
     CONTEXT_MENTION, ModuleAttributes, ModuleBuilderStep, ModuleItems, ModuleTypeItem,
-    ModuleTypeNames, PreprocessedItemCgpModule, ReservedNames, RewriteInFunctions,
-    RewriteInImplPredicates, capture_module_generics, collect_type_mentions, context_alias,
-    hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
+    ModuleTypeNames, PreprocessedItemCgpModule, ReservedNames, RewriteModuleTypes,
+    capture_module_generics, collect_type_mentions, context_alias, hidden_item,
+    infer_module_type_params, module_type_in_impls, parse_type_bounds,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
     reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
     reject_restricted_visibility,
@@ -276,7 +276,7 @@ impl LoweredFunctions {
     ) -> syn::Result<()> {
         let mut item_fn = item_fn.clone();
         let builder = take_builder_attribute(&mut item_fn.attrs)?;
-        RewriteInFunctions { names }.visit_item_fn_mut(&mut item_fn);
+        RewriteModuleTypes::in_functions(names).visit_item_fn_mut(&mut item_fn);
 
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
         implicit_args.prepend_to_block(&mut item_fn.block)?;
@@ -394,7 +394,7 @@ fn trait_attributes(
     names: &ModuleTypeNames,
 ) -> FunctionAttributes {
     let mut attributes = attributes.clone();
-    let mut rewrite = RewriteInFunctions { names };
+    let mut rewrite = RewriteModuleTypes::in_functions(names);
 
     for bound in attributes.extend.iter_mut() {
         rewrite.visit_type_param_bound_mut(bound);
@@ -411,7 +411,7 @@ fn trait_attributes(
 /// `Self::Amount` there makes the impl depend on itself (`E0275`).
 fn impl_attributes(attributes: &FunctionAttributes, names: &ModuleTypeNames) -> FunctionAttributes {
     let mut attributes = attributes.clone();
-    let mut rewrite = RewriteInImplPredicates { names };
+    let mut rewrite = RewriteModuleTypes::in_impl_bounds(names);
 
     for bound in attributes
         .extend

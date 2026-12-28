@@ -15,10 +15,6 @@ pub const HIDDEN_CONTEXT_PARAM: &str = "__Context__";
 pub struct ModuleTypeNames {
     /// Each module type by name.
     pub types: BTreeMap<Ident, ModuleTypeName>,
-    /// The module's `#[generics]` parameters, in their order, without their bounds and with their
-    /// defaults, which every capturing type takes: the lifetimes first in each declaration, then
-    /// the type and const parameters after the context.
-    pub module_generics: Vec<GenericParam>,
 }
 
 /// One module type, as the rewrites see it.
@@ -26,11 +22,26 @@ pub struct ModuleTypeName {
     /// Whether the type is `pub`, which makes it an associated type of the module trait.
     pub public: bool,
     /// The parameters `infer_module_type_params` gave it.
-    pub params: Vec<Ident>,
+    pub params: Vec<ModuleParam>,
     /// The module's lifetimes, which every module type of a module with them takes before its own.
     pub lifetimes: Vec<Lifetime>,
     /// Whether it is a struct or an enum, or an alias with its body.
     pub kind: ModuleTypeKind,
+}
+
+/// One parameter of a module type's hidden item, beside the module's lifetimes.
+pub enum ModuleParam {
+    /// The context, which the type's body names as `Self`.
+    Context,
+    /// An abstract type, by the name that `#[use_type]` imports.
+    AbstractType(Ident),
+    /// A type or const parameter of the module's `#[generics]`.
+    Generic {
+        /// The parameter's name.
+        ident: Ident,
+        /// The parameter without its bounds and with its default.
+        declaration: Box<GenericParam>,
+    },
 }
 
 /// The kind of a module type.
@@ -52,8 +63,8 @@ impl ModuleTypeNames {
     /// parameters, whose bounds it drops.
     ///
     /// Postcondition: every type's `lifetimes` are the `#[generics]` lifetimes, in their order,
-    /// whatever the type mentions, so a module with a lifetime makes every type capture; and
-    /// `module_generics` holds every `#[generics]` parameter, in its order, without its bounds.
+    /// whatever the type mentions, so a module with a lifetime makes every type capture; and its
+    /// `params` are those of `params`, in their order, each with its kind.
     pub fn new(
         types: &[ModuleTypeItem],
         params: &BTreeMap<Ident, Vec<Ident>>,
@@ -81,7 +92,12 @@ impl ModuleTypeNames {
                 };
                 let name = ModuleTypeName {
                     public: item.is_public(),
-                    params: params.get(item.ident()).cloned().unwrap_or_default(),
+                    params: params
+                        .get(item.ident())
+                        .into_iter()
+                        .flatten()
+                        .map(|param| ModuleParam::new(param, &module_generics))
+                        .collect(),
                     lifetimes: lifetimes.clone(),
                     kind,
                 };
@@ -89,49 +105,7 @@ impl ModuleTypeNames {
             })
             .collect();
 
-        Self {
-            types,
-            module_generics,
-        }
-    }
-
-    /// The type and const module generics among `ident`'s parameters, in order, which its alias
-    /// takes after `Context`, so a reference over `Self` names them after `Self`, as
-    /// `Amount<Self, T, N>`. A capturing type's parameters hold every one of them.
-    pub fn module_generics_of(&self, ident: &Ident) -> Vec<Ident> {
-        self.types[ident]
-            .params
-            .iter()
-            .filter(|param| self.module_generic(param).is_some())
-            .cloned()
-            .collect()
-    }
-
-    /// The type or const module generic named `ident`, as `#[generics]` declares it, without its
-    /// bounds and with its default.
-    pub fn module_generic(&self, ident: &Ident) -> Option<&GenericParam> {
-        self.module_generics.iter().find(|param| match param {
-            GenericParam::Type(param) => param.ident == *ident,
-            GenericParam::Const(param) => param.ident == *ident,
-            GenericParam::Lifetime(_) => false,
-        })
-    }
-
-    /// The declaration of the parameter `ident` of a hidden item or an alias: a const module
-    /// generic as `const N: usize`, any other as a type parameter, and `Self` as `context`. None
-    /// keeps a default.
-    pub fn declared_param(&self, ident: &Ident, context: &Ident) -> GenericParam {
-        if ident == CONTEXT_MENTION {
-            return parse_quote!(#context);
-        }
-        match self.module_generic(ident) {
-            Some(GenericParam::Const(param)) => GenericParam::Const(syn::ConstParam {
-                default: None,
-                eq_token: None,
-                ..param.clone()
-            }),
-            _ => parse_quote!(#ident),
-        }
+        Self { types }
     }
 
     /// The module type named `ident`, if there is one.
@@ -140,7 +114,58 @@ impl ModuleTypeNames {
     }
 }
 
+impl ModuleParam {
+    /// The parameter that `ident` names, as the inference records it: [`CONTEXT_MENTION`], one of
+    /// `module_generics`, or else an abstract type.
+    fn new(ident: &Ident, module_generics: &[GenericParam]) -> Self {
+        if ident == CONTEXT_MENTION {
+            return Self::Context;
+        }
+
+        let declaration = module_generics.iter().find(|param| match param {
+            GenericParam::Type(param) => param.ident == *ident,
+            GenericParam::Const(param) => param.ident == *ident,
+            GenericParam::Lifetime(_) => false,
+        });
+        match declaration {
+            Some(declaration) => Self::Generic {
+                ident: ident.clone(),
+                declaration: Box::new(declaration.clone()),
+            },
+            None => Self::AbstractType(ident.clone()),
+        }
+    }
+
+    /// The parameter as a hidden item declares it, without a default: the context as `context`, and
+    /// a const module generic with its type, as `const N: usize`.
+    pub fn declared(&self, context: &Ident) -> GenericParam {
+        match self {
+            Self::Context => parse_quote!(#context),
+            Self::AbstractType(ident) => parse_quote!(#ident),
+            Self::Generic { declaration, .. } => strip_bounds(declaration),
+        }
+    }
+
+    /// The parameter as an argument of a hidden item, with the context as `context`.
+    pub fn argument(&self, context: &Ident) -> GenericArgument {
+        match self {
+            Self::Context => parse_quote!(#context),
+            Self::AbstractType(ident) | Self::Generic { ident, .. } => parse_quote!(#ident),
+        }
+    }
+}
+
 impl ModuleTypeName {
+    /// The type and const module generics among the type's parameters, in order, each with its name
+    /// and its declaration. The type's alias takes them after `Context`, so a reference over `Self`
+    /// names them after `Self`, as `Amount<Self, T, N>`. A capturing type has every one of them.
+    pub fn module_generics(&self) -> impl Iterator<Item = (&Ident, &GenericParam)> {
+        self.params.iter().filter_map(|param| match param {
+            ModuleParam::Generic { ident, declaration } => Some((ident, &**declaration)),
+            _ => None,
+        })
+    }
+
     /// Whether the type takes parameters: an abstract type, `Self`, or a module generic, a module
     /// lifetime included.
     pub fn has_params(&self) -> bool {
@@ -178,6 +203,26 @@ fn without_bounds(param: &GenericParam) -> GenericParam {
         }),
         GenericParam::Const(param) => GenericParam::Const(syn::ConstParam {
             attrs: Vec::new(),
+            ..param.clone()
+        }),
+    }
+}
+
+/// A generic parameter without its bounds or default, as a type alias declares it without
+/// triggering `type_alias_bounds`.
+pub fn strip_bounds(param: &GenericParam) -> GenericParam {
+    match param {
+        GenericParam::Type(param) => {
+            let ident = &param.ident;
+            parse_quote!(#ident)
+        }
+        GenericParam::Lifetime(param) => {
+            let lifetime = &param.lifetime;
+            parse_quote!(#lifetime)
+        }
+        GenericParam::Const(param) => GenericParam::Const(syn::ConstParam {
+            default: None,
+            eq_token: None,
             ..param.clone()
         }),
     }

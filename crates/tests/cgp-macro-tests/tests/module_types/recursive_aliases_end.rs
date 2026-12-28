@@ -8,7 +8,7 @@ use super::{module_names, text};
 // Concern: inlining a module alias into a hidden item's body would never end for an alias that
 //   names itself, so the macro would overflow its stack instead of leaving the alias for rustc,
 //   which rejects a recursive alias (`E0391`).
-// Handled: `RewriteInTypeDefs` records the aliases it is inlining and leaves a nested reference to
+// Handled: `RewriteModuleTypes` records the aliases it is inlining and leaves a nested reference to
 //   one of them as written.
 // Property: for all aliases `A` that name themselves, a hidden item that names `A` gets `A`'s body
 //   once, with the inner `A` as written.
