@@ -521,7 +521,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -542,10 +542,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Ok(value),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(value) => ::core::result::Result::Ok(value),
+                    __PartialStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    }
+                    __PartialStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    }
+                    __PartialStatus::Archived(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    }
                 }
             }
         }
@@ -572,7 +578,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -593,10 +599,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Ok(value),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    }
+                    __PartialStatus::Closed(value) => ::core::result::Result::Ok(value),
+                    __PartialStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    }
+                    __PartialStatus::Archived(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    }
                 }
             }
         }
@@ -623,7 +635,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -644,10 +656,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Ok(value),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    }
+                    __PartialStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    }
+                    __PartialStatus::Paused(value) => ::core::result::Result::Ok(value),
+                    __PartialStatus::Archived(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    }
                 }
             }
         }
@@ -692,7 +710,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         8,
@@ -731,10 +749,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Ok(value),
+                    __PartialStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    }
+                    __PartialStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    }
+                    __PartialStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    }
+                    __PartialStatus::Archived(value) => ::core::result::Result::Ok(value),
                 }
             }
         }
@@ -763,7 +787,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -784,11 +808,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Ok(value),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
+                    __PartialRefStatus::Active(value) => ::core::result::Result::Ok(value),
+                    __PartialRefStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    }
+                    __PartialRefStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    }
                     __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
                     }
                 }
             }
@@ -818,7 +846,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -839,11 +867,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Ok(value),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
+                    __PartialRefStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    }
+                    __PartialRefStatus::Closed(value) => ::core::result::Result::Ok(value),
+                    __PartialRefStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    }
                     __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
                     }
                 }
             }
@@ -873,7 +905,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -894,11 +926,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Ok(value),
+                    __PartialRefStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    }
+                    __PartialRefStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    }
+                    __PartialRefStatus::Paused(value) => ::core::result::Result::Ok(value),
                     __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
                     }
                 }
             }
@@ -946,7 +982,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         8,
@@ -985,10 +1021,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
-                    __PartialRefStatus::Archived(value) => Ok(value),
+                    __PartialRefStatus::Active(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    }
+                    __PartialRefStatus::Closed(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    }
+                    __PartialRefStatus::Paused(value) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    }
+                    __PartialRefStatus::Archived(value) => ::core::result::Result::Ok(value),
                 }
             }
         }

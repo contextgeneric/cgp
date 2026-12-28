@@ -130,7 +130,11 @@ snapshot_cgp_getter! {
         {}
         impl<__Context__, __Provider__> FooGetter<__Context__> for WithProvider<__Provider__>
         where
-            __Provider__: FieldGetter<__Context__, FooGetterComponent, Value: AsRef<[u8]>>,
+            __Provider__: FieldGetter<
+                __Context__,
+                FooGetterComponent,
+                Value: ::core::convert::AsRef<[u8]>,
+            >,
             __Provider__: 'static,
         {
             fn foo(__context__: &__Context__) -> &[u8] {
@@ -145,7 +149,11 @@ snapshot_cgp_getter! {
         impl<__Context__, __Provider__> IsProviderFor<FooGetterComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            __Provider__: FieldGetter<__Context__, FooGetterComponent, Value: AsRef<[u8]>>,
+            __Provider__: FieldGetter<
+                __Context__,
+                FooGetterComponent,
+                Value: ::core::convert::AsRef<[u8]>,
+            >,
             __Provider__: 'static,
         {}
         ")

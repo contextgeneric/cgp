@@ -54,8 +54,9 @@ async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
 with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
 (`dyn_providers`), components that dispatch on an enum's variants with `#[derive_dispatch]`
-(`dispatch_derive`), and builder steps with `#[builder]` and their composites with `#[cgp_builder]`
-(`builder_functions`). The error backends and their tests live in the
+(`dispatch_derive`), builder steps with `#[builder]` and their composites with `#[cgp_builder]`
+(`builder_functions`), and expansions beside the names of the author's own scope, such as in a
+module without Rust's prelude (`author_scope`). The error backends and their tests live in the
 [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a

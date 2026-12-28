@@ -341,7 +341,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -362,8 +362,10 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => Ok(value),
-                    __PartialShape::Rectangle(value) => Err(__PartialShape::Rectangle(value)),
+                    __PartialShape::Circle(value) => ::core::result::Result::Ok(value),
+                    __PartialShape::Rectangle(value) => {
+                        ::core::result::Result::Err(__PartialShape::Rectangle(value))
+                    }
                 }
             }
         }
@@ -412,7 +414,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         9,
@@ -457,8 +459,10 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => Err(__PartialShape::Circle(value)),
-                    __PartialShape::Rectangle(value) => Ok(value),
+                    __PartialShape::Circle(value) => {
+                        ::core::result::Result::Err(__PartialShape::Circle(value))
+                    }
+                    __PartialShape::Rectangle(value) => ::core::result::Result::Ok(value),
                 }
             }
         }
@@ -485,7 +489,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -506,9 +510,9 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => Ok(value),
+                    __PartialRefShape::Circle(value) => ::core::result::Result::Ok(value),
                     __PartialRefShape::Rectangle(value) => {
-                        Err(__PartialRefShape::Rectangle(value))
+                        ::core::result::Result::Err(__PartialRefShape::Rectangle(value))
                     }
                 }
             }
@@ -560,7 +564,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         9,
@@ -605,8 +609,10 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => Err(__PartialRefShape::Circle(value)),
-                    __PartialRefShape::Rectangle(value) => Ok(value),
+                    __PartialRefShape::Circle(value) => {
+                        ::core::result::Result::Err(__PartialRefShape::Circle(value))
+                    }
+                    __PartialRefShape::Rectangle(value) => ::core::result::Result::Ok(value),
                 }
             }
         }

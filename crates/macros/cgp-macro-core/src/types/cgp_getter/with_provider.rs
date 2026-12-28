@@ -84,7 +84,7 @@ impl ItemCgpGetter {
         let provider_constraint = if field.receiver_mut.is_none() {
             if let FieldMode::Slice = field.field_mode {
                 quote! {
-                    #FieldGetter< #receiver_type, #component_name, Value: AsRef< [ #field_type ] > >
+                    #FieldGetter< #receiver_type, #component_name, Value: ::core::convert::AsRef< [ #field_type ] > >
                 }
             } else {
                 quote! {
@@ -93,7 +93,7 @@ impl ItemCgpGetter {
             }
         } else if let FieldMode::Slice = field.field_mode {
             quote! {
-                #MutFieldGetter< #receiver_type, #component_name, Value: AsMut< [ #field_type ] > >
+                #MutFieldGetter< #receiver_type, #component_name, Value: ::core::convert::AsMut< [ #field_type ] > >
             }
         } else {
             quote! {

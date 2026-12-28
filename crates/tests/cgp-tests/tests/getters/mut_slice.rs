@@ -142,7 +142,11 @@ snapshot_cgp_getter! {
         {}
         impl<__Context__, __Provider__> ItemsGetter<__Context__> for WithProvider<__Provider__>
         where
-            __Provider__: MutFieldGetter<__Context__, ItemsGetterComponent, Value: AsMut<[u32]>>,
+            __Provider__: MutFieldGetter<
+                __Context__,
+                ItemsGetterComponent,
+                Value: ::core::convert::AsMut<[u32]>,
+            >,
             __Provider__: 'static,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
@@ -157,7 +161,11 @@ snapshot_cgp_getter! {
         impl<__Context__, __Provider__> IsProviderFor<ItemsGetterComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            __Provider__: MutFieldGetter<__Context__, ItemsGetterComponent, Value: AsMut<[u32]>>,
+            __Provider__: MutFieldGetter<
+                __Context__,
+                ItemsGetterComponent,
+                Value: ::core::convert::AsMut<[u32]>,
+            >,
             __Provider__: 'static,
         {}
         ")
