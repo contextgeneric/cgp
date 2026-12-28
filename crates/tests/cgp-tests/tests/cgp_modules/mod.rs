@@ -47,6 +47,7 @@ pub mod generic_defaults;
 
 // Lifetime and const `#[generics]`: the types and functions that use them, the user's outlives
 // bound, every kind of type with the lifetime first, a lifetime's bound, and open imports by them.
+pub mod inner_attributes;
 pub mod lifetime_and_const_generics;
 
 // `Self` in a module type names the context, directly, through another type, and in a marker.

@@ -1,8 +1,8 @@
 use quote::quote;
 use syn::visit_mut::VisitMut;
 use syn::{
-    Attribute, Generics, Ident, Item, ItemImpl, ItemUse, Signature, Type, TypeParamBound,
-    Visibility, WherePredicate, parse_quote,
+    AttrStyle, Attribute, Generics, Ident, Item, ItemImpl, ItemUse, Signature, Type,
+    TypeParamBound, Visibility, WherePredicate, parse_quote,
 };
 
 use crate::names::private_trait_ident;
@@ -35,7 +35,7 @@ pub struct PreprocessedItemCgpModule {
     pub mod_ident: Ident,
     /// The module's visibility, which the glob re-export takes.
     pub vis: Visibility,
-    /// The attributes that stay on the module, such as its doc comment.
+    /// The attributes that stay on the module, outer and inner, such as its doc comment.
     pub mod_attrs: Vec<Attribute>,
     /// The attributes copied onto both traits and both impls, such as `#[async_trait]`.
     pub shared_attrs: Vec<Attribute>,
@@ -158,7 +158,11 @@ impl PreprocessedItemCgpModule {
             builder_items.extend(self.to_builder_step_items(step)?);
         }
 
-        let mod_attrs = &self.mod_attrs;
+        // A `parse_quote!` takes an inner attribute, as `//!`, only behind the opening brace.
+        let (inner_attrs, outer_attrs): (Vec<_>, Vec<_>) = self
+            .mod_attrs
+            .iter()
+            .partition(|attr| matches!(attr.style, AttrStyle::Inner(_)));
         let uses = &self.uses;
         let type_items = &self.type_items;
         let vis = &self.vis;
@@ -167,8 +171,9 @@ impl PreprocessedItemCgpModule {
 
         Ok(vec![
             parse_quote! {
-                #(#mod_attrs)*
+                #(#outer_attrs)*
                 mod #mod_ident {
+                    #(#inner_attrs)*
                     #(#uses)*
                     #(#type_items)*
                     #public_trait
