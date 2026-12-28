@@ -37,3 +37,6 @@ pub mod delegate_new_struct;
 // line on the marker struct.
 pub mod doc_comment_on_cgp_component;
 pub mod provider_trait_doc_hidden;
+
+// A context parameter whose name an argument or a variable has too.
+pub mod context_argument_name;

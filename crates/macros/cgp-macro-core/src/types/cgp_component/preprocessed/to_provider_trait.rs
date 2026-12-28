@@ -69,7 +69,7 @@ impl PreprocessedCgpComponent {
 
         provider_trait.supertraits = Punctuated::from_iter([provider_supertrait]);
 
-        let context_value_ident = context_value_ident(context_type_ident);
+        let context_value_ident = context_value_ident();
 
         ReplaceSelfTypeVisitor {
             replaced_type: &context_type,

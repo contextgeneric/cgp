@@ -1,5 +1,5 @@
-//! Each function here drops the `r#` of a raw name, since it cannot stand inside a longer
-//! identifier, and keeps the span of the name that it starts from.
+//! Each function that starts from a name drops its `r#`, since it cannot stand inside a longer
+//! identifier, and keeps its span.
 
 use proc_macro2::Span;
 use quote::format_ident;
@@ -107,26 +107,8 @@ pub fn assoc_helper_ident(prefix: &Ident, assoc_type: &Ident) -> Ident {
     format_ident!("__CgpDispatchType__{}__{}", prefix, assoc_type)
 }
 
-/// The name of the context argument in a provider trait's methods: `__context__` for
-/// `__Context__`, and `__app__` for `App`. A name that starts with an underscore gets no others.
-pub fn context_value_ident(context: &Ident) -> Ident {
-    let name = context.unraw().to_string();
-    let mut snake_case = String::new();
-    let mut previous = '_';
-
-    for ch in name.chars() {
-        if ch.is_uppercase() && previous != '_' {
-            snake_case.push('_');
-        }
-        snake_case.push(ch);
-        previous = ch;
-    }
-
-    let snake_case = snake_case.to_lowercase();
-
-    if name.starts_with('_') {
-        Ident::new(&snake_case, Span::call_site())
-    } else {
-        format_ident!("__{}__", snake_case)
-    }
+/// The name of the argument that stands for `self` in a provider's methods: `__context__`, whatever
+/// the context type is called, so that no name of the author can clash with it.
+pub fn context_value_ident() -> Ident {
+    Ident::new("__context__", Span::call_site())
 }

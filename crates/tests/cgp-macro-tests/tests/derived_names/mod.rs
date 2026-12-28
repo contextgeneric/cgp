@@ -1,10 +1,9 @@
 //! The names that the macros derive, over plain, raw, underscored, and non-ASCII names.
 
 use cgp_macro_core::names::{
-    assoc_helper_ident, check_trait_ident, component_ident, context_value_ident, dyn_trait_ident,
-    getter_provider_ident, hidden_type_ident, namespace_table_ident, partial_ident,
-    partial_ref_ident, pascal_case_ident, private_trait_ident, type_provider_ident,
-    walk_trait_ident,
+    assoc_helper_ident, check_trait_ident, component_ident, dyn_trait_ident, getter_provider_ident,
+    hidden_type_ident, namespace_table_ident, partial_ident, partial_ref_ident, pascal_case_ident,
+    private_trait_ident, type_provider_ident, walk_trait_ident,
 };
 use syn::{Ident, parse_str};
 
@@ -106,20 +105,5 @@ fn a_getter_takes_its_name_from_a_has_trait_alone() {
 
     for name in ["Has", "Has2dView", "CanGetWidth"] {
         assert_eq!(getter_provider_ident(&ident(name)), None);
-    }
-}
-
-// Property: for all contexts, the argument that stands for `self` is an identifier in snake case.
-#[test]
-fn a_context_names_its_argument() {
-    for (context, expected) in [
-        ("__Context__", "__context__"),
-        ("App", "__app__"),
-        ("HttpApp", "__http_app__"),
-        ("r#App", "__app__"),
-        ("r#type", "__type__"),
-        ("Été", "__été__"),
-    ] {
-        check_name(context_value_ident(&ident(context)), expected);
     }
 }
