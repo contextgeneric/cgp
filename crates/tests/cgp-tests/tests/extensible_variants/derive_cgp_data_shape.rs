@@ -172,7 +172,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         6,
                         Chars<
@@ -182,7 +182,7 @@ snapshot_derive_cgp_data! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Circle(value)
+                Self::Circle(__value__)
             }
         }
         impl FromVariant<
@@ -226,7 +226,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         9,
                         Chars<
@@ -248,7 +248,7 @@ snapshot_derive_cgp_data! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Rectangle(value)
+                Self::Rectangle(__value__)
             }
         }
         ///The partial extractor for [`Shape`].
@@ -272,14 +272,14 @@ snapshot_derive_cgp_data! {
             type Extractor = __PartialShape<IsPresent, IsPresent>;
             fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                 match self {
-                    Self::Circle(value) => __PartialShape::Circle(value),
-                    Self::Rectangle(value) => __PartialShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialShape::Rectangle(__value__),
                 }
             }
-            fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                match extractor {
-                    __PartialShape::Circle(value) => Self::Circle(value),
-                    __PartialShape::Rectangle(value) => Self::Rectangle(value),
+            fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
+                    __PartialShape::Circle(__value__) => Self::Circle(__value__),
+                    __PartialShape::Rectangle(__value__) => Self::Rectangle(__value__),
                 }
             }
         }
@@ -291,8 +291,8 @@ snapshot_derive_cgp_data! {
                 &'__a__ self,
             ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                 match self {
-                    Self::Circle(value) => __PartialRefShape::Circle(value),
-                    Self::Rectangle(value) => __PartialRefShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialRefShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialRefShape::Rectangle(__value__),
                 }
             }
         }
@@ -304,8 +304,8 @@ snapshot_derive_cgp_data! {
                 &'__a__ mut self,
             ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                 match self {
-                    Self::Circle(value) => __PartialRefShape::Circle(value),
-                    Self::Rectangle(value) => __PartialRefShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialRefShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialRefShape::Rectangle(__value__),
                 }
             }
         }
@@ -362,9 +362,9 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => ::core::result::Result::Ok(value),
-                    __PartialShape::Rectangle(value) => {
-                        ::core::result::Result::Err(__PartialShape::Rectangle(value))
+                    __PartialShape::Circle(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialShape::Rectangle(__value__) => {
+                        ::core::result::Result::Err(__PartialShape::Rectangle(__value__))
                     }
                 }
             }
@@ -459,10 +459,10 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => {
-                        ::core::result::Result::Err(__PartialShape::Circle(value))
+                    __PartialShape::Circle(__value__) => {
+                        ::core::result::Result::Err(__PartialShape::Circle(__value__))
                     }
-                    __PartialShape::Rectangle(value) => ::core::result::Result::Ok(value),
+                    __PartialShape::Rectangle(__value__) => ::core::result::Result::Ok(__value__),
                 }
             }
         }
@@ -510,9 +510,9 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => ::core::result::Result::Ok(value),
-                    __PartialRefShape::Rectangle(value) => {
-                        ::core::result::Result::Err(__PartialRefShape::Rectangle(value))
+                    __PartialRefShape::Circle(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialRefShape::Rectangle(__value__) => {
+                        ::core::result::Result::Err(__PartialRefShape::Rectangle(__value__))
                     }
                 }
             }
@@ -609,10 +609,12 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => {
-                        ::core::result::Result::Err(__PartialRefShape::Circle(value))
+                    __PartialRefShape::Circle(__value__) => {
+                        ::core::result::Result::Err(__PartialRefShape::Circle(__value__))
                     }
-                    __PartialRefShape::Rectangle(value) => ::core::result::Result::Ok(value),
+                    __PartialRefShape::Rectangle(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }

@@ -62,8 +62,8 @@ pub fn derive_extract_field_impls(
                 output_generic_args.push(generic_arg);
 
                 match_arms.push(parse_internal! {
-                    #extractor_ident :: #variant_ident ( value ) => {
-                        ::core::result::Result::Err(#extractor_ident :: #variant_ident ( value ))
+                    #extractor_ident :: #variant_ident ( __value__ ) => {
+                        ::core::result::Result::Err(#extractor_ident :: #variant_ident ( __value__ ))
                     }
                 });
             } else {
@@ -71,8 +71,8 @@ pub fn derive_extract_field_impls(
                 output_generic_args.push(parse_internal! { #IsVoid });
 
                 match_arms.push(parse_internal! {
-                    #extractor_ident :: #variant_ident ( value ) => {
-                        ::core::result::Result::Ok( value )
+                    #extractor_ident :: #variant_ident ( __value__ ) => {
+                        ::core::result::Result::Ok( __value__ )
                     }
                 });
             }

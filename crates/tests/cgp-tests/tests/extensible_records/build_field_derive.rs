@@ -129,12 +129,12 @@ snapshot_derive_build_field! {
                         >,
                     >,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.first_name,
                     __PartialPerson {
-                        first_name: value,
+                        first_name: __value__,
                         last_name: self.last_name,
                     },
                 )
@@ -189,13 +189,13 @@ snapshot_derive_build_field! {
                         >,
                     >,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.last_name,
                     __PartialPerson {
                         first_name: self.first_name,
-                        last_name: value,
+                        last_name: __value__,
                     },
                 )
             }

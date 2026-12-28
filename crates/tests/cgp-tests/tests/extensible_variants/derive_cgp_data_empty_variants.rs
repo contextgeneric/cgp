@@ -252,7 +252,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         6,
                         Chars<
@@ -262,7 +262,7 @@ snapshot_derive_cgp_data! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Active(value)
+                Self::Active(__value__)
             }
         }
         impl FromVariant<
@@ -426,15 +426,15 @@ snapshot_derive_cgp_data! {
             type Extractor = __PartialStatus<IsPresent, IsPresent, IsPresent, IsPresent>;
             fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                 match self {
-                    Self::Active(value) => __PartialStatus::Active(value),
+                    Self::Active(__value__) => __PartialStatus::Active(__value__),
                     Self::Closed { .. } => __PartialStatus::Closed(Nil),
                     Self::Paused { .. } => __PartialStatus::Paused(Nil),
                     Self::Archived { .. } => __PartialStatus::Archived(Nil),
                 }
             }
-            fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                match extractor {
-                    __PartialStatus::Active(value) => Self::Active(value),
+            fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
+                    __PartialStatus::Active(__value__) => Self::Active(__value__),
                     __PartialStatus::Closed(_) => Self::Closed {},
                     __PartialStatus::Paused(_) => Self::Paused {},
                     __PartialStatus::Archived(_) => Self::Archived {},
@@ -456,7 +456,7 @@ snapshot_derive_cgp_data! {
                 &'__a__ self,
             ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                 match self {
-                    Self::Active(value) => __PartialRefStatus::Active(value),
+                    Self::Active(__value__) => __PartialRefStatus::Active(__value__),
                     Self::Closed { .. } => __PartialRefStatus::Closed(&Nil),
                     Self::Paused { .. } => __PartialRefStatus::Paused(&Nil),
                     Self::Archived { .. } => __PartialRefStatus::Archived(&Nil),
@@ -478,7 +478,7 @@ snapshot_derive_cgp_data! {
                 &'__a__ mut self,
             ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                 match self {
-                    Self::Active(value) => __PartialRefStatus::Active(value),
+                    Self::Active(__value__) => __PartialRefStatus::Active(__value__),
                     Self::Closed { .. } => __PartialRefStatus::Closed(Box::leak(Box::new(Nil))),
                     Self::Paused { .. } => __PartialRefStatus::Paused(Box::leak(Box::new(Nil))),
                     Self::Archived { .. } => {
@@ -542,15 +542,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => ::core::result::Result::Ok(value),
-                    __PartialStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    __PartialStatus::Active(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
                     }
-                    __PartialStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
                     }
-                    __PartialStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
                     }
                 }
             }
@@ -599,15 +599,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
                     }
-                    __PartialStatus::Closed(value) => ::core::result::Result::Ok(value),
-                    __PartialStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    __PartialStatus::Closed(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
                     }
-                    __PartialStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
                     }
                 }
             }
@@ -656,15 +656,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
                     }
-                    __PartialStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
                     }
-                    __PartialStatus::Paused(value) => ::core::result::Result::Ok(value),
-                    __PartialStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Archived(value))
+                    __PartialStatus::Paused(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
                     }
                 }
             }
@@ -749,16 +749,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Active(value))
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
                     }
-                    __PartialStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Closed(value))
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
                     }
-                    __PartialStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialStatus::Paused(value))
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
                     }
-                    __PartialStatus::Archived(value) => ::core::result::Result::Ok(value),
+                    __PartialStatus::Archived(__value__) => ::core::result::Result::Ok(__value__),
                 }
             }
         }
@@ -808,15 +808,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => ::core::result::Result::Ok(value),
-                    __PartialRefStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Ok(__value__)
                     }
-                    __PartialRefStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
                     }
-                    __PartialRefStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -867,15 +869,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
                     }
-                    __PartialRefStatus::Closed(value) => ::core::result::Result::Ok(value),
-                    __PartialRefStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Ok(__value__)
                     }
-                    __PartialRefStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -926,15 +930,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
                     }
-                    __PartialRefStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
                     }
-                    __PartialRefStatus::Paused(value) => ::core::result::Result::Ok(value),
-                    __PartialRefStatus::Archived(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -1021,16 +1027,18 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Active(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
                     }
-                    __PartialRefStatus::Closed(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Closed(value))
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
                     }
-                    __PartialRefStatus::Paused(value) => {
-                        ::core::result::Result::Err(__PartialRefStatus::Paused(value))
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
                     }
-                    __PartialRefStatus::Archived(value) => ::core::result::Result::Ok(value),
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }

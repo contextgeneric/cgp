@@ -128,11 +128,11 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                     >,
-                    value: <Self as FromVariant<
+                    __value__: <Self as FromVariant<
                         Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                     >>::Value,
                 ) -> Self {
-                    Self::Foo(value)
+                    Self::Foo(__value__)
                 }
             }
             impl FromVariant<Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>> for FooBarBaz {
@@ -141,11 +141,11 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                     >,
-                    value: <Self as FromVariant<
+                    __value__: <Self as FromVariant<
                         Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                     >>::Value,
                 ) -> Self {
-                    Self::Bar(value)
+                    Self::Bar(__value__)
                 }
             }
             impl FromVariant<Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>> for FooBarBaz {
@@ -154,11 +154,11 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                     >,
-                    value: <Self as FromVariant<
+                    __value__: <Self as FromVariant<
                         Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                     >>::Value,
                 ) -> Self {
-                    Self::Baz(value)
+                    Self::Baz(__value__)
                 }
             }
             ///The partial extractor for [`FooBarBaz`].
@@ -196,16 +196,16 @@ snapshot_derive_cgp_data! {
                 type Extractor = __PartialFooBarBaz<IsPresent, IsPresent, IsPresent>;
                 fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                     match self {
-                        Self::Foo(value) => __PartialFooBarBaz::Foo(value),
-                        Self::Bar(value) => __PartialFooBarBaz::Bar(value),
-                        Self::Baz(value) => __PartialFooBarBaz::Baz(value),
+                        Self::Foo(__value__) => __PartialFooBarBaz::Foo(__value__),
+                        Self::Bar(__value__) => __PartialFooBarBaz::Bar(__value__),
+                        Self::Baz(__value__) => __PartialFooBarBaz::Baz(__value__),
                     }
                 }
-                fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                    match extractor {
-                        __PartialFooBarBaz::Foo(value) => Self::Foo(value),
-                        __PartialFooBarBaz::Bar(value) => Self::Bar(value),
-                        __PartialFooBarBaz::Baz(value) => Self::Baz(value),
+                fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                    match __extractor__ {
+                        __PartialFooBarBaz::Foo(__value__) => Self::Foo(__value__),
+                        __PartialFooBarBaz::Bar(__value__) => Self::Bar(__value__),
+                        __PartialFooBarBaz::Baz(__value__) => Self::Baz(__value__),
                     }
                 }
             }
@@ -223,9 +223,9 @@ snapshot_derive_cgp_data! {
                     &'__a__ self,
                 ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                     match self {
-                        Self::Foo(value) => __PartialRefFooBarBaz::Foo(value),
-                        Self::Bar(value) => __PartialRefFooBarBaz::Bar(value),
-                        Self::Baz(value) => __PartialRefFooBarBaz::Baz(value),
+                        Self::Foo(__value__) => __PartialRefFooBarBaz::Foo(__value__),
+                        Self::Bar(__value__) => __PartialRefFooBarBaz::Bar(__value__),
+                        Self::Baz(__value__) => __PartialRefFooBarBaz::Baz(__value__),
                     }
                 }
             }
@@ -243,9 +243,9 @@ snapshot_derive_cgp_data! {
                     &'__a__ mut self,
                 ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                     match self {
-                        Self::Foo(value) => __PartialRefFooBarBaz::Foo(value),
-                        Self::Bar(value) => __PartialRefFooBarBaz::Bar(value),
-                        Self::Baz(value) => __PartialRefFooBarBaz::Baz(value),
+                        Self::Foo(__value__) => __PartialRefFooBarBaz::Foo(__value__),
+                        Self::Bar(__value__) => __PartialRefFooBarBaz::Bar(__value__),
+                        Self::Baz(__value__) => __PartialRefFooBarBaz::Baz(__value__),
                     }
                 }
             }
@@ -281,12 +281,12 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialFooBarBaz::Foo(value) => ::core::result::Result::Ok(value),
-                        __PartialFooBarBaz::Bar(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Bar(value))
+                        __PartialFooBarBaz::Foo(__value__) => ::core::result::Result::Ok(__value__),
+                        __PartialFooBarBaz::Bar(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Bar(__value__))
                         }
-                        __PartialFooBarBaz::Baz(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Baz(value))
+                        __PartialFooBarBaz::Baz(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Baz(__value__))
                         }
                     }
                 }
@@ -312,12 +312,12 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialFooBarBaz::Foo(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Foo(value))
+                        __PartialFooBarBaz::Foo(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Foo(__value__))
                         }
-                        __PartialFooBarBaz::Bar(value) => ::core::result::Result::Ok(value),
-                        __PartialFooBarBaz::Baz(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Baz(value))
+                        __PartialFooBarBaz::Bar(__value__) => ::core::result::Result::Ok(__value__),
+                        __PartialFooBarBaz::Baz(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Baz(__value__))
                         }
                     }
                 }
@@ -343,13 +343,13 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialFooBarBaz::Foo(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Foo(value))
+                        __PartialFooBarBaz::Foo(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Foo(__value__))
                         }
-                        __PartialFooBarBaz::Bar(value) => {
-                            ::core::result::Result::Err(__PartialFooBarBaz::Bar(value))
+                        __PartialFooBarBaz::Bar(__value__) => {
+                            ::core::result::Result::Err(__PartialFooBarBaz::Bar(__value__))
                         }
-                        __PartialFooBarBaz::Baz(value) => ::core::result::Result::Ok(value),
+                        __PartialFooBarBaz::Baz(__value__) => ::core::result::Result::Ok(__value__),
                     }
                 }
             }
@@ -376,12 +376,14 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialRefFooBarBaz::Foo(value) => ::core::result::Result::Ok(value),
-                        __PartialRefFooBarBaz::Bar(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Bar(value))
+                        __PartialRefFooBarBaz::Foo(__value__) => {
+                            ::core::result::Result::Ok(__value__)
                         }
-                        __PartialRefFooBarBaz::Baz(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Baz(value))
+                        __PartialRefFooBarBaz::Bar(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Bar(__value__))
+                        }
+                        __PartialRefFooBarBaz::Baz(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Baz(__value__))
                         }
                     }
                 }
@@ -409,12 +411,14 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialRefFooBarBaz::Foo(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Foo(value))
+                        __PartialRefFooBarBaz::Foo(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Foo(__value__))
                         }
-                        __PartialRefFooBarBaz::Bar(value) => ::core::result::Result::Ok(value),
-                        __PartialRefFooBarBaz::Baz(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Baz(value))
+                        __PartialRefFooBarBaz::Bar(__value__) => {
+                            ::core::result::Result::Ok(__value__)
+                        }
+                        __PartialRefFooBarBaz::Baz(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Baz(__value__))
                         }
                     }
                 }
@@ -442,13 +446,15 @@ snapshot_derive_cgp_data! {
                     >>::Remainder,
                 > {
                     match self {
-                        __PartialRefFooBarBaz::Foo(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Foo(value))
+                        __PartialRefFooBarBaz::Foo(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Foo(__value__))
                         }
-                        __PartialRefFooBarBaz::Bar(value) => {
-                            ::core::result::Result::Err(__PartialRefFooBarBaz::Bar(value))
+                        __PartialRefFooBarBaz::Bar(__value__) => {
+                            ::core::result::Result::Err(__PartialRefFooBarBaz::Bar(__value__))
                         }
-                        __PartialRefFooBarBaz::Baz(value) => ::core::result::Result::Ok(value),
+                        __PartialRefFooBarBaz::Baz(__value__) => {
+                            ::core::result::Result::Ok(__value__)
+                        }
                     }
                 }
             }

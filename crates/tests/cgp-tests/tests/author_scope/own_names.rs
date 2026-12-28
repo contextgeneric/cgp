@@ -2,7 +2,7 @@
 //! `use std::io::Result;`.
 //!
 //! See cgp-knowledge-base/cgp/implementation/README.md.
-#![allow(dead_code)]
+#![allow(dead_code, non_upper_case_globals)]
 
 use std::io::Result;
 
@@ -16,6 +16,8 @@ pub struct Ok;
 pub struct Err;
 pub trait AsRef {}
 pub trait AsMut {}
+pub const value: u8 = 3;
+pub const extractor: u8 = 4;
 
 #[derive(CgpData)]
 pub struct Point {

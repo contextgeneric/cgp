@@ -157,12 +157,12 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<0>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.0,
                     __PartialContext {
-                        0: value,
+                        0: __value__,
                         1: self.1,
                         2: self.2,
                     },
@@ -181,13 +181,13 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<1>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.1,
                     __PartialContext {
                         0: self.0,
-                        1: value,
+                        1: __value__,
                         2: self.2,
                     },
                 )
@@ -205,14 +205,14 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<2>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.2,
                     __PartialContext {
                         0: self.0,
                         1: self.1,
-                        2: value,
+                        2: __value__,
                     },
                 )
             }

@@ -163,12 +163,12 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.foo,
                     __PartialContext {
-                        foo: value,
+                        foo: __value__,
                         bar: self.bar,
                     },
                 )
@@ -188,13 +188,13 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'b', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.bar,
                     __PartialContext {
                         foo: self.foo,
-                        bar: value,
+                        bar: __value__,
                     },
                 )
             }

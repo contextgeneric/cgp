@@ -27,34 +27,34 @@ impl VariantPayload<'_> {
     }
 
     /// A pattern matching the variant on the original enum, binding the payload
-    /// to `value`. An empty variant is matched by `{ .. }`, which matches all
+    /// to `__value__`. An empty variant is matched by `{ .. }`, which matches all
     /// three of its forms.
     pub fn match_pattern(&self, variant: &Variant) -> TokenStream {
         let variant_ident = &variant.ident;
 
         match self {
-            Self::Single(_) => quote! { Self :: #variant_ident ( value ) },
+            Self::Single(_) => quote! { Self :: #variant_ident ( __value__ ) },
             Self::Empty => quote! { Self :: #variant_ident { .. } },
         }
     }
 
     /// An expression building the variant on the original enum from a payload
-    /// bound to `value`. An empty variant is built by `{}`, which builds all
+    /// bound to `__value__`. An empty variant is built by `{}`, which builds all
     /// three of its forms and ignores the payload.
     pub fn constructor(&self, variant: &Variant) -> TokenStream {
         let variant_ident = &variant.ident;
 
         match self {
-            Self::Single(_) => quote! { Self :: #variant_ident ( value ) },
+            Self::Single(_) => quote! { Self :: #variant_ident ( __value__ ) },
             Self::Empty => quote! { Self :: #variant_ident {} },
         }
     }
 
-    /// The binding for a payload the variant is built from: `value` for a newtype
+    /// The binding for a payload the variant is built from: `__value__` for a newtype
     /// variant, and `_` for an empty one, which ignores its `Nil`.
     pub fn binding(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { _ },
         }
     }
@@ -62,7 +62,7 @@ impl VariantPayload<'_> {
     /// The payload the owned extractor holds for a matched variant.
     pub fn owned_value(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { #Nil },
         }
     }
@@ -71,7 +71,7 @@ impl VariantPayload<'_> {
     /// empty variant, since it has no field to borrow.
     pub fn ref_value(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { &#Nil },
         }
     }
@@ -86,7 +86,7 @@ impl VariantPayload<'_> {
     /// without `Box` in scope sees the error on the empty variant.
     pub fn mut_value(&self, variant: &Variant) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => {
                 let span = variant.ident.span();
                 let boxed = quote_spanned! { span => Box };
