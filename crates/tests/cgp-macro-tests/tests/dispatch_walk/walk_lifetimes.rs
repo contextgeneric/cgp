@@ -138,14 +138,7 @@ impl Case {
     fn position(&self) -> DispatchPosition {
         match self.place {
             Place::ProviderReceiver | Place::SelfReceiver => DispatchPosition::Receiver,
-            Place::Argument => DispatchPosition::Argument(0),
-        }
-    }
-
-    fn marked_index(&self) -> usize {
-        match self.place {
-            Place::ProviderReceiver | Place::SelfReceiver => 0,
-            Place::Argument => 1,
+            Place::Argument => DispatchPosition::Argument(1),
         }
     }
 
@@ -232,12 +225,7 @@ fn cases() -> Vec<Case> {
 fn each_marked_input_takes_the_case_its_lifetime_rules_give() {
     for case in cases() {
         let signature = case.signature();
-        let actual = classify_walk_lifetime(
-            &signature,
-            &case.dispatch_form(),
-            &case.position(),
-            case.marked_index(),
-        );
+        let actual = classify_walk_lifetime(&signature, &case.dispatch_form(), &case.position());
 
         assert_eq!(
             actual,

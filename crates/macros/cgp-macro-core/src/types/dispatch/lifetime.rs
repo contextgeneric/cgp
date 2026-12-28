@@ -50,11 +50,11 @@ impl WalkLifetime {
     }
 }
 
-/// The walk's lifetime case for a method whose input at `marked_index` is the marked value,
-/// taken in `form`, at `position`.
+/// The walk's lifetime case for a method whose input at `position` is the marked value, taken in
+/// `form`.
 ///
-/// Precondition: `marked_index` indexes the marked input in `signature.inputs`, and `form` is
-/// that input's form.
+/// Precondition: `position` is inside `signature.inputs`, and `form` is the form of the input
+/// there.
 ///
 /// Postcondition: `Owned` exactly when `form` is `Owned`; `Fixed(l)` exactly when the marked
 /// input borrows for `l` and `signature` does not declare `l`; otherwise
@@ -65,7 +65,6 @@ pub fn classify_walk_lifetime(
     signature: &Signature,
     form: &DispatchForm,
     position: &DispatchPosition,
-    marked_index: usize,
 ) -> WalkLifetime {
     let named = match form {
         DispatchForm::Owned => return WalkLifetime::Owned,
@@ -83,7 +82,7 @@ pub fn classify_walk_lifetime(
     tie_walk_lifetime(&mut tied, method_lifetime, form, position, &walk_lifetime);
 
     if future_output(&tied).is_some()
-        && !names_lifetime_outside(&tied, marked_index, &walk_lifetime)
+        && !names_lifetime_outside(&tied, position.index(), &walk_lifetime)
     {
         WalkLifetime::QuantifiedLifetimeFree
     } else {

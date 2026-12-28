@@ -3,10 +3,7 @@ use syn::{ImplItem, ImplItemFn, Item, ItemImpl, ItemTrait, Visibility};
 use crate::exports::UseDispatch;
 use crate::functions::parse_internal;
 use crate::types::cgp_component::EvaluatedCgpComponent;
-use crate::types::dispatch::{
-    DispatchEntry, DispatchItems, DispatchTarget, to_argument_dispatch_items,
-    to_receiver_dispatch_items,
-};
+use crate::types::dispatch::DispatchEntry;
 use crate::types::provider_impl::ItemProviderImpl;
 
 impl EvaluatedCgpComponent {
@@ -17,46 +14,24 @@ impl EvaluatedCgpComponent {
     /// provider impl, so [`Self::to_use_dispatch_provider_impl`] emits it with the other provider
     /// impls. A component dispatches on an argument's type parameter or, when every method marks
     /// its receiver, on its context.
-    pub fn to_dispatch_items(&self) -> syn::Result<Vec<Item>> {
-        match self.dispatch_parts()? {
-            Some(parts) => Ok(parts.items),
-            None => Ok(Vec::new()),
-        }
+    pub fn to_dispatch_items(&self) -> Vec<Item> {
+        self.dispatch_items
+            .iter()
+            .flat_map(|dispatch_items| dispatch_items.items.iter().cloned())
+            .collect()
     }
 
     /// The `UseDispatch` provider impl of a `#[derive_dispatch]` component, or `None` without the
     /// attribute.
     pub fn to_use_dispatch_provider_impl(&self) -> syn::Result<Option<ItemProviderImpl>> {
-        let Some(parts) = self.dispatch_parts()? else {
+        let Some(dispatch_items) = &self.dispatch_items else {
             return Ok(None);
         };
 
         Ok(Some(ItemProviderImpl {
             component_type: self.args.component_name.to_type(),
-            item_impl: use_dispatch_impl(&self.provider_trait, parts.entry)?,
+            item_impl: use_dispatch_impl(&self.provider_trait, dispatch_items.entry.clone())?,
         }))
-    }
-
-    fn dispatch_parts(&self) -> syn::Result<Option<DispatchItems>> {
-        let Some(derive_dispatch) = &self.attributes.derive_dispatch else {
-            return Ok(None);
-        };
-
-        let records = &derive_dispatch.records;
-
-        match &records.target {
-            DispatchTarget::TypeParam(_) => {
-                to_argument_dispatch_items(&self.provider_trait, &self.consumer_trait, records)
-                    .map(Some)
-            }
-            DispatchTarget::Receiver => to_receiver_dispatch_items(
-                &self.provider_trait,
-                &self.consumer_trait,
-                records,
-                &self.args.context_ident,
-            )
-            .map(Some),
-        }
     }
 }
 

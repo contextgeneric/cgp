@@ -129,14 +129,12 @@ fn check_method_elsewhere(
     macro_: DispatchMacro,
 ) -> syn::Result<()> {
     let mut types = Vec::new();
-    let mut argument_index = 0;
 
-    for input in &method.sig.inputs {
-        if let FnArg::Typed(argument) = input {
-            if record.position != DispatchPosition::Argument(argument_index) {
-                types.push(&*argument.ty);
-            }
-            argument_index += 1;
+    for (index, input) in method.sig.inputs.iter().enumerate() {
+        if let FnArg::Typed(argument) = input
+            && record.position != DispatchPosition::Argument(index)
+        {
+            types.push(&*argument.ty);
         }
     }
 

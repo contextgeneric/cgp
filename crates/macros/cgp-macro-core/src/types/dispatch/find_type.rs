@@ -3,15 +3,15 @@ use syn::{Ident, Type, TypePath};
 
 use crate::types::dispatch::DispatchTarget;
 
-/// A place where a `#[derive_dispatch]` trait names its dispatched type outside the marked value.
+/// A place where a dispatched trait names its dispatched type outside the dispatched value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DispatchedTypeUse {
     /// The dispatched type itself: the type parameter `P`, a path that starts with it such as
     /// `P::Item`, or `Self` under receiver dispatch.
     Dispatched(Type),
     /// Under receiver dispatch, an associated type of a supertrait projected on `Self` by hand,
-    /// such as `Self::Error` or `<Self as HasErrorType>::Error`, which only `#[use_type]` can
-    /// give the equality bound it needs.
+    /// such as `Self::Error` or `<Self as HasErrorType>::Error`, whose equality among the payloads
+    /// only a `#[use_type]` import on a component can require.
     HandWrittenSelfType(Type),
 }
 

@@ -1,5 +1,5 @@
 //! The items that `#[derive_dispatch]` generates for a component that dispatches on its
-//! receiver, checked against `to_receiver_dispatch_items`'s postcondition through the real
+//! receiver, checked against `to_component_dispatch_items`'s postcondition through the real
 //! `#[cgp_component]` expansion.
 
 use quote::{ToTokens, quote};
@@ -66,7 +66,7 @@ fn where_clause_text(item_impl: &ItemImpl) -> String {
         .to_string()
 }
 
-// Property: the postcondition of `to_receiver_dispatch_items`: one walk trait per method, in
+// Property: the postcondition of `to_component_dispatch_items`: one walk trait per method, in
 //   order; each walk takes a parameter `__Error__` for the imported `Error` and no context
 //   parameter, and its `dispatch` method takes the extractor first, with the context argument
 //   dropped and the other arguments kept.

@@ -10,6 +10,7 @@ use crate::types::attributes::{
     PrefixAttribute, UseTypeAttribute, UseTypeAttributes, extract_dispatch,
     reject_stray_dispatch_markers,
 };
+use crate::types::dispatch::DispatchRecords;
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
 #[derive(Default, Clone)]
@@ -24,22 +25,26 @@ pub struct CgpComponentAttributes {
     pub derive_delegate_attributes: DeriveDelegateAttributes,
     /// The `#[derive_dyn]` attribute, which may appear once.
     pub derive_dyn: Option<DeriveDynAttribute>,
-    /// The `#[derive_dispatch]` attribute, which may appear once, with the records of the
-    /// trait's `#[dispatch]` markers.
+    /// The `#[derive_dispatch]` attribute, which may appear once.
     pub derive_dispatch: Option<DeriveDispatchAttribute>,
 }
 
 impl CgpComponentAttributes {
     /// Parses the attributes and applies them to the trait.
-    pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<(Self, ItemTrait)> {
+    ///
+    /// Postcondition: on `Ok((attributes, records, item_trait))`, `records` is what the
+    /// `#[dispatch]` markers say, and `Some` exactly when the trait has `#[derive_dispatch]`.
+    pub fn preprocess(
+        item_trait: &ItemTrait,
+    ) -> syn::Result<(Self, Option<DispatchRecords>, ItemTrait)> {
         let mut item_trait = item_trait.clone();
 
-        let mut attributes = Self::parse(&mut item_trait.attrs)?;
+        let attributes = Self::parse(&mut item_trait.attrs)?;
 
         // The dispatch step removes the markers before any other step reads the trait, and
         // before `#[use_type]` rewrites it, so each error points at the source the user wrote.
-        match &mut attributes.derive_dispatch {
-            Some(derive_dispatch) => {
+        let dispatch_records = match &attributes.derive_dispatch {
+            Some(DeriveDispatchAttribute) => {
                 let imported_types: Vec<_> = attributes
                     .use_type
                     .attributes
@@ -52,16 +57,19 @@ impl CgpComponentAttributes {
 
                 let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;
                 item_trait = stripped;
-                derive_dispatch.records = records;
+                Some(records)
             }
-            None => reject_stray_dispatch_markers(&item_trait)?,
-        }
+            None => {
+                reject_stray_dispatch_markers(&item_trait)?;
+                None
+            }
+        };
 
         item_trait.supertraits.extend(attributes.extend.clone());
 
         attributes.use_type.transform_item_trait(&mut item_trait)?;
 
-        Ok((attributes, item_trait))
+        Ok((attributes, dispatch_records, item_trait))
     }
 
     /// Parses the trait's modifier attributes.

@@ -84,8 +84,7 @@ impl MethodWalk {
         }
         .visit_signature_mut(&mut signature);
 
-        let lifetime =
-            classify_walk_lifetime(&signature, method.form(), method.position(), marked_index);
+        let lifetime = classify_walk_lifetime(&signature, method.form(), method.position());
 
         if let Some(walk_lifetime) = lifetime.borrow_lifetime() {
             // A named lifetime that is not fixed is the method's own, which the walk replaces.
