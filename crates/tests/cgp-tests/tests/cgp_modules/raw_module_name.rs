@@ -1,8 +1,8 @@
 //! `#[cgp_module]` on a module and a type named with raw identifiers.
 //!
-//! The trait, the hidden trait of the private functions, and the inner item of a type take their
-//! names without the `r#` prefix, which cannot stand inside a longer identifier. So the module
-//! `r#move` gives the trait `Move`.
+//! The trait, the hidden trait of the private functions, and the inner module of the types take
+//! their names without the `r#` prefix, which cannot stand inside a longer identifier. So the
+//! module `r#move` gives the trait `Move`. A type keeps its name, with the prefix.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_module.md.
 #![allow(non_camel_case_types)]

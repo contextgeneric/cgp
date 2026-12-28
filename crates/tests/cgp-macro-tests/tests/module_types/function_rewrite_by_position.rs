@@ -11,8 +11,8 @@ use super::{module_names, text};
 //   of module type:
 //   - in a signature, a `where` clause, a `let`, a closure, or a turbofish: `Self::T` for a `pub`
 //     type, `T<Self>` for a private type with parameters, and `T` for a private type without;
-//   - in an expression or a pattern path: `__T` for a struct or an enum with parameters, and `T`
-//     for a type without.
+//   - in an expression or a pattern path: `transfers_types::T` for a struct or an enum with
+//     parameters, and `T` for a type without.
 // Inputs: `Amount` (`pub`, parameters), `Mismatch` (private enum, parameters), `Marker` (`pub`,
 //   none), and `Note` (private, none), each in every position the table lists, with a generic
 //   module type's arguments; the expected function is written from the table.

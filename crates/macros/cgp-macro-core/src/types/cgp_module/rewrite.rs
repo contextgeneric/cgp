@@ -86,7 +86,8 @@ impl<'a> RewriteModuleTypes<'a> {
     ///   its alias over `Self`, as `Mismatch<Self>` or `Mismatch<Self, T>`, and a private type
     ///   without parameters stays;
     /// - in an expression or a pattern, a struct or an enum with parameters becomes its inner item,
-    ///   as `transfers_types::Amount { .. }`, whose parameters the compiler infers;
+    ///   as `transfers_types::Amount { .. }`. The compiler infers its parameters where the author
+    ///   writes no arguments, and arguments that the author writes stay as they are;
     /// - an item nested in the body stays as written, since it cannot name `Self` (`E0401`).
     ///
     /// Postcondition: outside nested items, no type position names a module type with parameters

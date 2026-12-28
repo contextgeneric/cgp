@@ -99,11 +99,11 @@ delegate_components! {
 
 // Property: names beside the rejected ones compile and keep their meaning.
 // Relies on: the collision checks, whose rejections `parser_rejections/cgp_module.rs` pins.
-// Reaches: `AmountRecord` lacks the `__` prefix of a hidden name, `context` names a field rather
-//   than a type, an `Error` struct is rejected only under `#[handle_error]`, `Window` borrows
-//   for `'a` without a lifetime of its own, `slots`' type names the module's `N`, which the
-//   impl's `HasField` bound can see, rather than a parameter of `window`, and `Entry` holds both
-//   the import `Currency` and the module's parameter `Currencies`, which keep apart.
+// Reaches: `AmountRecord` only starts with the name of another type, `context` names a field
+//   rather than a type, an `Error` struct is rejected only under `#[handle_error]`, `Window`
+//   borrows for `'a` without a lifetime of its own, `slots`' type names the module's `N`, which
+//   the impl's `HasField` bound can see, rather than a parameter of `window`, and `Entry` holds
+//   both the import `Currency` and the module's parameter `Currencies`, which keep apart.
 #[test]
 fn near_misses_of_the_rejections_compile() {
     let record = App::record(
