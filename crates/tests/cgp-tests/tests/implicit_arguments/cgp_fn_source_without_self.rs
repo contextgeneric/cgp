@@ -23,7 +23,7 @@ snapshot_cgp_fn! {
         where
             Request: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {
             fn name_length(request: &Request) -> usize {

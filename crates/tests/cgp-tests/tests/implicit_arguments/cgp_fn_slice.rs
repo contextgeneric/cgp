@@ -30,7 +30,7 @@ snapshot_cgp_fn! {
         where
             Self: HasField<
                 Symbol<4, Chars<'d', Chars<'a', Chars<'t', Chars<'a', Nil>>>>>,
-                Value: ::core::convert::AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
         {
             fn count_matches(&mut self, byte: u8) -> usize {

@@ -96,7 +96,7 @@ snapshot_cgp_getter! {
         where
             __Context__: HasFieldMut<
                 Symbol<5, Chars<'i', Chars<'t', Chars<'e', Chars<'m', Chars<'s', Nil>>>>>>,
-                Value: ::core::convert::AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
@@ -117,12 +117,13 @@ snapshot_cgp_getter! {
         where
             __Context__: HasFieldMut<
                 Symbol<5, Chars<'i', Chars<'t', Chars<'e', Chars<'m', Chars<'s', Nil>>>>>>,
-                Value: ::core::convert::AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
         {}
         impl<__Context__, __Tag__> ItemsGetter<__Context__> for UseField<__Tag__>
         where
-            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]> + 'static>,
+            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]>>,
+            __Tag__: 'static,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
                 ::core::convert::AsMut::as_mut(
@@ -136,15 +137,13 @@ snapshot_cgp_getter! {
         impl<__Context__, __Tag__> IsProviderFor<ItemsGetterComponent, __Context__, ()>
         for UseField<__Tag__>
         where
-            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]> + 'static>,
+            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]>>,
+            __Tag__: 'static,
         {}
         impl<__Context__, __Provider__> ItemsGetter<__Context__> for WithProvider<__Provider__>
         where
-            __Provider__: MutFieldGetter<
-                __Context__,
-                ItemsGetterComponent,
-                Value: AsMut<[u32]> + 'static,
-            >,
+            __Provider__: MutFieldGetter<__Context__, ItemsGetterComponent, Value: AsMut<[u32]>>,
+            __Provider__: 'static,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
                 ::core::convert::AsMut::as_mut(
@@ -158,11 +157,8 @@ snapshot_cgp_getter! {
         impl<__Context__, __Provider__> IsProviderFor<ItemsGetterComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            __Provider__: MutFieldGetter<
-                __Context__,
-                ItemsGetterComponent,
-                Value: AsMut<[u32]> + 'static,
-            >,
+            __Provider__: MutFieldGetter<__Context__, ItemsGetterComponent, Value: AsMut<[u32]>>,
+            __Provider__: 'static,
         {}
         ")
     }

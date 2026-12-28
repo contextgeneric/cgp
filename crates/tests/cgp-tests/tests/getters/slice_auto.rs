@@ -22,7 +22,7 @@ snapshot_cgp_auto_getter! {
         where
             __Context__: HasField<
                 Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
-                Value: ::core::convert::AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
         {
             fn foo(&self) -> &[u8] {

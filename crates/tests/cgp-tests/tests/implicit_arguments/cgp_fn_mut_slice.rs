@@ -32,7 +32,7 @@ snapshot_cgp_fn! {
         where
             Self: HasFieldMut<
                 Symbol<4, Chars<'d', Chars<'a', Chars<'t', Chars<'a', Nil>>>>>,
-                Value: ::core::convert::AsMut<[u8]> + 'static,
+                Value: ::core::convert::AsMut<[u8]>,
             >,
         {
             fn zero_all(&mut self) {
