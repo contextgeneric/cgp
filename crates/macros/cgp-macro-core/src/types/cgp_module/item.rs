@@ -43,10 +43,13 @@ impl ItemCgpModule {
         let items = ModuleItems::sort(&self.item_mod)?;
 
         let mod_ident = self.item_mod.ident.clone();
-        let ident = self
-            .ident
-            .clone()
-            .unwrap_or_else(|| pascal_case_ident(&mod_ident));
+        let ident = match &self.ident {
+            Some(ident) => ident.clone(),
+            None => pascal_case_ident(
+                &mod_ident,
+                "name the trait in the attribute, as `#[cgp_module(Name)]`",
+            )?,
+        };
 
         let mut attributes = ModuleAttributes::parse(self.item_mod.attrs.clone())?;
         reject_module_builder_attributes(

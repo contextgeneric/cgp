@@ -19,10 +19,13 @@ impl ItemCgpFn {
     pub fn preprocess(&self) -> syn::Result<PreprocessedItemCgpFn> {
         let mut item_fn = self.item_fn.clone();
 
-        let ident = self
-            .ident
-            .clone()
-            .unwrap_or_else(|| pascal_case_ident(&item_fn.sig.ident));
+        let ident = match &self.ident {
+            Some(ident) => ident.clone(),
+            None => pascal_case_ident(
+                &item_fn.sig.ident,
+                "name the trait in the attribute, as `#[cgp_fn(Name)]`",
+            )?,
+        };
 
         let visibility = item_fn.vis.clone();
         item_fn.vis = Visibility::Inherited;

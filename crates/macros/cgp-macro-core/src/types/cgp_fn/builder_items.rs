@@ -178,7 +178,7 @@ pub struct BuilderStepSource<'a> {
 pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
     let builder = step.builder;
     let method = &builder.method;
-    let trait_ident = pascal_case_ident(method);
+    let trait_ident = pascal_case_ident(method, "give the step's method another name")?;
 
     let shape = ReturnShape::parse(&step.source_sig.output)?;
     let success = shape.success();

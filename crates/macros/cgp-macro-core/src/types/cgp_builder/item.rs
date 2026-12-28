@@ -66,10 +66,13 @@ impl ItemCgpBuilder {
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let mut item_fn = self.item_fn.clone();
 
-        let ident = self
-            .ident
-            .clone()
-            .unwrap_or_else(|| pascal_case_ident(&item_fn.sig.ident));
+        let ident = match &self.ident {
+            Some(ident) => ident.clone(),
+            None => pascal_case_ident(
+                &item_fn.sig.ident,
+                "name the trait in the attribute, as `#[cgp_builder(Name)]`",
+            )?,
+        };
 
         reject_excluded_attributes(&item_fn.attrs)?;
         reject_implicit_arguments(&item_fn.sig)?;

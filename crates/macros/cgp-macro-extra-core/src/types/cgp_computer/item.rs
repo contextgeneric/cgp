@@ -1,9 +1,10 @@
+use cgp_macro_core::names::pascal_case_ident;
 use quote::{ToTokens, format_ident};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::{Error, FnArg, Ident, ItemFn, parse2};
 
-use crate::functions::{derive_provider_ident, reject_output_only_params, return_type};
+use crate::functions::{reject_output_only_params, return_type};
 use crate::types::cgp_computer::{MaybeResultType, PreprocessedCgpComputer};
 use crate::visitors::find_impl_trait;
 
@@ -24,7 +25,10 @@ impl ItemCgpComputer {
 
         let provider_ident = match &self.ident {
             Some(ident) => ident.clone(),
-            None => derive_provider_ident(&sig.ident),
+            None => pascal_case_ident(
+                &sig.ident,
+                "name the provider in the attribute, as `#[cgp_computer(Name)]`",
+            )?,
         };
 
         let mut input_idents = Punctuated::new();

@@ -71,6 +71,8 @@ per part of the macros it checks:
   function's return shape, `#[builder]`, the `#[use_builder]` chains with the predicates and
   shared-type bounds they give a composite, and the trait declaration of a method with `mut`
   patterns.
+- `derived_names` for the names that the macros derive from the names in their input, over raw and
+  non-ASCII names.
 - `span_helpers` for the helpers that re-span generated tokens.
 - `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
   bounds, adds the error import, and picks a provider's context type.
