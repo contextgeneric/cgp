@@ -3,7 +3,7 @@ use syn::spanned::Spanned;
 use syn::token::Mut;
 use syn::{Error, GenericArgument, PathArguments, PathSegment, Type, TypePath, TypeReference};
 
-use crate::functions::parse_internal;
+use crate::functions::{parse_internal, ungrouped};
 use crate::types::getter::FieldMode;
 
 /// Determine, from the type a field read must produce, the field type to require,
@@ -128,10 +128,7 @@ pub fn parse_field_type_with(
 /// `Option<&[u8]>` points to an `Option<Vec<u8>>` field and `Option<&(dyn Debug + Send)>` to an
 /// `Option<Box<dyn Debug + Send>>` field.
 fn reject_unsized_option_ref(type_path: &TypePath, type_ref: &TypeReference) -> syn::Result<()> {
-    let mut referent = type_ref.elem.as_ref();
-    while let Type::Paren(paren) = referent {
-        referent = paren.elem.as_ref();
-    }
+    let referent = ungrouped(&type_ref.elem);
 
     let (kind, container) = match referent {
         Type::Slice(slice) => ("a slice", format!("Vec<{}>", type_text(&slice.elem))),
