@@ -1,10 +1,11 @@
+use quote::ToTokens;
 use syn::parse::discouraged::Speculative;
 use syn::parse::{Parse, ParseStream};
 use syn::token::{Comma, Gt, Lt};
-use syn::{Error, Ident, Type};
+use syn::{Error, Ident, Type, parse2};
 
-/// The return type of a `#[cgp_computer]` function, read for whether it is
-/// fallible. The check is purely syntactic: only a bare two-argument
+/// The return type of a function under `#[cgp_computer]` or `#[cgp_producer]`,
+/// read for whether it is fallible. The check is purely syntactic: only a bare two-argument
 /// `Result<T, E>` counts, and any other type (a qualified
 /// `core::result::Result<T, E>` included) is a plain value. A type that starts
 /// with `Result` but is not that exact form, such as a one-argument alias
@@ -12,6 +13,14 @@ use syn::{Error, Ident, Type};
 pub struct MaybeResultType {
     /// The `E` of `Result<T, E>`, or `None` for a plain value.
     pub error_type: Option<Type>,
+}
+
+impl MaybeResultType {
+    /// Read a function's return type. It is parsed again from its own tokens, which
+    /// keep their spans, so an error lands on the offending token.
+    pub fn read(output: &Type) -> syn::Result<Self> {
+        parse2(output.to_token_stream())
+    }
 }
 
 impl Parse for MaybeResultType {

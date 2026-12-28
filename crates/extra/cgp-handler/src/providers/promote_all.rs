@@ -61,6 +61,24 @@ delegate_components! {
     }
 }
 
+// Over a `Producer` whose output is a `Result` with the context's error.
+delegate_components! {
+    <Provider>
+    new PromoteTryProducer<Provider> {
+        ComputerComponent: Promote<Provider>,
+        [
+            ComputerRefComponent,
+            TryComputerComponent,
+            TryComputerRefComponent,
+            AsyncComputerComponent,
+            AsyncComputerRefComponent,
+            HandlerComponent,
+            HandlerRefComponent,
+        ] ->
+            PromoteTryComputer<Promote<Provider>>,
+    }
+}
+
 // Over an `AsyncComputer`.
 delegate_components! {
     <Provider>

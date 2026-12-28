@@ -20,4 +20,5 @@ export_constructs! {
     PromoteAsyncComputer,
     PromoteHandler,
     PromoteProducer,
+    PromoteTryProducer,
 }

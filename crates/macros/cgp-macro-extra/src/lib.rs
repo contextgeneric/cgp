@@ -11,7 +11,9 @@ use proc_macro::TokenStream;
     The provider is named after the function in PascalCase, or after the
     identifier given as the attribute's argument. It is wired so the same
     function answers every member of the handler family, each returning the
-    produced value whatever input it is given. The function must be
+    produced value whatever input it is given. A return type written
+    `Result<T, E>` makes the fallible members propagate the error, as
+    `#[cgp_computer]` does. The function must be
     synchronous, with no parameters, no generic parameters, and no
     `impl Trait` return type.
 
