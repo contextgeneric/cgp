@@ -9,7 +9,7 @@ use crate::types::attributes::{
     BuilderAttribute, BuilderChain, UseTypeAttributes, reject_composite_attributes,
 };
 use crate::types::cgp_module::{
-    HIDDEN_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
+    INNER_CONTEXT_PARAM, MODULE_LEVEL_ATTRIBUTES, ModuleItems, ModuleTypeItem, parse_type_bounds,
 };
 use crate::types::getter::FieldMode;
 use crate::types::implicits::{
@@ -222,14 +222,13 @@ impl ReservedNames<'_> {
 /// - no `#[generics]` parameter is named `Context`, which every alias declares beside it
 ///   (`E0403`), or like an imported alias, whose name the module's types and functions would
 ///   read as the import;
-/// - no module type, `#[generics]` parameter, or imported alias is named `__Context__`, the hidden
+/// - no module type, `#[generics]` parameter, or imported alias is named `__Context__`, the inner
 ///   items' context parameter;
 /// - no module type's own type parameter is named `Context`, or takes an alias's, a
 ///   `#[generics]` parameter's, or a module type's name, which the rewrite of the type's body
 ///   would read as that module type;
 /// - no module type's own lifetime or const parameter takes a `#[generics]` parameter's name,
-///   which the hidden item and the alias declare beside it (`E0403`);
-/// - no item takes the hidden name `__T` of a module type `T`;
+///   which the inner item and the alias declare beside it (`E0403`);
 /// - no function's generic parameter takes a module type's name.
 pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> syn::Result<()> {
     reject_duplicates(items.types.iter().map(ModuleTypeItem::ident))?;
@@ -272,12 +271,12 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
         .iter()
         .chain(imported_aliases)
         .chain(items.types.iter().map(ModuleTypeItem::ident))
-        .find(|name| *name == HIDDEN_CONTEXT_PARAM)
+        .find(|name| *name == INNER_CONTEXT_PARAM)
     {
         return Err(syn::Error::new_spanned(
             name,
             "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
-             `__Context__`, which names the context parameter of the module's hidden items; rename it",
+             `__Context__`, which names the context parameter of the module's types; rename it",
         ));
     }
 
@@ -383,27 +382,6 @@ pub fn reject_name_collisions(items: &ModuleItems, reserved: &ReservedNames) -> 
                     ),
                 ));
             }
-        }
-    }
-
-    let item_idents = items
-        .types
-        .iter()
-        .map(ModuleTypeItem::ident)
-        .chain(items.functions.iter().map(|item| &item.sig.ident));
-
-    for ident in item_idents {
-        let name = ident.to_string();
-        if let Some(type_name) = name.strip_prefix("__")
-            && type_names.contains(type_name)
-        {
-            return Err(syn::Error::new_spanned(
-                ident,
-                format!(
-                    "`{ident}` is the hidden name the module gives the type `{type_name}`; \
-                     rename it"
-                ),
-            ));
         }
     }
 

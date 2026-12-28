@@ -38,14 +38,20 @@ snapshot_cgp_module! {
         insta::assert_snapshot!(output, @"
         mod limits {
             use super::HasCurrencyType;
-            /// An amount of money.
-            #[derive(Clone)]
             #[doc(hidden)]
-            pub struct __Amount<Currency> {
-                pub currency: Currency,
+            pub mod limits_types {
+                #[allow(unused_imports)]
+                use super::*;
+                /// An amount of money.
+                #[derive(Clone)]
+                pub struct Amount<Currency> {
+                    pub currency: Currency,
+                }
             }
             /// An amount of money.
-            pub type Amount<Context> = __Amount<<Context as HasCurrencyType>::Currency>;
+            pub type Amount<Context> = limits_types::Amount<
+                <Context as HasCurrencyType>::Currency,
+            >;
             ///The trait for the `limits` module.
             pub trait Limits: HasCurrencyType {
                 /// An amount of money.

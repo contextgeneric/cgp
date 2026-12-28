@@ -42,12 +42,12 @@ snapshot_cgp_module! {
         pub type Priced = (&'a Currency, PhantomData<(Self, T, [u8; N])>);
     }
 
-    // Shows: `__Tag<'a, Currency, T, const N: usize>` declares the module's lifetime first and
-    //   `N` as a const after the type generic, and its alias is
-    //   `Tag<'a, Context, T, const N: usize = 3>`, keeping `N`'s default; `__Choice` and
-    //   `__Pair` take `'a` first, then `__Context__`, the abstract type, `T`, and
-    //   `const N: usize`, and their aliases put `'a` before `Context`; the type alias `Priced`
-    //   becomes `Priced<'a, Context, T, const N: usize = 3>` over its body; the trait is
+    // Shows: `tags_types::Tag<'a, Currency, T, const N: usize>` declares the module's lifetime
+    //   first and `N` as a const after the type generic, and its alias is
+    //   `Tag<'a, Context, T, const N: usize = 3>`, keeping `N`'s default; the inner `Choice` and
+    //   `Pair` take `'a` first, then `__Context__`, the abstract type, `T`, and `const N: usize`,
+    //   and their aliases put `'a` before `Context`; the type alias `Priced` becomes
+    //   `Priced<'a, Context, T, const N: usize = 3>` over its body; the trait is
     //   `Tags<'a, T, const N: usize = 3>`, and its impl takes `'a, __Context__, T, const N: usize`
     //   without the default, carries the user's `HasCurrencyType<Currency: 'a>` bound, and sets
     //   each type to its alias over `'a, Self, T, N`.
@@ -56,28 +56,36 @@ snapshot_cgp_module! {
         mod tags {
             use core::marker::PhantomData;
             use super::HasCurrencyType;
-            /// A tag that borrows the context's currency.
             #[doc(hidden)]
-            pub struct __Tag<'a, Currency, T, const N: usize> {
-                pub currency: &'a Currency,
-                pub tag: T,
-                pub codes: [u8; N],
+            pub mod tags_types {
+                #[allow(unused_imports)]
+                use super::*;
+                /// A tag that borrows the context's currency.
+                pub struct Tag<'a, Currency, T, const N: usize> {
+                    pub currency: &'a Currency,
+                    pub tag: T,
+                    pub codes: [u8; N],
+                }
+                /// A choice of a borrowed currency or the context.
+                pub enum Choice<'a, __Context__, Currency, T, const N: usize> {
+                    Borrowed(&'a Currency),
+                    Neither(PhantomData<(__Context__, T, [u8; N])>),
+                }
+                /// A tuple struct over the module's lifetime.
+                pub struct Pair<'a, __Context__, Currency, T, const N: usize>(
+                    pub &'a Currency,
+                    pub PhantomData<(__Context__, T, [u8; N])>,
+                );
             }
             /// A tag that borrows the context's currency.
-            pub type Tag<'a, Context, T, const N: usize = 3> = __Tag<
+            pub type Tag<'a, Context, T, const N: usize = 3> = tags_types::Tag<
                 'a,
                 <Context as HasCurrencyType>::Currency,
                 T,
                 N,
             >;
             /// A choice of a borrowed currency or the context.
-            #[doc(hidden)]
-            pub enum __Choice<'a, __Context__, Currency, T, const N: usize> {
-                Borrowed(&'a Currency),
-                Neither(PhantomData<(__Context__, T, [u8; N])>),
-            }
-            /// A choice of a borrowed currency or the context.
-            pub type Choice<'a, Context, T, const N: usize = 3> = __Choice<
+            pub type Choice<'a, Context, T, const N: usize = 3> = tags_types::Choice<
                 'a,
                 Context,
                 <Context as HasCurrencyType>::Currency,
@@ -85,13 +93,7 @@ snapshot_cgp_module! {
                 N,
             >;
             /// A tuple struct over the module's lifetime.
-            #[doc(hidden)]
-            pub struct __Pair<'a, __Context__, Currency, T, const N: usize>(
-                pub &'a Currency,
-                pub PhantomData<(__Context__, T, [u8; N])>,
-            );
-            /// A tuple struct over the module's lifetime.
-            pub type Pair<'a, Context, T, const N: usize = 3> = __Pair<
+            pub type Pair<'a, Context, T, const N: usize = 3> = tags_types::Pair<
                 'a,
                 Context,
                 <Context as HasCurrencyType>::Currency,

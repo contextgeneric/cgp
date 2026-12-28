@@ -1,6 +1,6 @@
 //! `#[cgp_module]` on a module and a type named with raw identifiers.
 //!
-//! The trait, the hidden trait of the private functions, and the hidden item of a type take their
+//! The trait, the hidden trait of the private functions, and the inner item of a type take their
 //! names without the `r#` prefix, which cannot stand inside a longer identifier. So the module
 //! `r#move` gives the trait `Move`.
 //!

@@ -3,7 +3,7 @@
 //!
 //! The `expand_*` files own the canonical `#[cgp_module]` expansion snapshots, one per scenario.
 
-// The hidden item and alias of a struct over two abstract types, a plain struct, and a type alias.
+// The inner item and alias of a struct over two abstract types, a plain struct, and a type alias.
 pub mod expand_types;
 
 // An implicit argument of a module type and `#[bounds]`: the impl predicates name the alias.
@@ -26,6 +26,12 @@ pub mod transfers;
 
 // Derives on module types bound the abstract types, not the context.
 pub mod derives;
+
+// Private and restricted parts of a type in the inner module.
+pub mod inner_visibility;
+
+// Two public modules in one parent, and impls by hand on their types.
+pub mod several_in_one_parent;
 
 // Consumers of an opaque module type, through builders, getters, `#[bounds]`, and own bounds.
 pub mod plain_consumers;

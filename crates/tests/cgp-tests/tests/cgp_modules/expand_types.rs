@@ -37,8 +37,8 @@ snapshot_cgp_module! {
         pub type Limit = (Currency, Quantity);
     }
 
-    // Shows: `__Amount<Currency, Quantity>` is `#[doc(hidden)]` and keeps the doc; the alias
-    //   `Amount<Context>` names it over `<Context as HasCurrencyType>::Currency` and
+    // Shows: `Amount<Currency, Quantity>` stands in the hidden `money_types` and keeps the doc; the
+    //   alias `Amount<Context>` names it over `<Context as HasCurrencyType>::Currency` and
     //   `<Context as HasQuantityType>::Quantity`; `Marker` stays as written, without an alias;
     //   `Limit<Context>` is the tuple over the projections; `Money` declares the three types, and
     //   its impl sets them to `Amount<Self>`, `Marker`, and `Limit<Self>`; the module is private,
@@ -47,14 +47,18 @@ snapshot_cgp_module! {
         insta::assert_snapshot!(output, @"
         mod money {
             use super::{HasCurrencyType, HasQuantityType};
-            /// An amount of money.
             #[doc(hidden)]
-            pub struct __Amount<Currency, Quantity> {
-                pub currency: Currency,
-                pub quantity: Quantity,
+            pub mod money_types {
+                #[allow(unused_imports)]
+                use super::*;
+                /// An amount of money.
+                pub struct Amount<Currency, Quantity> {
+                    pub currency: Currency,
+                    pub quantity: Quantity,
+                }
             }
             /// An amount of money.
-            pub type Amount<Context> = __Amount<
+            pub type Amount<Context> = money_types::Amount<
                 <Context as HasCurrencyType>::Currency,
                 <Context as HasQuantityType>::Quantity,
             >;

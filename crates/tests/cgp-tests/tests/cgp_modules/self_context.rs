@@ -62,7 +62,7 @@ pub struct App;
 //   module trait's types, built by its functions, as the module-generics design's "Which types
 //   capture" gives a type that names `Self`, one that reaches it through another type, and a type
 //   of a generic module that mentions only `Self` and `T`.
-// Relies on: `capture_module_generics` and the hidden items' `__Context__`, which the
+// Relies on: `capture_module_generics` and the inner items' `__Context__`, which the
 //   `module_types` target checks.
 // Reaches: `App` implements no abstract type, so each alias's `Context` comes from `Self` alone,
 //   and naming the aliases with `App` checks it.

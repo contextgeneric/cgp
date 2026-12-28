@@ -49,18 +49,18 @@ fn module_generics_follow_context_and_self() {
 
     let aliases: Vec<Option<ItemType>> = vec![
         Some(parse_quote! {
-            pub type Amount<Context, T, U> = __Amount<<Context as HasCurrencyType>::Currency, T, U>;
+            pub type Amount<Context, T, U> = transfers_types::Amount<<Context as HasCurrencyType>::Currency, T, U>;
         }),
         Some(parse_quote! {
             #[allow(dead_code)]
-            type Mismatch<Context, T, U, V> = __Mismatch<Context, T, U, V>;
+            type Mismatch<Context, T, U, V> = transfers_types::Mismatch<Context, T, U, V>;
         }),
         Some(parse_quote! {
             #[allow(dead_code)]
-            type Plain<Context, T, U> = __Plain<<Context as HasCurrencyType>::Currency, T, U>;
+            type Plain<Context, T, U> = transfers_types::Plain<<Context as HasCurrencyType>::Currency, T, U>;
         }),
         Some(parse_quote! {
-            pub type Wrapper<Context, T, U> = __Wrapper<Context, T, U>;
+            pub type Wrapper<Context, T, U> = transfers_types::Wrapper<Context, T, U>;
         }),
     ];
     for (item, expected) in types.iter().zip(aliases) {

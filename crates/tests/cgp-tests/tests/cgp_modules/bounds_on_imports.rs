@@ -35,10 +35,16 @@ snapshot_cgp_module! {
         mod transfers {
             use super::HasCurrencyType;
             #[doc(hidden)]
-            pub struct __Amount<Currency> {
-                pub currency: Currency,
+            pub mod transfers_types {
+                #[allow(unused_imports)]
+                use super::*;
+                pub struct Amount<Currency> {
+                    pub currency: Currency,
+                }
             }
-            pub type Amount<Context> = __Amount<<Context as HasCurrencyType>::Currency>;
+            pub type Amount<Context> = transfers_types::Amount<
+                <Context as HasCurrencyType>::Currency,
+            >;
             ///The trait for the `transfers` module.
             pub trait Transfers: HasCurrencyType {
                 ///The `Amount` type.
@@ -54,7 +60,9 @@ snapshot_cgp_module! {
                 ///The `Amount` type.
                 type Amount = Amount<Self>;
                 fn new_amount(currency: <Self as HasCurrencyType>::Currency) -> Self::Amount {
-                    __Amount { currency }
+                    transfers_types::Amount {
+                        currency,
+                    }
                 }
             }
         }
@@ -63,7 +71,7 @@ snapshot_cgp_module! {
     }
 }
 
-impl<Currency: PartialEq> PartialEq<Currency> for __Amount<Currency> {
+impl<Currency: PartialEq> PartialEq<Currency> for transfers_types::Amount<Currency> {
     fn eq(&self, other: &Currency) -> bool {
         self.currency == *other
     }

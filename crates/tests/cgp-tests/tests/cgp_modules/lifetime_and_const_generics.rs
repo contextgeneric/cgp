@@ -219,11 +219,11 @@ delegate_components! {
 }
 
 // Concern: a module type that borrows for a `#[generics]` lifetime left it undeclared on the
-//   hidden item (`E0261`), so the macro rejected lifetimes until the hidden items declared them.
-// Handled: every module type takes the module's lifetimes first, on its hidden item and its alias.
+//   inner item (`E0261`), so the macro rejected lifetimes until the inner items declared them.
+// Handled: every module type takes the module's lifetimes first, on its inner item and its alias.
 // Property: for all `name: &'a str`, `<App as Views<'a>>::view(name).name == name`, and the alias
 //   `View<'a, App>` names the associated type.
-// Reaches: `view` builds the hidden item through the struct expression the macro renames, and the
+// Reaches: `view` builds the inner item through the struct expression the macro rewrites, and the
 //   `let` names the alias with the module's lifetime first.
 #[test]
 fn a_module_lifetime_reaches_the_type_that_borrows_for_it() {
@@ -233,11 +233,11 @@ fn a_module_lifetime_reaches_the_type_that_borrows_for_it() {
 }
 
 // Concern: a module type that holds `[u8; N]` for a `#[generics]` const got `N` declared as a type
-//   parameter of its hidden item, so the array length found no value `N` (`E0425`), and the macro
-//   rejected consts until the hidden items declared them as consts.
-// Handled: the hidden item and the alias declare `N` as `const N: usize`.
+//   parameter of its inner item, so the array length found no value `N` (`E0425`), and the macro
+//   rejected consts until the inner items declared them as consts.
+// Handled: the inner item and the alias declare `N` as `const N: usize`.
 // Property: for all `N`, `<App as CodeLists<N>>::zeros().bytes == [0; N]`.
-// Reaches: `zeros` builds the array of `N` in the hidden item, under two values of `N`.
+// Reaches: `zeros` builds the array of `N` in the inner item, under two values of `N`.
 #[test]
 fn a_module_const_reaches_the_type_that_holds_an_array_of_it() {
     let four: CodeList<App, 4> = <App as CodeLists<4>>::zeros();
@@ -278,16 +278,16 @@ fn a_borrowed_abstract_type_runs_with_the_users_outlives_bound() {
 //   lifetime `'b` follows `'a`; each builds and reads back what it holds.
 // Reaches: the aliases `Marker<'_, App, u8>`, `Choice<'_, App, u8>`, `Pair<'_, App, u8>`, and
 //   `Priced<'_, App, u8>` name each type with `'a` first, and `label_of` builds the private
-//   `Labeled<'b>` through its hidden item and moves it through the private `unlabel`.
+//   `Labeled<'b>` through its inner item and moves it through the private `unlabel`.
 #[test]
 fn every_kind_of_module_type_takes_the_module_lifetime_first() {
     let usd = String::from("USD");
 
-    let _marker: Marker<'_, App, u8> = __Marker(PhantomData);
+    let _marker: Marker<'_, App, u8> = tags_types::Marker(PhantomData);
 
-    let choice: Choice<'_, App, u8> = __Choice::Borrowed(&usd);
+    let choice: Choice<'_, App, u8> = tags_types::Choice::Borrowed(&usd);
     assert_eq!(<App as Tags<'_, u8>>::borrowed(&choice), Some(&usd));
-    let owned: Choice<'_, App, u8> = __Choice::Owned([1, 2, 3]);
+    let owned: Choice<'_, App, u8> = tags_types::Choice::Owned([1, 2, 3]);
     assert_eq!(<App as Tags<'_, u8>>::borrowed(&owned), None);
 
     let pair: Pair<'_, App, u8> = <App as Tags<'_, u8>>::pair(&usd, 2);
@@ -312,14 +312,14 @@ fn every_kind_of_module_type_takes_the_module_lifetime_first() {
 fn a_lifetime_bound_reaches_the_traits_and_the_impls() {
     let long = String::from("a long borrow");
     let short = String::from("short");
-    let span: Span<'_, '_, App> = __Span {
+    let span: Span<'_, '_, App> = spans_types::Span {
         short: &short,
         long: &long,
         context: PhantomData,
     };
     assert_eq!(<App as Spans<'_, '_>>::shortest(span), "short");
 
-    let span: Span<'_, '_, App> = __Span {
+    let span: Span<'_, '_, App> = spans_types::Span {
         short: &long,
         long: &short,
         context: PhantomData,

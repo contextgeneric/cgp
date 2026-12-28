@@ -159,10 +159,10 @@ fn repeat_recurses_in_a_generic_module() {
 }
 
 // Property: for all k <= 5, the list of k items pushed onto `empty()` has `len` k.
-// Relies on: the rewrite of `List` to `Self::List` in `len`'s signature and to the hidden `__List`
-//   in its patterns, which `cgp-macro-tests`' `module_types` target checks, and the hidden item's
-//   recursive `Box<__List<Item>>` field, whose parameters the inference closes over the cycle.
-// Reaches: `len` matches the hidden item's variants and recurses on the boxed tail, `k` times
+// Relies on: the rewrite of `List` to `Self::List` in `len`'s signature and to the inner module's
+//   `List` in its patterns, which `cgp-macro-tests`' `module_types` target checks, and the inner
+//   item's recursive `Box<List<Item>>` field, whose parameters the inference closes over the cycle.
+// Reaches: `len` matches the inner item's variants and recurses on the boxed tail, `k` times
 //   before `Nil`; `k = 0` matches `Nil` alone, and the bound keeps the domain small.
 #[test]
 fn len_recurses_over_a_recursive_module_type() {

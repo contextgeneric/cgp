@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use quote::ToTokens;
 use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
@@ -7,7 +8,6 @@ use syn::{
     PatTupleStruct, Path, PathArguments, QSelf, Type, TypePath, parse_quote,
 };
 
-use crate::names::hidden_type_ident;
 use crate::types::cgp_module::{CONTEXT_MENTION, ModuleTypeKind, ModuleTypeNames};
 
 /// The references to a module type that a rewrite reads.
@@ -24,10 +24,10 @@ enum Reference {
 /// every form, apart from a `pub` one in a projection.
 enum NameForm<'a> {
     /// What the type stands for, as another type's body needs it: a struct or an enum as its
-    /// hidden item over its parameters, as `__Amount<Currency, Quantity>`, and an alias as its own
-    /// body, transitively.
-    Hidden {
-        /// What the context is called there: a hidden item's `__Context__`, or an alias's
+    /// inner item over its parameters, as `transfers_types::Amount<Currency, Quantity>`, and an
+    /// alias as its own body, transitively.
+    Inner {
+        /// What the context is called there: an inner item's `__Context__`, or an alias's
         /// `Context`.
         context: &'a Ident,
         /// The aliases being inlined, outermost first, so a recursive alias, which Rust rejects
@@ -68,12 +68,12 @@ impl<'a> RewriteModuleTypes<'a> {
         }
     }
 
-    /// The rewrite of the body of a hidden item, an alias, or a type without parameters. A struct
-    /// or an enum with parameters becomes its hidden item over them, as
-    /// `__Amount<Currency, Quantity>`, and an alias with parameters its own body, transitively. A
-    /// bare `Self`, which stands for the context there, becomes `context`.
+    /// The rewrite of the body of an inner item, an alias, or a type without parameters. A struct
+    /// or an enum with parameters becomes its inner item over them, as
+    /// `transfers_types::Amount<Currency, Quantity>`, and an alias with parameters its own body,
+    /// transitively. A bare `Self`, which stands for the context there, becomes `context`.
     pub fn in_type_body(names: &'a ModuleTypeNames, context: &'a Ident) -> Self {
-        let writes = NameForm::Hidden {
+        let writes = NameForm::Inner {
             context,
             expanding: Vec::new(),
         };
@@ -85,8 +85,8 @@ impl<'a> RewriteModuleTypes<'a> {
     /// - in a type position, a `pub` type becomes `Self::Amount`, a private type with parameters
     ///   its alias over `Self`, as `Mismatch<Self>` or `Mismatch<Self, T>`, and a private type
     ///   without parameters stays;
-    /// - in an expression or a pattern, a struct or an enum with parameters takes its hidden name,
-    ///   as `__Amount { .. }`, whose parameters the compiler infers;
+    /// - in an expression or a pattern, a struct or an enum with parameters becomes its inner item,
+    ///   as `transfers_types::Amount { .. }`, whose parameters the compiler infers;
     /// - an item nested in the body stays as written, since it cannot name `Self` (`E0401`).
     ///
     /// Postcondition: outside nested items, no type position names a module type with parameters
@@ -144,16 +144,16 @@ impl<'a> RewriteModuleTypes<'a> {
         let name = &names.types[ident];
 
         match &self.writes {
-            NameForm::Hidden { context, expanding } => {
-                if name.has_hidden_item() {
-                    let hidden = hidden_type_ident(ident);
+            NameForm::Inner { context, expanding } => {
+                if name.has_inner_item() {
+                    let inner = names.inner_path(ident);
                     let params: Vec<GenericArgument> = name
                         .params
                         .iter()
                         .map(|param| param.argument(context))
                         .collect();
                     let lifetimes: Vec<GenericArgument> = name.lifetime_args().collect();
-                    return type_with_args(&hidden, insert_module_args(lifetimes, args, params));
+                    return type_with_args(&inner, insert_module_args(lifetimes, args, params));
                 }
 
                 match &name.kind {
@@ -182,25 +182,25 @@ impl<'a> RewriteModuleTypes<'a> {
 
     /// Rewrites the body of the alias `ident`, in which a reference to `ident` stays as written.
     fn visit_alias_body(&mut self, ident: &Ident, body: &mut Type) {
-        if let NameForm::Hidden { expanding, .. } = &mut self.writes {
+        if let NameForm::Inner { expanding, .. } = &mut self.writes {
             expanding.push(ident.clone());
         }
         self.visit_type_mut(body);
-        if let NameForm::Hidden { expanding, .. } = &mut self.writes {
+        if let NameForm::Inner { expanding, .. } = &mut self.writes {
             expanding.pop();
         }
     }
 
-    /// Whether the visitor rewrites a function, whose expressions and patterns take the hidden
-    /// names and whose nested items stay.
+    /// Whether the visitor rewrites a function, whose expressions and patterns name the inner
+    /// items and whose nested items stay.
     fn is_in_function(&self) -> bool {
         matches!(self.writes, NameForm::Projection)
     }
 
-    /// Renames the first segment of a path in an expression or a pattern of a function.
-    fn rename_value_path(&self, qself: &Option<QSelf>, path: &mut Path) {
+    /// Qualifies a path in an expression or a pattern of a function that starts with an inner item.
+    fn qualify_value_path(&self, qself: &Option<QSelf>, path: &mut Path) {
         if self.is_in_function() && qself.is_none() {
-            rename_to_hidden(path, self.names);
+            qualify_inner_item(path, self.names);
         }
     }
 }
@@ -209,7 +209,7 @@ impl VisitMut for RewriteModuleTypes<'_> {
     // Signatures, method `where` clauses, `let` annotations, turbofish arguments, closure
     // annotations, and implicit arguments' types all reach `visit_type_mut`.
     fn visit_type_mut(&mut self, ty: &mut Type) {
-        if let NameForm::Hidden { context, .. } = &self.writes
+        if let NameForm::Inner { context, .. } = &self.writes
             && let Type::Path(TypePath { qself: None, path }) = ty
             && path.is_ident(CONTEXT_MENTION)
         {
@@ -231,23 +231,23 @@ impl VisitMut for RewriteModuleTypes<'_> {
     }
 
     fn visit_expr_struct_mut(&mut self, expr: &mut ExprStruct) {
-        self.rename_value_path(&expr.qself, &mut expr.path);
+        self.qualify_value_path(&expr.qself, &mut expr.path);
         visit_mut::visit_expr_struct_mut(self, expr);
     }
 
     // Also reached by a path pattern, such as `Outcome::Empty` in a `match` arm.
     fn visit_expr_path_mut(&mut self, expr: &mut ExprPath) {
-        self.rename_value_path(&expr.qself, &mut expr.path);
+        self.qualify_value_path(&expr.qself, &mut expr.path);
         visit_mut::visit_expr_path_mut(self, expr);
     }
 
     fn visit_pat_struct_mut(&mut self, pat: &mut PatStruct) {
-        self.rename_value_path(&pat.qself, &mut pat.path);
+        self.qualify_value_path(&pat.qself, &mut pat.path);
         visit_mut::visit_pat_struct_mut(self, pat);
     }
 
     fn visit_pat_tuple_struct_mut(&mut self, pat: &mut PatTupleStruct) {
-        self.rename_value_path(&pat.qself, &mut pat.path);
+        self.qualify_value_path(&pat.qself, &mut pat.path);
         visit_mut::visit_pat_tuple_struct_mut(self, pat);
     }
 
@@ -341,7 +341,7 @@ fn alias_over_self(names: &ModuleTypeNames, ident: &Ident, args: Vec<GenericArgu
 }
 
 /// A reference's arguments `args` with the module's `lifetimes` before its own lifetimes and
-/// `inserted` after them, in the order a hidden item and an alias declare their parameters.
+/// `inserted` after them, in the order an inner item and an alias declare their parameters.
 ///
 /// Postcondition: the result is `lifetimes`, then the lifetimes of `args`, then `inserted`, then
 /// the other members of `args`, each in its order.
@@ -371,26 +371,27 @@ fn angle_bracketed(args: Vec<GenericArgument>) -> PathArguments {
     PathArguments::AngleBracketed(parse_quote!(<#args>))
 }
 
-/// The type `ident<args>`.
-fn type_with_args(ident: &Ident, args: Vec<GenericArgument>) -> Type {
+/// The type `path<args>`.
+fn type_with_args(path: &impl ToTokens, args: Vec<GenericArgument>) -> Type {
     let args = angle_bracketed(args);
-    parse_quote!(#ident #args)
+    parse_quote!(#path #args)
 }
 
-/// Renames a path's first segment to its hidden name when it names a struct or an enum with
-/// parameters.
-fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
+/// Puts the inner module before a path that starts with a struct or an enum with parameters, as
+/// `transfers_types::Mismatch::Pair` for `Mismatch::Pair`.
+fn qualify_inner_item(path: &mut Path, names: &ModuleTypeNames) {
     if path.leading_colon.is_some() {
         return;
     }
-    let Some(first) = path.segments.first_mut() else {
+    let Some(first) = path.segments.first() else {
         return;
     };
     if names
         .get(&first.ident)
-        .is_some_and(|name| name.has_hidden_item())
+        .is_some_and(|name| name.has_inner_item())
     {
-        first.ident = hidden_type_ident(&first.ident);
+        let inner = names.inner_path(&first.ident);
+        path.segments.insert(0, inner.segments[0].clone());
     }
 }
 

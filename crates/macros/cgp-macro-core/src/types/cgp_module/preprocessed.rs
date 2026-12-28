@@ -48,7 +48,9 @@ pub struct PreprocessedItemCgpModule {
     pub impl_generics: Generics,
     /// The `use` declarations, kept as written.
     pub uses: Vec<ItemUse>,
-    /// Each module type's hidden item or own item, and its alias, in the module's order.
+    /// The module types that move into the inner module: each struct and enum with parameters.
+    pub inner_items: Vec<Item>,
+    /// Each other module type's own item, and each alias, in the module's order.
     pub type_items: Vec<Item>,
     /// The `pub` module types, as associated types of the public trait.
     pub assoc_types: Vec<AssocType>,
@@ -75,10 +77,11 @@ impl PreprocessedItemCgpModule {
     /// glob re-export under the module's visibility.
     ///
     /// Postcondition: the result is the private module and then the re-export; the module holds the
-    /// `use` declarations, the module types, the public trait and its impl, and the private trait
-    /// and its impl exactly when the module has private functions; the re-export carries
-    /// `#[allow(unused_imports)]` exactly when the module is not `pub`; no impl predicate names a
-    /// `pub` module type as `Self::T`; each builder step's trait and impl follow the traits.
+    /// `use` declarations, the inner module exactly when a type moves into it, the other types, the
+    /// public trait and its impl, and the private trait and its impl exactly when the module has
+    /// private functions; the re-export carries `#[allow(unused_imports)]` exactly when the module
+    /// is not `pub`; no impl predicate names a `pub` module type as `Self::T`; each builder step's
+    /// trait and impl follow the traits.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let private_ident = self.private_ident();
@@ -162,6 +165,7 @@ impl PreprocessedItemCgpModule {
             .iter()
             .partition(|attr| matches!(attr.style, AttrStyle::Inner(_)));
         let uses = &self.uses;
+        let inner_module = self.to_inner_module();
         let type_items = &self.type_items;
         let vis = &self.vis;
         let allow =
@@ -173,6 +177,7 @@ impl PreprocessedItemCgpModule {
                 mod #mod_ident {
                     #(#inner_attrs)*
                     #(#uses)*
+                    #inner_module
                     #(#type_items)*
                     #public_trait
                     #public_impl
@@ -185,6 +190,26 @@ impl PreprocessedItemCgpModule {
                 #vis use #mod_ident::*;
             },
         ])
+    }
+
+    /// The module inside the author's that holds the inner items. It is `pub`, so that an impl by
+    /// hand can name `transfers_types::Amount`, and hidden, so that rustdoc shows the alias alone.
+    /// Its `use super::*` brings in the names that the author's module has, private imports too.
+    fn to_inner_module(&self) -> Option<Item> {
+        if self.inner_items.is_empty() {
+            return None;
+        }
+
+        let ident = &self.names.inner_module;
+        let inner_items = &self.inner_items;
+        Some(parse_quote! {
+            #[doc(hidden)]
+            pub mod #ident {
+                #[allow(unused_imports)]
+                use super::*;
+                #(#inner_items)*
+            }
+        })
     }
 
     /// One builder step's trait and impl, with the public trait as the source. The step calls the

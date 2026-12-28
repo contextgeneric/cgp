@@ -84,18 +84,18 @@ fn module_types_take_the_form_of_their_position_and_kind() {
         where
             T: Into<Self::Amount> + From<Mismatch<Self> > + From<Self::Marker> + From<Note>,
         {
-            let built: Self::Amount = __Amount { currency: amount.currency };
-            let pair = __Mismatch::Pair(built.currency, built.currency);
-            let empty = __Mismatch::Empty;
+            let built: Self::Amount = transfers_types::Amount { currency: amount.currency };
+            let pair = transfers_types::Mismatch::Pair(built.currency, built.currency);
+            let empty = transfers_types::Mismatch::Empty;
             let marker: Self::Marker = Marker;
             let note: Note = Note;
             let tagged = Vec::<Self::Tagged<Mismatch<Self> > >::new();
             let make = |marker: Self::Marker| -> Note { note };
             match mismatch {
-                __Mismatch::Pair(a, b) => {}
-                __Mismatch::Empty => {}
+                transfers_types::Mismatch::Pair(a, b) => {}
+                transfers_types::Mismatch::Empty => {}
             }
-            let __Amount { currency } = built;
+            let transfers_types::Amount { currency } = built;
             let Marker = marker;
             Vec::new()
         }

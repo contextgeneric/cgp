@@ -1,18 +1,21 @@
 use std::collections::BTreeMap;
 
-use syn::{GenericArgument, GenericParam, Generics, Ident, Lifetime, Type, parse_quote};
+use syn::{GenericArgument, GenericParam, Generics, Ident, Lifetime, Path, Type, parse_quote};
 
+use crate::names::inner_module_ident;
 use crate::types::cgp_module::ModuleTypeItem;
 
 /// The name under which a module type's parameters record a mention of `Self`, which in a module
 /// type's body stands for the context.
 pub const CONTEXT_MENTION: &str = "Self";
 
-/// The parameter a hidden item takes for the context, when its type mentions `Self`.
-pub const HIDDEN_CONTEXT_PARAM: &str = "__Context__";
+/// The parameter an inner item takes for the context, when its type mentions `Self`.
+pub const INNER_CONTEXT_PARAM: &str = "__Context__";
 
 /// What the rewrites need to know about each module type.
 pub struct ModuleTypeNames {
+    /// The inner module's name, as `transfers_types`.
+    pub inner_module: Ident,
     /// Each module type by name.
     pub types: BTreeMap<Ident, ModuleTypeName>,
 }
@@ -29,7 +32,7 @@ pub struct ModuleTypeName {
     pub kind: ModuleTypeKind,
 }
 
-/// One parameter of a module type's hidden item, beside the module's lifetimes.
+/// One parameter of a module type's inner item, beside the module's lifetimes.
 pub enum ModuleParam {
     /// The context, which the type's body names as `Self`.
     Context,
@@ -46,7 +49,7 @@ pub enum ModuleParam {
 
 /// The kind of a module type.
 pub enum ModuleTypeKind {
-    /// A struct or an enum, which a type with parameters emits as a hidden item.
+    /// A struct or an enum, which stands in the inner module when it has parameters.
     Item,
     /// A type alias, with its own generics and its body as the user wrote them.
     Alias {
@@ -58,14 +61,15 @@ pub enum ModuleTypeKind {
 }
 
 impl ModuleTypeNames {
-    /// The names of `types`, with each type's parameters from `params`, which holds an entry for
-    /// every type, as `infer_module_type_params` gives it, and the module's `#[generics]`
-    /// parameters, whose bounds it drops.
+    /// The names of `types` in the module `module`, with each type's parameters from `params`,
+    /// which holds an entry for every type, as `infer_module_type_params` gives it, and the
+    /// module's `#[generics]` parameters, whose bounds it drops.
     ///
     /// Postcondition: every type's `lifetimes` are the `#[generics]` lifetimes, in their order,
     /// whatever the type mentions, so a module with a lifetime makes every type capture; and its
     /// `params` are those of `params`, in their order, each with its kind.
     pub fn new(
+        module: &Ident,
         types: &[ModuleTypeItem],
         params: &BTreeMap<Ident, Vec<Ident>>,
         module_generics: &[GenericParam],
@@ -105,7 +109,18 @@ impl ModuleTypeNames {
             })
             .collect();
 
-        Self { types }
+        Self {
+            inner_module: inner_module_ident(module),
+            types,
+        }
+    }
+
+    /// The path of the inner item `ident`, as `transfers_types::Amount`, under the span of `ident`.
+    /// It resolves in the author's module, and in the inner one through its `use super::*`.
+    pub fn inner_path(&self, ident: &Ident) -> Path {
+        let mut module = self.inner_module.clone();
+        module.set_span(ident.span());
+        parse_quote!(#module::#ident)
     }
 
     /// The module type named `ident`, if there is one.
@@ -136,7 +151,7 @@ impl ModuleParam {
         }
     }
 
-    /// The parameter as a hidden item declares it, without a default: the context as `context`, and
+    /// The parameter as an inner item declares it, without a default: the context as `context`, and
     /// a const module generic with its type, as `const N: usize`.
     pub fn declared(&self, context: &Ident) -> GenericParam {
         match self {
@@ -146,7 +161,7 @@ impl ModuleParam {
         }
     }
 
-    /// The parameter as an argument of a hidden item, with the context as `context`.
+    /// The parameter as an argument of an inner item, with the context as `context`.
     pub fn argument(&self, context: &Ident) -> GenericArgument {
         match self {
             Self::Context => parse_quote!(#context),
@@ -179,13 +194,14 @@ impl ModuleTypeName {
             .map(|lifetime| GenericArgument::Lifetime(lifetime.clone()))
     }
 
-    /// Whether the type is emitted as a hidden item: a struct or an enum with parameters.
-    pub fn has_hidden_item(&self) -> bool {
+    /// Whether the type is an inner item, which the inner module holds: a struct or an enum with
+    /// parameters.
+    pub fn has_inner_item(&self) -> bool {
         self.has_params() && matches!(self.kind, ModuleTypeKind::Item)
     }
 }
 
-/// A `#[generics]` parameter without its bounds, which the hidden items and the aliases declare
+/// A `#[generics]` parameter without its bounds, which the inner items and the aliases declare
 /// bare: a type parameter keeps its default, and a const parameter its type and default.
 fn without_bounds(param: &GenericParam) -> GenericParam {
     match param {

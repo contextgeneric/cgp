@@ -37,7 +37,7 @@ pub mod holders {
 
 pub struct App;
 
-// Concern: the hidden item `__Holder<__Context__>` takes the context as a sized parameter, while a
+// Concern: the inner item `Holder<__Context__>` takes the context as a sized parameter, while a
 //   trait's methods do not assume `Self: Sized`, so a signature that names `Holder` fails with
 //   `E0277` (probe p49), and a function that builds one or calls such a function might seem to need
 //   the bound too.
