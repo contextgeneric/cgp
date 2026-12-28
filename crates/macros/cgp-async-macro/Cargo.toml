@@ -14,8 +14,6 @@ description  = "CGP's #[async_trait] macro, which rewrites a trait's async fn to
 [lib]
 proc-macro = true
 
-[features]
-
 [dependencies]
 syn             = { version = "2.0.119", features = [ "full" ] }
 quote           = "1.0.47"

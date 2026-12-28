@@ -27,7 +27,6 @@ pub trait CanRun<Code> {
 ///
 /// See [`CanSendRun`](https://contextgeneric.dev/docs/reference/components/send_runner).
 #[cgp_component(SendRunner)]
-#[async_trait]
 #[derive_delegate(UseDelegate<Code>)]
 #[use_type(HasErrorType.Error)]
 pub trait CanSendRun<Code> {
