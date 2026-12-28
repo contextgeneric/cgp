@@ -3,7 +3,7 @@ use syn::{
     Lifetime, ParenthesizedGenericArguments, Type, TypeBareFn, TypeImplTrait, TypeReference,
 };
 
-use crate::functions::{try_parse_mref, try_parse_option_ref};
+use crate::functions::{try_parse_mref, try_parse_option_ref, ungrouped};
 
 /// How a read borrows its source.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -106,15 +106,6 @@ pub fn owner_of(ty: &Type) -> Result<(Type, SourceBorrow), OwnerError> {
         Err(OwnerError::ElidedLifetime)
     } else {
         Ok((owner.clone(), borrow))
-    }
-}
-
-/// The type inside any parentheses, as `dyn Foo + Send` in `&(dyn Foo + Send)`.
-fn ungrouped(ty: &Type) -> &Type {
-    match ty {
-        Type::Paren(paren) => ungrouped(&paren.elem),
-        Type::Group(group) => ungrouped(&group.elem),
-        ty => ty,
     }
 }
 
