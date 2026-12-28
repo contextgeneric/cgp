@@ -1,8 +1,8 @@
 //! `#[cgp_type]` where the abstract type is bounded by *another* abstract-type
 //! component (`type Types: HasScalarType`).
 //!
-//! This variant shows the bound propagating onto the generated `UseType<Types>`
-//! and `WithProvider` impls as `where Types: HasScalarType`, so a context may only
+//! This variant shows the bound propagating onto the generated `UseType<__Type__>`
+//! and `WithProvider` impls as `where __Type__: HasScalarType`, so a context may only
 //! wire a concrete `Types` that itself implements `HasScalarType`. The prerequisite
 //! `HasScalarType` is written with a plain `#[cgp_type]` (its simple expansion is
 //! pinned in `cgp_type_macro`).
@@ -91,34 +91,34 @@ snapshot_cgp_type! {
             >>::Delegate: IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
                 + TypesTypeProvider<__Context__>,
         {}
-        impl<Types, __Context__> TypesTypeProvider<__Context__> for UseType<Types>
+        impl<__Type__, __Context__> TypesTypeProvider<__Context__> for UseType<__Type__>
         where
-            Types: HasScalarType,
+            __Type__: HasScalarType,
         {
-            type Types = Types;
+            type Types = __Type__;
         }
-        impl<Types, __Context__> IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
-        for UseType<Types>
+        impl<__Type__, __Context__> IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
+        for UseType<__Type__>
         where
-            Types: HasScalarType,
+            __Type__: HasScalarType,
         {}
-        impl<__Provider__, Types, __Context__> TypesTypeProvider<__Context__>
+        impl<__Provider__, __Type__, __Context__> TypesTypeProvider<__Context__>
         for WithProvider<__Provider__>
         where
-            Types: HasScalarType,
-            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = Types>,
+            __Type__: HasScalarType,
+            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = __Type__>,
         {
-            type Types = Types;
+            type Types = __Type__;
         }
         impl<
             __Provider__,
-            Types,
+            __Type__,
             __Context__,
         > IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            Types: HasScalarType,
-            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = Types>,
+            __Type__: HasScalarType,
+            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = __Type__>,
         {}
         ")
     }

@@ -161,32 +161,33 @@ snapshot_cgp_type! {
             __Delegate__: IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)>
                 + FooTypeProviderAt<__Context__, I, J>,
         {}
-        impl<Foo, __Context__, I, J> FooTypeProviderAt<__Context__, I, J> for UseType<Foo> {
-            type Foo = Foo;
+        impl<__Type__, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
+        for UseType<__Type__> {
+            type Foo = __Type__;
         }
         impl<
-            Foo,
+            __Type__,
             __Context__,
             I,
             J,
-        > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)> for UseType<Foo> {}
-        impl<__Provider__, Foo, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
+        > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)> for UseType<__Type__> {}
+        impl<__Provider__, __Type__, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = __Type__>,
         {
-            type Foo = Foo;
+            type Foo = __Type__;
         }
         impl<
             __Provider__,
-            Foo,
+            __Type__,
             __Context__,
             I,
             J,
         > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = __Type__>,
         {}
         ")
     }

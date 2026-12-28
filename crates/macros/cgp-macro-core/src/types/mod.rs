@@ -1,3 +1,5 @@
+/// The parameter that stands for an associated type in a generated impl.
+pub mod assoc_type_param;
 /// The parsed modifier attributes.
 pub mod attributes;
 /// The AST for `#[blanket_trait]`, and the builder of a blanket trait and its impl.
