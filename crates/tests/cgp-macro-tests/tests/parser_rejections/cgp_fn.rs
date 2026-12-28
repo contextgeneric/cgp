@@ -8,8 +8,7 @@
 //! a getter on a form that cannot name one, a source that is not an earlier argument
 //! or whose type cannot have the field, and a mutable read from a source. Each is a
 //! rejection the macro makes during expansion (a returned `Err`), so it is pinned by
-//! driving the entrypoint directly here rather than by a `trybuild` compile-fail fixture, which is
-//! reserved for input the macro accepts but whose expansion then fails to compile.
+//! driving the entrypoint directly.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Tests) for these failure cases,
 //! and cgp-knowledge-base/cgp/reference/attributes/implicit.md for the user-facing rules on where
