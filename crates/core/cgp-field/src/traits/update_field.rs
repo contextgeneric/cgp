@@ -10,7 +10,7 @@ pub trait UpdateField<Tag, M: MapType> {
     /// The field's value type.
     type Value;
 
-    /// The mapper the update returns.
+    /// The field's marker before the update.
     type Mapper: MapType;
 
     /// The value with the field updated.
