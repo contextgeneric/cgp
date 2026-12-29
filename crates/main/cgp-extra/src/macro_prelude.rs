@@ -1,8 +1,6 @@
 pub use cgp_handler::{
-    AsyncComputer, AsyncComputerComponent, AsyncComputerRef, AsyncComputerRefComponent, Computer,
-    ComputerComponent, ComputerRefComponent, Handler, HandlerComponent, HandlerRefComponent,
-    Producer, ProducerComponent, PromoteAsyncComputer, PromoteComputer, PromoteHandler,
-    PromoteProducer, PromoteTryComputer, PromoteTryProducer, TryComputer, TryComputerComponent,
-    TryComputerRefComponent,
+    AsyncComputer, AsyncComputerComponent, AsyncComputerRefComponent, Computer, ComputerComponent,
+    ComputerRefComponent, HandlerComponent, HandlerRefComponent, Producer, ProducerComponent,
+    PromoteAsyncComputer, PromoteComputer, PromoteHandler, PromoteProducer, PromoteTryComputer,
+    PromoteTryProducer, TryComputerComponent, TryComputerRefComponent,
 };
-pub use cgp_macro_extra::{cgp_computer, cgp_producer};

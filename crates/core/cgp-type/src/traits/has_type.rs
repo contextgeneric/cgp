@@ -1,4 +1,4 @@
-use cgp::macro_prelude::*;
+use cgp_component::UseDelegate;
 use cgp_macro::cgp_component;
 
 /// CGP's tag-indexed abstract-type component: a context resolves one type per tag through wiring,
