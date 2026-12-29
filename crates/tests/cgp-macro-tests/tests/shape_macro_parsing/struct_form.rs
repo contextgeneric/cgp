@@ -3,7 +3,7 @@
 //! single `:` decides it, so a path type whose `::` begins with a `:` is still a
 //! positional field.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/shape.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp_macro_core::types::shape::StructType;
 use proc_macro2::TokenStream;

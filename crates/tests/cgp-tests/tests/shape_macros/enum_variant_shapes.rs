@@ -8,7 +8,7 @@
 //! when it prints a variant list: it chooses the shortest of several spellings
 //! that are all the same type.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::types::{Field, Index, Nil};
 use cgp::prelude::*;

@@ -7,7 +7,7 @@
 //! builds is exactly the nested `Cons(..)`/`Nil` constructor form, that its type is
 //! the corresponding `Product!`, and that the empty and trailing-comma forms work.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/product.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md and
 //! cgp-knowledge-base/cgp/reference/macros/product.md.
 
 use cgp::core::field::types::{Cons, Nil};

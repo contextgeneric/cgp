@@ -6,7 +6,7 @@
 //! The compiler cannot assert that two types differ, so these compare `TypeId`s
 //! at run time.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::types::Nil;
 use cgp::prelude::*;

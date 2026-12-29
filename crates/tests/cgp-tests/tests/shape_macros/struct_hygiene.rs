@@ -2,7 +2,7 @@
 //! qualified path, so a module that imports nothing from `cgp` can still use
 //! them by path. The `without_prelude` module below has no `use` items at all.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::types::{Field, Index, Nil};
 use cgp::prelude::*;

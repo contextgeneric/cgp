@@ -8,7 +8,7 @@
 //! is rewritten to the context like any other `Self`, because that rewrite
 //! reaches into macro tokens.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{FromFields, HasFields};
 use cgp::core::field::types::Nil;

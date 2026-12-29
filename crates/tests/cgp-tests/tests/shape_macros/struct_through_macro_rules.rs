@@ -3,7 +3,7 @@
 //! with no visible delimiter, so this pins that the named and tuple forms are
 //! still read correctly from such input.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use core::marker::PhantomData;
 

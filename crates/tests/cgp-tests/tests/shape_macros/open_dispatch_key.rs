@@ -3,7 +3,7 @@
 //! the `@Component.` prefix directly, where the path grammar also accepts its
 //! own `{ … }` grouping, so this pins that the macro is read as one type.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::prelude::*;
 

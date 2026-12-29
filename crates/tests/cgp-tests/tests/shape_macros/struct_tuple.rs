@@ -7,7 +7,7 @@
 //! `core::marker::PhantomData<u8>`, whose `::` begins with a `:`, are read as
 //! positional fields.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use core::fmt::Debug;
 use core::marker::PhantomData;
