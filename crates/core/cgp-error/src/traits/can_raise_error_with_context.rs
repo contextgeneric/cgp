@@ -8,8 +8,10 @@ use crate::traits::has_error_type::HasErrorType;
 ///
 /// `#[handle_error]` raises through it in a function with a receiver, and through
 /// [`CanRaiseError`](crate::CanRaiseError) in one without. A context whose raisers do not read the
-/// context wires it to [`RaiseErrorWithoutContext`](crate::RaiseErrorWithoutContext). In
-/// `DefaultNamespace`, it stands beside `CanRaiseError`, at `@cgp.core.error.raiser`.
+/// context can name one raiser of `cgp::extra::error` for both components, since each hands a call
+/// with a receiver to the context's plain raiser.
+/// [`RaiseErrorWithoutContext`](crate::RaiseErrorWithoutContext) does the same beside raisers of
+/// the program's own. In `DefaultNamespace`, both components stand at `@cgp.core.error.raiser`.
 ///
 /// See [`CanRaiseError`](https://contextgeneric.dev/docs/reference/components/can_raise_error).
 #[cgp_component(ErrorRaiserWithContext)]
