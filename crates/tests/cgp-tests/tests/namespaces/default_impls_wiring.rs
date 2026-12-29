@@ -3,8 +3,9 @@
 //! Each context opens `DefaultNamespace` (or the inheriting `ExtendedNamespace`)
 //! and populates the `ShowImpl` component from a default-impl source: `AppA` and
 //! `AppC` iterate `DefaultImpls1<ShowImplComponent>` (the per-type registry filled
-//! by `#[default_impl]` in the `default_impls` module) and override `u64`; `AppB`
-//! iterates the `DefaultShowComponents` namespace table. This exercises the
+//! by `#[default_impl]` in the `default_impls` module) and add an entry for `u64`,
+//! which has no default; `AppB` iterates the `DefaultShowComponents` namespace
+//! table. This exercises the
 //! namespace/`for … in`/`@`-path forms of `delegate_components!` (kept as
 //! snapshots) against the reusable namespaces defined in the sibling
 //! `default_impls` module.
