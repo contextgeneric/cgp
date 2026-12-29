@@ -71,7 +71,8 @@ The crates stay layered and `no_std`, and each change keeps its docs, snapshots,
   version and path, since the table has one entry of that name. CI compares each repeated version.
   The crates that export the macros name `cgp` by its path alone, as a dev-dependency for their
   doctests.
-- Mark a test-only crate `publish = false`.
+- Mark a test-only crate `publish = false`, apart from `cgp-macro-test-util` and its library, which
+  stay published.
 - Treat the knowledge base's
   [removal ledger](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/releases/README.md#the-removal-ledger)
   as the record of which macro forms are current and which are removed.

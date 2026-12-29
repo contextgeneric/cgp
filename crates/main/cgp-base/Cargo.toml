@@ -9,7 +9,7 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's base layer: the type-level primitives, the component machinery, and the macros."
+description  = "CGP's base layer: the type-level primitives and the component machinery."
 
 [dependencies]
 cgp-base-types  = { workspace = true }
