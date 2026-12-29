@@ -28,3 +28,7 @@ pub mod pipe_handlers;
 pub mod leaf_handlers;
 pub mod promotion_bundles;
 pub mod promotion_steps;
+
+// A borrowed input without a known size, such as `str`: the steps, and the wiring by input.
+pub mod unsized_input_wiring;
+pub mod unsized_inputs;

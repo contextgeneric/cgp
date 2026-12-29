@@ -16,7 +16,8 @@ use crate::{
 pub struct PromoteRef<Provider>(pub PhantomData<Provider>);
 
 #[cgp_provider]
-impl<Context, Code, Input, Target, Provider> Handler<Context, Code, Input> for PromoteRef<Provider>
+impl<Context, Code, Input, Target: ?Sized, Provider> Handler<Context, Code, Input>
+    for PromoteRef<Provider>
 where
     Context: HasErrorType,
     Provider: HandlerRef<Context, Code, Target>,
@@ -34,7 +35,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Provider, Output> HandlerRef<Context, Code, Input>
+impl<Context, Code, Input: ?Sized, Provider, Output> HandlerRef<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Context: HasErrorType,
@@ -52,7 +53,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Target, Provider> AsyncComputer<Context, Code, Input>
+impl<Context, Code, Input, Target: ?Sized, Provider> AsyncComputer<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Provider: AsyncComputerRef<Context, Code, Target>,
@@ -70,7 +71,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Provider, Output> AsyncComputerRef<Context, Code, Input>
+impl<Context, Code, Input: ?Sized, Provider, Output> AsyncComputerRef<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Provider: for<'a> AsyncComputer<Context, Code, &'a Input, Output = Output>,
@@ -87,7 +88,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Target, Provider> TryComputer<Context, Code, Input>
+impl<Context, Code, Input, Target: ?Sized, Provider> TryComputer<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Context: HasErrorType,
@@ -106,7 +107,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Provider, Output> TryComputerRef<Context, Code, Input>
+impl<Context, Code, Input: ?Sized, Provider, Output> TryComputerRef<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Context: HasErrorType,
@@ -124,7 +125,8 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Target, Provider> Computer<Context, Code, Input> for PromoteRef<Provider>
+impl<Context, Code, Input, Target: ?Sized, Provider> Computer<Context, Code, Input>
+    for PromoteRef<Provider>
 where
     Provider: ComputerRef<Context, Code, Target>,
     Input: Deref<Target = Target>,
@@ -137,7 +139,7 @@ where
 }
 
 #[cgp_provider]
-impl<Context, Code, Input, Provider, Output> ComputerRef<Context, Code, Input>
+impl<Context, Code, Input: ?Sized, Provider, Output> ComputerRef<Context, Code, Input>
     for PromoteRef<Provider>
 where
     Provider: for<'a> Computer<Context, Code, &'a Input, Output = Output>,

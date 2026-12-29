@@ -41,7 +41,7 @@ pub trait CanComputeAsync<Code, Input> {
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
-pub trait CanComputeAsyncRef<Code, Input> {
+pub trait CanComputeAsyncRef<Code, Input: ?Sized> {
     /// The transform's output.
     type Output;
 

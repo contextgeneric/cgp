@@ -2,4 +2,4 @@
 /// clause so a check can name the dependency a provider is missing.
 ///
 /// See [`IsProviderFor`](https://contextgeneric.dev/docs/reference/traits/wiring/is_provider_for).
-pub trait IsProviderFor<Component, Context, Params: ?Sized = ()> {}
+pub trait IsProviderFor<Component: ?Sized, Context, Params: ?Sized = ()> {}
