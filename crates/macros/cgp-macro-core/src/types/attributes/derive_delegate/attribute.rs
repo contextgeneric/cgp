@@ -17,7 +17,7 @@ pub struct DeriveDelegateAttribute {
 }
 
 impl DeriveDelegateAttribute {
-    /// Emits the `UseDelegate` provider impl.
+    /// Builds the provider impl for the wrapper that the attribute names, such as `UseDelegate`.
     pub fn to_provider_impl(&self, provider_trait: &ItemTrait) -> syn::Result<ItemImpl> {
         let provider_trait_ident = &provider_trait.ident;
         let type_generics = provider_trait.generics.split_for_impl().1;

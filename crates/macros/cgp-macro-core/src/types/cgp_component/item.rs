@@ -14,8 +14,7 @@ pub struct ItemCgpComponent {
 }
 
 impl ItemCgpComponent {
-    /// Split the CGP modifier attributes off the trait, yielding the next stage.
-    /// Splits the modifier attributes off the trait.
+    /// Splits the CGP modifier attributes off the trait, which gives the next stage.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpComponent> {
         self.check_component_name_params()?;
 

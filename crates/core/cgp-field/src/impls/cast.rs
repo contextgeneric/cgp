@@ -30,8 +30,7 @@ pub trait CanDowncast<Target> {
 /// back, so a value can be tried against a second target and a third.
 ///
 /// See
-/// [`CanDowncastFields`](https://contextgeneric.dev/docs/reference/traits/casting/can_downcast_fields)
-/// .
+/// [`CanDowncastFields`](https://contextgeneric.dev/docs/reference/traits/casting/can_downcast_fields).
 pub trait CanDowncastFields<Target> {
     /// The fields left when the target does not match.
     type Remainder;

@@ -4,7 +4,7 @@ use crate::types::{Cons, Nil};
 /// a signature the shape it will produce.
 ///
 /// See
-/// [`AppendProduct`](https://contextgeneric.dev/docs/reference/traits/type-level/append_product) .
+/// [`AppendProduct`](https://contextgeneric.dev/docs/reference/traits/type-level/append_product).
 pub trait AppendProduct<Item: ?Sized> {
     /// The list with the item appended.
     type Output;

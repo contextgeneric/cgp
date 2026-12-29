@@ -21,8 +21,7 @@ pub struct PreprocessedCgpComponent {
 }
 
 impl PreprocessedCgpComponent {
-    /// Build the zero-sized `{Provider}Component` marker struct.
-    /// Builds the component marker struct.
+    /// Builds the zero-sized marker struct, named `{Provider}Component` by default.
     pub fn to_component_struct(&self) -> EmptyStruct {
         let component_name = &self.args.component_name;
         let consumer_trait = &self.item_trait.ident;
@@ -34,9 +33,8 @@ impl PreprocessedCgpComponent {
         }
     }
 
-    /// Derive the marker struct, provider trait, and both blanket impls, yielding
-    /// the final stage.
-    /// Derives the component's items.
+    /// Derives the marker struct, the provider trait, and both blanket impls, which
+    /// gives the final stage.
     pub fn eval(&self) -> syn::Result<EvaluatedCgpComponent> {
         let component_struct = self.to_component_struct();
 

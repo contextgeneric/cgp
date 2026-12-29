@@ -8,6 +8,5 @@ pub const NoCode: PhantomData<()> = PhantomData;
 /// nested table; the open statement replaces it.
 ///
 /// See
-/// [`UseInputDelegate`](https://contextgeneric.dev/docs/reference/providers/handler/use_input_delegate)
-/// .
+/// [`UseInputDelegate`](https://contextgeneric.dev/docs/reference/providers/handler/use_input_delegate).
 pub struct UseInputDelegate<Components>(pub PhantomData<Components>);

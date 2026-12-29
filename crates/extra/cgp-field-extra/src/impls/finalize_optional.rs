@@ -10,8 +10,7 @@ use cgp_field::types::{Cons, Field, Nil};
 /// of a missing field as an Err.
 ///
 /// See
-/// [`FinalizeOptional`](https://contextgeneric.dev/docs/reference/traits/optional/finalize_optional)
-/// .
+/// [`FinalizeOptional`](https://contextgeneric.dev/docs/reference/traits/optional/finalize_optional).
 pub trait FinalizeOptional: PartialData {
     /// Finalizes the builder, or names the missing field.
     fn finalize_optional(self) -> Result<Self::Target, &'static str>;

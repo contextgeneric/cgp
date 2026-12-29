@@ -4,7 +4,7 @@ use crate::{DelegateComponent, IsProviderFor};
 /// it chose has every dependency met for that context.
 ///
 /// See
-/// [`CanUseComponent`](https://contextgeneric.dev/docs/reference/traits/wiring/can_use_component) .
+/// [`CanUseComponent`](https://contextgeneric.dev/docs/reference/traits/wiring/can_use_component).
 pub trait CanUseComponent<Component, Params: ?Sized = ()> {}
 
 impl<Context, Component, Params: ?Sized> CanUseComponent<Component, Params> for Context

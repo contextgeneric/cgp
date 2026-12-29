@@ -9,8 +9,7 @@ use cgp_handler::{
 /// finalizes the record once every field is set.
 ///
 /// See
-/// [`BuildWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_with_handlers)
-/// .
+/// [`BuildWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_with_handlers).
 pub struct BuildWithHandlers<Output, Handlers>(pub PhantomData<(Output, Handlers)>);
 
 #[cgp_provider]

@@ -27,8 +27,8 @@ pub trait CanCompute<Code, Input> {
 /// The handler-family component for a synchronous computation that cannot fail and only reads its
 /// input, which it takes as &Input.
 ///
-/// See [`CanComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/computer_ref)
-/// .
+/// See
+/// [`CanComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/computer_ref).
 #[cgp_component(ComputerRef)]
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]

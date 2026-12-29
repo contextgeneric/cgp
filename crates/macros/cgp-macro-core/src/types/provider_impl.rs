@@ -30,8 +30,7 @@ pub struct ItemProviderImpls {
 }
 
 impl ItemProviderImpls {
-    /// Generates every provider impl and its `IsProviderFor` impl.
-    /// Generates the provider impl and its `IsProviderFor` impl.
+    /// Generates every provider impl, each with its `IsProviderFor` impl.
     pub fn to_item_impls(&self) -> syn::Result<Vec<ItemImpl>> {
         let mut item_impls = Vec::new();
 

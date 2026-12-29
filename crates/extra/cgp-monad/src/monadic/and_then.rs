@@ -7,13 +7,15 @@ use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
 /// The monad that continues on a step's Ok value and stops on the first Err, as
 /// `Result::and_then` and `?` do. PipeMonadic folds a pipeline under it with AndThen.
 ///
-/// See [`AndThenMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+/// See
+/// [`AndThenMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct AndThenMonadic;
 
 /// The `and_then` monad as a transformer over a base monad `M`, so monads stack over nested
 /// results.
 ///
-/// See [`AndThenMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+/// See
+/// [`AndThenMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct AndThenMonadicTrans<M>(pub PhantomData<M>);
 
 impl<M> MonadicTrans<M> for AndThenMonadic {

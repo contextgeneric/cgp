@@ -14,8 +14,7 @@ use crate::{
 /// extra arguments to every per-variant handler.
 ///
 /// See
-/// [`MatchFirstWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_first_with_handlers)
-/// .
+/// [`MatchFirstWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_first_with_handlers).
 pub type MatchFirstWithFieldHandlers<Provider = UseContext> =
     UseInputDelegate<MatchFirstWithFieldHandlersInputs<Provider>>;
 

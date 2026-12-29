@@ -5,7 +5,8 @@ use syn::parse2;
 
 /// Build a context's wiring table, naming the provider that implements each component, plus the operators, path keys and statements its body accepts.
 ///
-/// See [`delegate_components`](https://contextgeneric.dev/docs/reference/macros/delegate_components).
+/// See
+/// [`delegate_components`](https://contextgeneric.dev/docs/reference/macros/delegate_components).
 pub fn delegate_components(body: TokenStream) -> syn::Result<TokenStream> {
     let table: DelegateTable = parse2(body.clone())?;
 
