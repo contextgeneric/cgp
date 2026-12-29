@@ -5,6 +5,7 @@ use cgp::prelude::*;
 ///
 /// See [`HasRuntimeType`](https://contextgeneric.dev/docs/reference/components/has_runtime_type).
 #[cgp_type]
+#[prefix(@cgp.extra.runtime in DefaultNamespace)]
 pub trait HasRuntimeType {
     /// The context's runtime type.
     type Runtime;
