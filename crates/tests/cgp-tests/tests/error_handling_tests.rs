@@ -14,6 +14,6 @@
 //! This concept owns the `#[handle_error]` expansion snapshots, one per host.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md and
-//! cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
+//! cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 pub mod error_handling;

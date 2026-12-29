@@ -19,7 +19,7 @@
 //! | `expr.wrap_error("fmt", …)` | the same `match`, calling `WRAP(e, MSG)` | the wrap trait of the message type |
 //! | `expr.raise_and_wrap_error::<E>("fmt", …)` | the `wrap_error` `match`, raising `e` as `E` first | both |
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{ToTokens, quote_spanned};

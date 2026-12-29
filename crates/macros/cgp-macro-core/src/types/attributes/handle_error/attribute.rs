@@ -39,7 +39,7 @@ impl HandleErrorAttribute {
     ///
     /// Postcondition: the result is the raise bound of each listed source error for `receiver`, in
     /// the attribute's order, followed by the bounds `desugar_error_handlers` returns for `body` that
-    /// are not already among them; no bound appears twice.
+    /// are not already among them. A type that the attribute lists twice gives its bound twice.
     pub fn desugar_body(
         &self,
         qualified_self: &QualifiedSelf,

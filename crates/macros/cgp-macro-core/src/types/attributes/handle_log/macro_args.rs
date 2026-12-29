@@ -8,7 +8,7 @@
 //! `;` inside a block, a closure, or a string literal stays part of its field or argument. Each
 //! field of a call takes its own key, so a call that repeats a key is rejected at compile time.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use proc_macro2::{Span, TokenStream, TokenTree};
 use syn::ext::IdentExt;

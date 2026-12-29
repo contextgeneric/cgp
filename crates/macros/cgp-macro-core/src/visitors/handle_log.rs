@@ -19,7 +19,7 @@
 //! `for<'__log> CanLog<L, LogEvent<'__log>>` without one. A field `key = expr` binds `&(expr)`, and
 //! `%` and `?` record it through `LogDisplay` and `LogDebug`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use proc_macro2::{Literal, Span, TokenStream, TokenTree};
 use quote::{ToTokens, format_ident};

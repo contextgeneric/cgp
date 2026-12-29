@@ -7,6 +7,6 @@
 //! The expected values come from the magic macros' grammar and the expansion table in the visitor's
 //! module doc, written independently of the parser and the visitor, and are compared as token text.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 pub mod log_handling_desugar;

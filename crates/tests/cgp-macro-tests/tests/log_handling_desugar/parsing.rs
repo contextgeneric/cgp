@@ -1,7 +1,7 @@
 //! `LogMacroArgs::parse` reads a magic macro's target, level, fields, and message, splitting the
 //! fields from the message at the first `;` outside any group.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use cgp_macro_core::types::attributes::{LogFieldKind, LogMacroArgs, LogMacroLevel};
 use proc_macro2::{Span, TokenStream};

@@ -2,7 +2,7 @@
 //! with the message bound and the impl-only parameter, and its message formats an implicit argument
 //! of the inferred type.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/impl_generics.md for the other attribute.
 
 use core::fmt::Display;

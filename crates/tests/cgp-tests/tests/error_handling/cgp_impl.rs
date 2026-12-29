@@ -2,7 +2,7 @@
 //! a `&self`, a `&mut self`, or without a receiver, with the provider's context type in place of
 //! `Self`, in each form of the impl header and in the `#[cgp_impl(Self)]` form.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
 use core::marker::PhantomData;
