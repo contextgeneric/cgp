@@ -8,7 +8,7 @@
 //! round-trips through `to_fields`/`from_fields`.
 //!
 //! See cgp-knowledge-base/cgp/reference/traits/has_field.md and
-//! cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::Nil;

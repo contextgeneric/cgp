@@ -6,7 +6,7 @@
 //! This concept owns the enum expansion of the `HasFields` derive; this file
 //! pins the generic-enum variant of that expansion.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::Either;

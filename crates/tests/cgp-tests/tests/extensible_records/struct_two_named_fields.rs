@@ -4,7 +4,7 @@
 //! `from_fields`/`to_fields` round-trip. The derive expansion is owned by this
 //! concept; `struct_single_named_field` pins the canonical reference.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Nil};
