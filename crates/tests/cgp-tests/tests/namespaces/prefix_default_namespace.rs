@@ -1,6 +1,6 @@
 //! Attaching a component to `DefaultNamespace` and wiring a context by full path.
 //!
-//! `#[prefix(@app.MyComponents.FooProviderComponent in DefaultNamespace)]` gives
+//! `#[prefix(@app.MyComponents in DefaultNamespace)]` gives
 //! `Foo` a nested default path, so its snapshot carries a
 //! `DefaultNamespace<..> for FooProviderComponent` impl targeting that
 //! `RedirectLookup` path. A context then opens `namespace DefaultNamespace;` and
@@ -21,7 +21,7 @@ pub struct MyComponents;
 
 snapshot_cgp_component! {
     #[cgp_component(FooProvider)]
-    #[prefix(@app.MyComponents.FooProviderComponent in DefaultNamespace)]
+    #[prefix(@app.MyComponents in DefaultNamespace)]
     pub trait Foo {
         fn foo(&self);
     }
@@ -103,10 +103,7 @@ snapshot_cgp_component! {
                 __Components__,
                 PathCons<
                     Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                    PathCons<
-                        MyComponents,
-                        PathCons<FooProviderComponent, PathCons<FooProviderComponent, Nil>>,
-                    >,
+                    PathCons<MyComponents, PathCons<FooProviderComponent, Nil>>,
                 >,
             >;
         }

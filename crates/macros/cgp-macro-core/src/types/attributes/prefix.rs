@@ -1,11 +1,11 @@
-use syn::ItemImpl;
 use syn::parse::{Parse, ParseStream};
 use syn::token::In;
+use syn::{Ident, ItemImpl, Type};
 
 use crate::exports::RedirectLookup;
-use crate::functions::parse_internal;
+use crate::functions::{override_item_span, parse_internal};
 use crate::types::ident::{IdentWithTypeGenerics, PathWithTypeArgs};
-use crate::types::path::UniPath;
+use crate::types::path::{PathElement, UniPath};
 
 /// One `#[prefix]` registration.
 #[derive(Clone)]
@@ -24,6 +24,8 @@ impl PrefixAttribute {
         &self,
         component_name: &IdentWithTypeGenerics,
     ) -> syn::Result<ItemImpl> {
+        self.check_last_segment(&component_name.ident)?;
+
         let mut namespace = self.namespace.clone();
         namespace
             .type_args
@@ -43,14 +45,35 @@ impl PrefixAttribute {
             .params
             .insert(0, parse_internal!(__Components__));
 
-        let item_impl = parse_internal! {
+        let item_impl: ItemImpl = parse_internal! {
             impl #type_generics #namespace for #component_name
             {
                 type Delegate = #RedirectLookup< __Components__, #path >;
             }
         };
 
-        Ok(item_impl)
+        // Two prefixes into one namespace conflict (`E0119`), and the carets belong on their paths
+        // rather than on the whole `#[cgp_component]` attribute.
+        override_item_span(self.path.span(), &item_impl)
+    }
+
+    /// Rejects a path that ends in the marker, which `to_namespace_impl` adds: the route would hold
+    /// it twice, and entries at the path that the author wrote would lie beside it.
+    fn check_last_segment(&self, marker: &Ident) -> syn::Result<()> {
+        if let Some(PathElement::Type(Type::Path(last))) = self.path.elements.last()
+            && last.path.segments.len() == 1
+            && last.path.segments[0].ident == *marker
+        {
+            return Err(syn::Error::new_spanned(
+                last,
+                format!(
+                    "a prefix must not end in `{marker}`: the macro adds the component's marker to \
+                     the path"
+                ),
+            ));
+        }
+
+        Ok(())
     }
 }
 
