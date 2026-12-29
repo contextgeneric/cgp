@@ -9,8 +9,8 @@ use syn::parse2;
 pub fn delegate_components(body: TokenStream) -> syn::Result<TokenStream> {
     let table: DelegateTable = parse2(body.clone())?;
 
-    // `delegate_components!` does not support any attributes on the table or its
-    // keys, so reject them instead of silently parsing and discarding them.
+    // `delegate_components!` supports no attribute on its keys, and only a doc comment on a `new`
+    // table, so reject the others instead of silently parsing and discarding them.
     table.validate_attributes()?;
 
     let evaluated_table = table.eval()?;

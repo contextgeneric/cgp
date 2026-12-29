@@ -105,6 +105,7 @@ impl ItemCgpProvider {
             ident: provider_type.ident.clone(),
             generics: provider_type.type_generics.to_generics(),
             doc: Some(doc),
+            attributes: Vec::new(),
         };
 
         Ok(Some(provider_struct))

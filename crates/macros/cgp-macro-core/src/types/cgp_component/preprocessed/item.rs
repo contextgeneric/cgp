@@ -30,6 +30,7 @@ impl PreprocessedCgpComponent {
             ident: component_name.ident.clone(),
             generics: component_name.type_generics.to_generics(),
             doc: Some(format!("Component marker for [`{consumer_trait}`].")),
+            attributes: Vec::new(),
         }
     }
 
