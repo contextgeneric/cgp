@@ -62,19 +62,23 @@ pub fn field_entries(fields: &Fields) -> Vec<Entry> {
 /// What a struct or a variant holds, as its shape describes it.
 #[allow(clippy::large_enum_variant)]
 pub enum Payload {
-    /// One unnamed field, whose type stands for the whole payload.
+    /// The one unnamed field of a variant, whose type stands for the whole payload.
     Bare(Entry),
     /// A list of fields, empty for a unit.
     List(Vec<Entry>),
 }
 
 impl Payload {
-    /// The payload of a struct, which follows the rule for a variant.
+    /// The payload of a struct.
+    ///
+    /// Postcondition: the result is a `List` for any fields, so a walk over the fields never takes
+    /// the type of a single field for the list.
     pub fn of_struct(fields: &Fields) -> Self {
-        Self::of_variant(fields)
+        Self::List(field_entries(fields))
     }
 
-    /// The payload of a variant.
+    /// The payload of a variant. One unnamed field stands for the whole payload, which a
+    /// construction or an extraction of the variant hands over as one value.
     ///
     /// Postcondition: the result is `Bare` exactly for one unnamed field.
     pub fn of_variant(fields: &Fields) -> Self {

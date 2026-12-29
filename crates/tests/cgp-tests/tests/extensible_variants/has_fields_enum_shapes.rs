@@ -11,8 +11,8 @@
 //! The four shapes map as follows, and this file pins each:
 //!
 //! - a unit variant becomes the empty product `Nil`;
-//! - a single-unnamed-field variant becomes the payload type directly, the same
-//!   newtype special case a one-field tuple struct gets;
+//! - a single-unnamed-field variant becomes the payload type directly, unlike a
+//!   struct with one unnamed field, whose shape is a list;
 //! - a multi-field tuple variant becomes a product keyed by `Index<N>`;
 //! - a named-field (struct-style) variant becomes a product keyed by `Symbol!`.
 //!

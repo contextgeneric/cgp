@@ -918,8 +918,7 @@ pub fn Sum(body: TokenStream) -> TokenStream {
    declaration. The delimiter of the invocation is not significant: the form is
    read from the entries. Named fields become `Field` entries keyed by `Symbol!`,
    positional fields become `Field` entries keyed by `Index<N>`, and the entries
-   are chained into a `Product!`. A body with one positional field is that field's
-   type, and an empty body is `Nil`.
+   are chained into a `Product!`. An empty body is `Nil`.
 
    ## Example
 
@@ -950,9 +949,10 @@ pub fn Struct(body: TokenStream) -> TokenStream {
    enum declaration: the same type that `#[derive(HasFields)]` gives as `Fields`.
 
    Each variant becomes a `Field` entry keyed by the variant name as a `Symbol!`,
-   and the entries are chained into a `Sum!`. A variant's payload follows the
-   `Struct!` rules for its fields, so a unit variant carries `Nil` and a variant
-   with one positional field carries that field's type. An empty body is `Void`.
+   and the entries are chained into a `Sum!`. A variant with one positional field
+   carries that field's type. The payload of any other variant follows the
+   `Struct!` rules for its fields, so a unit variant carries `Nil`. An empty body
+   is `Void`.
 
    ## Example
 

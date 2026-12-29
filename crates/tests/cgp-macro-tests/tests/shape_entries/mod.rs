@@ -93,10 +93,16 @@ fn entries_follow_the_declaration() {
     }
 }
 
-// Property: the payload of a variant is `Bare` exactly for one unnamed field.
+// Property: the payload of a variant is `Bare` exactly for one unnamed field, and that of a struct
+// is always a `List`.
 #[test]
-fn one_unnamed_field_alone_is_bare() {
+fn one_unnamed_field_alone_is_bare_in_a_variant() {
     for fields in field_lists() {
+        assert!(
+            matches!(Payload::of_struct(&fields), Payload::List(_)),
+            "in {}",
+            text(&fields),
+        );
         assert_eq!(
             matches!(Payload::of_variant(&fields), Payload::Bare(_)),
             matches!(fields, Fields::Unnamed(_)) && fields.len() == 1,
@@ -112,17 +118,18 @@ fn one_unnamed_field_alone_is_bare() {
 #[test]
 fn both_patterns_bind_the_same_reserved_names() {
     for fields in field_lists() {
-        let payload = Payload::of_variant(&fields);
-        let members = payload.with_members(&fields, |entry| entry.binding.to_token_stream());
+        for payload in [Payload::of_struct(&fields), Payload::of_variant(&fields)] {
+            let members = payload.with_members(&fields, |entry| entry.binding.to_token_stream());
 
-        let declared = bound_names(quote!(module::Item #members));
-        let shaped = bound_names(payload.to_pattern());
+            let declared = bound_names(quote!(module::Item #members));
+            let shaped = bound_names(payload.to_pattern());
 
-        assert_eq!(declared.len(), fields.len());
-        assert_eq!(declared, shaped, "in {}", text(&fields));
-        assert!(
-            declared.iter().all(|name| name.starts_with("__")),
-            "{declared:?}"
-        );
+            assert_eq!(declared.len(), fields.len());
+            assert_eq!(declared, shaped, "in {}", text(&fields));
+            assert!(
+                declared.iter().all(|name| name.starts_with("__")),
+                "{declared:?}"
+            );
+        }
     }
 }
