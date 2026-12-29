@@ -58,7 +58,7 @@ pub fn derive_has_field_impls_from_struct(item_struct: &ItemStruct) -> syn::Resu
         // hand-written `HasField` impl for the same tag, say — at the field the user wrote rather
         // than at the whole `#[derive(HasField)]`, which is where the impl's `call_site`-spanned
         // `impl`/`{ … }` boundary would otherwise put the caret. See
-        // cgp-knowledge-base/cgp/implementation/README.md#spans.
+        // cgp-knowledge-base/cgp/implementation/spans.md.
         item_impls.push(override_item_span(span, &has_field_impl)?);
         item_impls.push(override_item_span(span, &has_field_mut_impl)?);
     }

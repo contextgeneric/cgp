@@ -9,8 +9,7 @@
 //! cargo check -p cgp-no-std-tests --features alloc --target x86_64-unknown-none
 //! ```
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md and the `no_std` inventory in the campaign
-//! records.
+//! See cgp-knowledge-base/cgp/reference/crates-and-features.md.
 
 #![no_std]
 

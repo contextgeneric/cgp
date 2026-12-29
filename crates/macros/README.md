@@ -3,7 +3,7 @@
 This directory holds the crates that implement CGP's procedural macros. Read the rules below before
 changing any of them; the knowledge base's
 [implementation documents](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/implementation/README.md)
-describe each crate's module map, its pipeline, and what each macro generates.
+describe the framework that the macros share, the pipeline of each macro, and what it generates.
 
 ## The crates
 

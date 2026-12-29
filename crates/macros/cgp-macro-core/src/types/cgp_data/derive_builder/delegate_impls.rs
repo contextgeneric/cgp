@@ -91,7 +91,7 @@ pub fn derive_forwarding_impls(
     };
 
     // Key the error span on the type name the user wrote, not the whole
-    // derive. See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // derive. See cgp-knowledge-base/cgp/implementation/spans.md.
     Ok(vec![
         override_item_span(span, &delegate_impl)?,
         override_item_span(span, &provider_impl)?,

@@ -15,10 +15,9 @@ impl PreprocessedCgpComponent {
         let provider_trait_path: Path = {
             let mut provider_type_generics = TypeGenerics::try_from(&consumer_trait.generics)?;
             // Insert the context as the leading type argument. Position 0 sits
-            // ahead of any lifetime argument, which the `parse_internal` re-parse
-            // on the next line normalizes (`syn` re-emits lifetimes first). See
-            // cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion and
-            // lifetime ordering".
+            // ahead of any lifetime argument, but `syn::Generics::to_tokens` emits
+            // lifetimes first. See
+            // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
             provider_type_generics
                 .generics
                 .params

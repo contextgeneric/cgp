@@ -38,8 +38,8 @@ impl ForwardingImpl<'_> {
         let mut generics = item_trait.generics.clone();
 
         // A parameter may stand in front of a lifetime here, because `syn::Generics::to_tokens`
-        // emits the lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md,
-        // "Generic-parameter insertion and lifetime ordering".
+        // emits the lifetimes first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         for (index, param) in self.leading_params.into_iter().enumerate() {
             generics.params.insert(index, param);
         }

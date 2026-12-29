@@ -1,7 +1,7 @@
 //! An expansion means Rust's own names where the module has others, as beside the alias
 //! `use std::io::Result;`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#names-of-the-standard-library.
 #![allow(dead_code, non_upper_case_globals)]
 
 use std::io::Result;

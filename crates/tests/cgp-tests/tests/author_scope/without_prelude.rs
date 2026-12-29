@@ -6,7 +6,7 @@
 //! mutable extractor of an empty variant, both of which `cgp` cannot name without `alloc`, and
 //! `Sized` for `?Sized`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#names-of-the-standard-library.
 
 #![no_implicit_prelude]
 

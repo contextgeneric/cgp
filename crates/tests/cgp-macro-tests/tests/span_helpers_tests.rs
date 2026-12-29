@@ -6,6 +6,6 @@
 //! rather than the spans they set. The spans can be checked only end to end, by the location tests
 //! of a macro that uses the helpers.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#spans.
+//! See cgp-knowledge-base/cgp/implementation/spans.md.
 
 pub mod span_helpers;

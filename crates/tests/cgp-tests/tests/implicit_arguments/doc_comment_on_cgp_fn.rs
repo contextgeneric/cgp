@@ -7,7 +7,7 @@
 //! with no doc leaves the method with a generated line too, which
 //! `doc_comment_on_cgp_fn_without_doc` pins.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#doc-comments-on-generated-items.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#doc-comments.
 
 // The doc comment inside the invocation is consumed by the macro, which emits it
 // on the generated items, so rustdoc never sees it here.

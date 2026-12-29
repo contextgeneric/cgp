@@ -6,7 +6,7 @@
 //! provider trait, whose generated line naming its component key follows the
 //! user's doc after an empty line; the impls carry only the user's doc.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#doc-comments-on-generated-items.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#doc-comments.
 
 // The doc comment inside the invocation is consumed by the macro, which emits it
 // on the generated items, so rustdoc never sees it here.
