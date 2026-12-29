@@ -2,7 +2,7 @@
 //! `#[cgp_impl]` header. This test checks that choice directly, since the provider rewrite turns an
 //! emitted `Self` into the same text, and the integration tests cannot tell the choices apart.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/cgp_impl.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md.
 
 use cgp_macro_core::types::cgp_impl::ItemCgpImpl;
 use cgp_macro_core::visitors::QualifiedSelf;
