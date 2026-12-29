@@ -8,7 +8,7 @@ use syn::{
 };
 
 use crate::functions::{parse_variant_fields, reject_non_empty_attributes};
-use crate::types::cgp_data::variants_to_sum_type;
+use crate::types::shape::enum_shape;
 
 /// The `Enum!` macro: the body of an enum, held as the `syn::Variant` list the enum
 /// declaration would have.
@@ -25,7 +25,7 @@ impl EnumType {
     /// entries ending in `Void`, each payload encoded by the `Struct!` rules.
     /// Expands the shape into a `Fields` type.
     pub fn eval(&self) -> syn::Result<Type> {
-        variants_to_sum_type(&self.variants, &TokenStream::new())
+        enum_shape(&self.variants, &TokenStream::new())
     }
 }
 

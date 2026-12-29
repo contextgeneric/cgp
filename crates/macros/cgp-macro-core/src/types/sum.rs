@@ -1,11 +1,10 @@
-use quote::quote;
 use syn::Type;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
 
-use crate::exports::{Either, Void};
 use crate::functions::parse_internal;
+use crate::types::shape::either_type;
 
 /// The parsed `Sum!` list.
 pub struct SumType {
@@ -16,15 +15,7 @@ pub struct SumType {
 impl SumType {
     /// Expands the list into nested `Either` types.
     pub fn eval(&self) -> syn::Result<Type> {
-        let mut out = quote!(#Void);
-
-        for ty in self.types.iter().rev() {
-            out = quote! {
-                #Either< #ty, #out >
-            };
-        }
-
-        parse_internal(out)
+        parse_internal(either_type(&self.types))
     }
 }
 

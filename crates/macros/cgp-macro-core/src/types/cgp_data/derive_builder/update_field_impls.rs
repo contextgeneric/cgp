@@ -1,15 +1,13 @@
 use quote::quote;
 use syn::punctuated::Punctuated;
-use syn::spanned::Spanned;
 use syn::token::Comma;
 use syn::{FieldValue, GenericArgument, Ident, ItemImpl, ItemStruct, Type};
 
 use crate::exports::{MapType, UpdateField};
 use crate::functions::override_item_span;
 use crate::parse_internal;
-use crate::types::cgp_data::{
-    field_to_member, field_to_tag, field_value_expr, index_to_generic_ident, to_generic_args,
-};
+use crate::types::cgp_data::{field_value_expr, index_to_generic_ident, to_generic_args};
+use crate::types::shape::{Entry, field_entries};
 
 /// Derives the `UpdateField` impls for a builder.
 pub fn derive_update_field_impls(
@@ -20,16 +18,23 @@ pub fn derive_update_field_impls(
 
     let base_generic_args = to_generic_args(&context_struct.generics)?;
 
-    for (current_index, current_field) in context_struct.fields.iter().enumerate() {
-        let value_type = &current_field.ty;
+    let entries = field_entries(&context_struct.fields);
+
+    for (current_index, current) in entries.iter().enumerate() {
+        let Entry {
+            tag,
+            ty,
+            member,
+            span,
+        } = current;
 
         let mut generics = context_struct.generics.clone();
         let mut source_generic_args = base_generic_args.args.clone();
         let mut output_generic_args = base_generic_args.args.clone();
         let mut builder_fields = <Punctuated<FieldValue, Comma>>::new();
 
-        for (other_index, other_field) in context_struct.fields.iter().enumerate() {
-            let field_member = field_to_member(other_index, other_field);
+        for (other_index, other) in entries.iter().enumerate() {
+            let field_member = &other.member;
 
             if other_index != current_index {
                 let generic_param_name = index_to_generic_ident(other_index);
@@ -58,7 +63,10 @@ pub fn derive_update_field_impls(
                     __M2__: #MapType
                 });
 
-                builder_fields.push(field_value_expr(field_member, quote! { __value__ })?);
+                builder_fields.push(field_value_expr(
+                    field_member.clone(),
+                    quote! { __value__ },
+                )?);
             }
         }
 
@@ -70,18 +78,14 @@ pub fn derive_update_field_impls(
             #builder_ident < #output_generic_args >
         };
 
-        let tag_type = field_to_tag(current_index, current_field);
-
         let (impl_generics, _, where_clause) = generics.split_for_impl();
 
-        let member = field_to_member(current_index, current_field);
-
         let item_impl = parse_internal! {
-            impl #impl_generics #UpdateField< #tag_type, __M2__ >
+            impl #impl_generics #UpdateField< #tag, __M2__ >
                 for #source_type
             #where_clause
             {
-                type Value = #value_type;
+                type Value = #ty;
 
                 type Mapper = __M1__;
 
@@ -89,7 +93,7 @@ pub fn derive_update_field_impls(
 
                 fn update_field(
                     self,
-                    _tag: ::core::marker::PhantomData< #tag_type >,
+                    _tag: ::core::marker::PhantomData< #tag >,
                     __value__: __M2__::Map<Self::Value>,
                 ) -> (__M1__::Map<Self::Value>, Self::Output) {
                     (
@@ -105,11 +109,7 @@ pub fn derive_update_field_impls(
         // Point an error on this per-field impl at the field the user wrote
         // rather than at the whole derive. See
         // cgp-knowledge-base/cgp/implementation/README.md#spans.
-        let field_span = current_field
-            .ident
-            .as_ref()
-            .map_or_else(|| current_field.span(), |ident| ident.span());
-        item_impls.push(override_item_span(field_span, &item_impl)?);
+        item_impls.push(override_item_span(*span, &item_impl)?);
     }
 
     Ok(item_impls)

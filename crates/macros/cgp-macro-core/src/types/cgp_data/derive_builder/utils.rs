@@ -1,11 +1,9 @@
 use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, format_ident, quote};
-use syn::spanned::Spanned;
 use syn::token::Colon;
-use syn::{AngleBracketedGenericArguments, Field, FieldValue, Generics, Ident, Member, parse2};
+use syn::{AngleBracketedGenericArguments, FieldValue, Generics, Ident, Member, parse2};
 
 use crate::functions::parse_internal;
-use crate::types::field::{FieldName, Index, Symbol};
 
 /// Renders a generic list as angle-bracketed arguments.
 pub fn to_generic_args(generics: &Generics) -> syn::Result<AngleBracketedGenericArguments> {
@@ -13,25 +11,6 @@ pub fn to_generic_args(generics: &Generics) -> syn::Result<AngleBracketedGeneric
         parse2(quote! { < > })
     } else {
         parse2(generics.split_for_impl().1.to_token_stream())
-    }
-}
-
-/// The member a field is accessed by.
-pub fn field_to_member(index: usize, field: &Field) -> Member {
-    match &field.ident {
-        Some(ident) => Member::Named(ident.clone()),
-        None => Member::Unnamed(index.into()),
-    }
-}
-
-/// The type-level tag a field is named by.
-pub fn field_to_tag(index: usize, field: &Field) -> FieldName {
-    match &field.ident {
-        Some(ident) => FieldName::Ident(Symbol::from_ident(ident.clone())),
-        None => FieldName::Index(Index {
-            index,
-            span: field.span(),
-        }),
     }
 }
 

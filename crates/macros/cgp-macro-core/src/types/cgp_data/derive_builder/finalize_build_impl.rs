@@ -6,7 +6,8 @@ use syn::{FieldValue, Ident, ItemImpl, ItemStruct, Type};
 use crate::exports::{FinalizeBuild, IsPresent};
 use crate::functions::override_item_span;
 use crate::parse_internal;
-use crate::types::cgp_data::{field_to_member, field_value_expr, to_generic_args};
+use crate::types::cgp_data::{field_value_expr, to_generic_args};
+use crate::types::shape::{Entry, field_entries};
 
 /// Derives the `FinalizeBuild` impl for a builder.
 pub fn derive_finalize_build_impl(
@@ -20,17 +21,12 @@ pub fn derive_finalize_build_impl(
 
     let mut builder_fields = <Punctuated<FieldValue, Comma>>::new();
 
-    for (i, field) in context_struct.fields.iter().enumerate() {
+    for Entry { member, .. } in field_entries(&context_struct.fields) {
         generic_args.args.push(parse_internal! {
             #IsPresent
         });
 
-        let field_member = field_to_member(i, field);
-
-        builder_fields.push(field_value_expr(
-            field_member.clone(),
-            quote! { self. #field_member },
-        )?);
+        builder_fields.push(field_value_expr(member.clone(), quote! { self. #member })?);
     }
 
     let (impl_generics, _, where_clause) = generics.split_for_impl();

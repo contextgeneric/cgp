@@ -3,11 +3,11 @@ use quote::{format_ident, quote};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::token::Comma;
-use syn::{Error, Fields, ItemEnum, ItemImpl, Variant};
+use syn::{Error, Fields, ItemEnum, ItemImpl, Member, Variant};
 
 use crate::exports::{Either, HasFields, ToFields};
 use crate::functions::parse_internal;
-use crate::types::cgp_data::{FieldLabel, derive_to_fields_constructor};
+use crate::types::shape::{Entry, Payload};
 
 /// Derives the `ToFields` impl for an enum.
 pub fn derive_to_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl> {
@@ -45,20 +45,18 @@ pub fn derive_to_fields_match_arms(
     for variant in variants.iter() {
         let variant_ident = &variant.ident;
 
-        let constructor = derive_to_fields_constructor(&variant.fields, |label| match label {
-            FieldLabel::Named(label) => quote! {
-                ::core::convert::Into::into(#label)
-            },
-            FieldLabel::Unnamed(label) => {
-                let field_name =
-                    format_ident!("field_{}", label.base10_digits(), span = label.span());
+        let payload = Payload::of_variant(&variant.fields);
+        let is_bare = matches!(payload, Payload::Bare(_));
 
-                quote! {
-                    ::core::convert::Into::into(#field_name)
-                }
+        let constructor = payload.to_value(|Entry { member, span, .. }| match member {
+            Member::Named(name) => quote!(#name),
+            Member::Unnamed(_) if is_bare => quote!(field),
+            Member::Unnamed(index) => {
+                let name = format_ident!("field_{}", index.index, span = *span);
+
+                quote!(#name)
             }
-            FieldLabel::None => quote! { field },
-        })?;
+        });
 
         let variant_args = extract_variant_args(&variant.fields)?;
 

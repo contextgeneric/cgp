@@ -1,11 +1,10 @@
-use quote::quote;
 use syn::Expr;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
 
-use crate::exports::{Cons, Nil};
 use crate::functions::parse_internal;
+use crate::types::shape::cons_expr;
 
 /// The value-level `product!` macro: a list of expression items that folds into a
 /// `Cons(..)`/`Nil` value expression. The type-level counterpart is `ProductType`.
@@ -19,15 +18,7 @@ impl ProductExpr {
     /// constructor, yielding a value expression (not a type).
     /// Expands the list into nested `Cons` values.
     pub fn eval(&self) -> syn::Result<Expr> {
-        let mut out = quote!(#Nil);
-
-        for expr in self.exprs.iter().rev() {
-            out = quote! {
-                #Cons(#expr, #out)
-            };
-        }
-
-        parse_internal(out)
+        parse_internal(cons_expr(&self.exprs))
     }
 }
 
