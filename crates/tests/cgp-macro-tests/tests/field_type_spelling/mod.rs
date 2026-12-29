@@ -37,11 +37,14 @@ fn assert_same_read(spelled: &TokenStream, plain: &TokenStream) {
 
 // Property: for every form of a read, a type in a group or in parentheses, also in both, gives the
 // field type, the form, and the mutability of the type inside.
+// Concern: a borrow with a written lifetime compiles by value too, so a hidden one could go unseen.
+// Handled: a lifetime does not decide the form, so `(&'static str)` is a borrow too.
 #[test]
 fn an_enclosed_type_reads_as_the_type_inside() {
     for plain in [
         quote!(&str),
         quote!(&mut str),
+        quote!(&'static str),
         quote!(&[u8]),
         quote!(&mut [u8]),
         quote!(&String),
