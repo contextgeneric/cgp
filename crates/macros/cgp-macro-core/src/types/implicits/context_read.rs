@@ -45,8 +45,9 @@ impl ContextReadError {
 
 /// Checks a function's reads from the context, one for each implicit argument.
 ///
-/// A mutable read borrows the whole context for the rest of the body, so an impl with another read
-/// beside it would borrow the context mutably and immutably at once. Shared reads combine freely.
+/// A mutable read borrows the whole context while the argument is in use, so a second borrow would
+/// conflict with it. An owned read counts as shared here, although it holds no borrow once it is
+/// done. Shared reads combine freely.
 ///
 /// Postcondition: `NoReceiver` exactly when `has_receiver` is false and some read is not `None`;
 /// otherwise `MutableNotAlone` exactly when a read is `Mutable` and another one is not `None`.
