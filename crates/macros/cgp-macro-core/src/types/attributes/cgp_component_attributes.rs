@@ -125,13 +125,13 @@ impl CgpComponentAttributes {
                     // rewrite; left in place, the compiler would report an unknown attribute.
                     return Err(syn::Error::new_spanned(
                         &attribute,
-                        "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition",
+                        "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]` module, not a trait definition",
                     ));
                 } else if ident == "handle_log" {
                     // `#[handle_log]` rewrites a body too, which a trait definition lacks.
                     return Err(syn::Error::new_spanned(
                         &attribute,
-                        "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition",
+                        "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]` module, not a trait definition",
                     ));
                 } else if ident == "derive_delegate" {
                     let derive_delegate_attribute =

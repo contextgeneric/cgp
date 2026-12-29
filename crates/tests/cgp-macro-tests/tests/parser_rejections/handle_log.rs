@@ -138,7 +138,7 @@ fn rejects_repeated_attribute_and_arguments() {
     });
 }
 
-const ON_TRAIT: &str = "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition";
+const ON_TRAIT: &str = "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]` module, not a trait definition";
 
 // Property: for all trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
 // `#[cgp_auto_getter]`, a trait carrying `#[handle_log]` is rejected with the message this test
