@@ -213,7 +213,6 @@ name = "cgp-macro-lib"
 version = "0.8.0"
 dependencies = [
  "cgp-macro-core",
- "itertools",
  "proc-macro2",
  "quote",
  "syn 2.0.119",

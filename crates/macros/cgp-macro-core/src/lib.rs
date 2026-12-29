@@ -4,7 +4,7 @@
 //! See [`#[cgp_component]`](https://contextgeneric.dev/docs/reference/macros/cgp_component) and [`#[cgp_impl]`](https://contextgeneric.dev/docs/reference/macros/cgp_impl) for the macros it builds.
 #![warn(missing_docs)]
 
-/// The re-exports the macro crates use.
+/// The markers of the `cgp` items that the macros write, each printing the item's path.
 pub mod exports;
 /// The shared parsing and code-generation helpers.
 pub mod functions;
@@ -16,7 +16,8 @@ pub mod names;
 pub mod traits;
 /// The AST types for the macros.
 pub mod types;
-/// The vendored third-party helpers.
+/// The items of `quote` and `proc-macro2` that the exported helper macros name, so that a crate
+/// which calls such a macro needs neither for it.
 pub mod vendor;
 /// The visitors that rewrite the parsed items.
 pub mod visitors;
