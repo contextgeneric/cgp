@@ -19,6 +19,9 @@ pub type MatchWithFieldHandlers<Provider = UseContext> =
 /// The convenience matcher that builds the per-variant handler list from an enum's own variants and
 /// passes each payload to one provider as a bare value.
 ///
+/// `UseDispatch` in `cgp::core::component` does the same for an enum that a context wires, and also
+/// serves the fallible components.
+///
 /// See
 /// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers).
 pub type MatchWithValueHandlers<Provider = UseContext> =
