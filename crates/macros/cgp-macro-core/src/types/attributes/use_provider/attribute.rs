@@ -1,45 +1,35 @@
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
-use syn::token::{Colon, Plus};
-use syn::{Type, TypeParamBound, WherePredicate};
+use syn::token::{Colon, Comma, Plus};
+use syn::{
+    Error, GenericArgument, Path, PathArguments, Type, TypeParamBound, WherePredicate, parse_quote,
+};
 
 use crate::parse_internal;
-use crate::types::ident::PathWithTypeArgs;
 
-/// One `#[use_provider]` import.
+/// One provider of a `#[use_provider]` list, with its bounds.
 #[derive(Clone)]
 pub struct UseProviderAttribute {
-    /// The context type.
-    pub context_type: Type,
     /// The provider type.
     pub provider_type: Type,
     /// The colon between the provider and its bounds.
     pub colon: Colon,
-    /// The provider trait bounds.
-    pub provider_trait_bounds: Punctuated<PathWithTypeArgs, Plus>,
+    /// The bounds as the author writes them, whose provider traits leave the context out.
+    pub bounds: Punctuated<TypeParamBound, Plus>,
 }
 
 impl UseProviderAttribute {
-    /// Builds the bounds with the context as the leading argument.
+    /// Builds the bounds with the context as the leading type argument of each trait.
     pub fn to_type_param_bounds(
         &self,
         context_type: &Type,
     ) -> syn::Result<Punctuated<TypeParamBound, Plus>> {
-        let mut bounds = Punctuated::<TypeParamBound, Plus>::new();
+        let mut bounds = self.bounds.clone();
 
-        for bound in &self.provider_trait_bounds {
-            let mut bound = bound.clone();
-            // Insert the context as the inner provider bound's leading type
-            // argument. Position 0 sits ahead of any lifetime argument, which the
-            // `parse_internal(#bound)` re-parse below normalizes (`syn` re-emits
-            // lifetimes first). See cgp-knowledge-base/cgp/implementation/README.md,
-            // "Generic-parameter insertion and lifetime ordering".
-            bound
-                .type_args
-                .args
-                .insert(0, parse_internal!(#context_type));
-
-            bounds.push(parse_internal!(#bound));
+        for bound in &mut bounds {
+            if let TypeParamBound::Trait(bound) = bound {
+                insert_context(&mut bound.path, context_type)?;
+            }
         }
 
         Ok(bounds)
@@ -50,6 +40,9 @@ impl UseProviderAttribute {
         let provider_type = &self.provider_type;
         let bounds = self.to_type_param_bounds(context_type)?;
 
+        // The re-parse puts a lifetime argument back in front of the context. See
+        // cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion and
+        // lifetime ordering".
         let predicate = parse_internal! {
             #provider_type: #bounds
         };
@@ -58,19 +51,50 @@ impl UseProviderAttribute {
     }
 }
 
+/// Inserts the context as the first argument of the path's last segment.
+fn insert_context(path: &mut Path, context_type: &Type) -> syn::Result<()> {
+    let Some(segment) = path.segments.last_mut() else {
+        return Ok(());
+    };
+
+    match &mut segment.arguments {
+        PathArguments::None => {
+            segment.arguments = PathArguments::AngleBracketed(parse_quote!( <#context_type> ));
+        }
+        PathArguments::AngleBracketed(arguments) => {
+            let context = GenericArgument::Type(context_type.clone());
+            arguments.args.insert(0, context);
+        }
+        PathArguments::Parenthesized(arguments) => {
+            return Err(Error::new_spanned(
+                arguments,
+                "parenthesized generic arguments (`Fn(A) -> B`) are not allowed",
+            ));
+        }
+    }
+
+    Ok(())
+}
+
 impl Parse for UseProviderAttribute {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let context_type = parse_internal!(Self);
         let provider_type = input.parse()?;
+        let colon = input.parse()?;
 
-        let colon: Colon = input.parse()?;
-        let provider_trait_bounds = Punctuated::parse_terminated(input)?;
+        // A comma ends the bounds, since it starts the next provider of the list.
+        let mut bounds = Punctuated::new();
+        while !input.is_empty() && !input.peek(Comma) {
+            bounds.push_value(input.parse()?);
+            if !input.peek(Plus) {
+                break;
+            }
+            bounds.push_punct(input.parse()?);
+        }
 
         Ok(Self {
-            context_type,
             provider_type,
             colon,
-            provider_trait_bounds,
+            bounds,
         })
     }
 }
