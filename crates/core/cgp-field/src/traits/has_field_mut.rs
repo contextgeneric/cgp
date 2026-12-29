@@ -4,7 +4,7 @@ use core::ops::DerefMut;
 use crate::traits::{FieldGetter, HasField};
 
 /// Mutable tag-keyed field access, letting an implementation change a field of a context it cannot
-/// name, as the mutable counterpart of HasField.
+/// name, as the mutable counterpart of `HasField`.
 ///
 /// See
 /// [`HasFieldMut`](https://contextgeneric.dev/docs/reference/traits/field-access/has_field_mut).
@@ -13,8 +13,8 @@ pub trait HasFieldMut<Tag>: HasField<Tag> {
     fn get_field_mut(&mut self, tag: PhantomData<Tag>) -> &mut Self::Value;
 }
 
-/// The provider-side form of HasFieldMut: a getter with a &mut self method takes any MutFieldGetter
-/// provider, such as UseField, through WithProvider.
+/// The provider-side form of `HasFieldMut`: a getter with a `&mut self` method takes any
+/// `MutFieldGetter` provider, such as `UseField`, through `WithProvider`.
 ///
 /// See
 /// [`MutFieldGetter`](https://contextgeneric.dev/docs/reference/traits/field-access/mut_field_getter).

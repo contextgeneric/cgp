@@ -12,8 +12,12 @@ use crate::{
     TryComputerRefComponent, TryPromote,
 };
 
-// Over a `Computer`.
 delegate_components! {
+    /// Serves the other seven computing components from a `Computer`, whose output the fallible
+    /// ones return as a success.
+    ///
+    /// See
+    /// [`PromoteComputer`](https://contextgeneric.dev/docs/reference/providers/handler/promote_computer).
     <Provider>
     new PromoteComputer<Provider> {
         ComputerRefComponent: PromoteRef<Provider>,
@@ -26,8 +30,12 @@ delegate_components! {
     }
 }
 
-// Over a `Computer` whose output is a `Result` with the context's error.
 delegate_components! {
+    /// Serves the other seven computing components from a `Computer` whose output is a `Result`
+    /// with the context's error, which the fallible ones return as theirs.
+    ///
+    /// See
+    /// [`PromoteTryComputer`](https://contextgeneric.dev/docs/reference/providers/handler/promote_try_computer).
     <Provider>
     new PromoteTryComputer<Provider> {
         TryComputerComponent: TryPromote<Provider>,
@@ -43,8 +51,12 @@ delegate_components! {
     }
 }
 
-// Over a `Producer`, which `Promote` makes a `Computer`.
 delegate_components! {
+    /// Serves the eight computing components from a `Producer`, whose value they return for every
+    /// input.
+    ///
+    /// See
+    /// [`PromoteProducer`](https://contextgeneric.dev/docs/reference/providers/handler/promote_producer).
     <Provider>
     new PromoteProducer<Provider> {
         ComputerComponent: Promote<Provider>,
@@ -61,8 +73,12 @@ delegate_components! {
     }
 }
 
-// Over a `Producer` whose output is a `Result` with the context's error.
 delegate_components! {
+    /// Serves the eight computing components from a `Producer` whose output is a `Result` with the
+    /// context's error, which the fallible ones return as theirs.
+    ///
+    /// See
+    /// [`PromoteTryProducer`](https://contextgeneric.dev/docs/reference/providers/handler/promote_try_producer).
     <Provider>
     new PromoteTryProducer<Provider> {
         ComputerComponent: Promote<Provider>,
@@ -79,8 +95,12 @@ delegate_components! {
     }
 }
 
-// Over an `AsyncComputer`.
 delegate_components! {
+    /// Serves the other three async components from an `AsyncComputer`, whose output the fallible
+    /// ones return as a success.
+    ///
+    /// See
+    /// [`PromoteAsyncComputer`](https://contextgeneric.dev/docs/reference/providers/handler/promote_async_computer).
     <Provider>
     new PromoteAsyncComputer<Provider> {
         AsyncComputerRefComponent: PromoteRef<Provider>,
@@ -89,8 +109,12 @@ delegate_components! {
     }
 }
 
-// Over an `AsyncComputer` whose output is a `Result` with the context's error.
 delegate_components! {
+    /// Serves the other three async components from an `AsyncComputer` whose output is a `Result`
+    /// with the context's error, which the fallible ones return as theirs.
+    ///
+    /// See
+    /// [`PromoteHandler`](https://contextgeneric.dev/docs/reference/providers/handler/promote_handler).
     <Provider>
     new PromoteHandler<Provider> {
         AsyncComputerRefComponent: PromoteRef<Provider>,

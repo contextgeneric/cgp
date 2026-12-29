@@ -6,8 +6,8 @@ use cgp_macro::cgp_provider;
 use crate::TypeProviderComponent;
 use crate::traits::TypeProvider;
 
-/// The type provider that resolves an abstract type by looking its tag up in a delegate_components!
-/// table, instead of fixing it to one concrete type.
+/// The type provider that resolves an abstract type by looking its tag up in a
+/// `delegate_components!` table, instead of fixing it to one concrete type.
 ///
 /// See
 /// [`UseDelegatedType`](https://contextgeneric.dev/docs/reference/providers/use_delegated_type).

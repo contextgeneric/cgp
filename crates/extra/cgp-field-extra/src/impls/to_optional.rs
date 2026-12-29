@@ -1,8 +1,8 @@
 use cgp_field::impls::{IsNothing, IsOptional, IsPresent};
 use cgp_field::traits::{HasBuilder, TransformMap, TransformMapFields};
 
-/// Start a builder whose every field is an Option, set in any order and as often as you like, with
-/// the choice of ending deferred to the finalize call.
+/// Start a builder whose every field is an `Option`, set in any order and as often as you like,
+/// with the choice of ending deferred to the finalize call.
 ///
 /// See
 /// [`HasOptionalBuilder`](https://contextgeneric.dev/docs/reference/traits/optional/has_optional_builder).

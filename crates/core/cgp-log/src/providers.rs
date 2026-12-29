@@ -3,8 +3,11 @@ use cgp_macro::cgp_impl;
 use crate::{CanLog, Logger, LoggerComponent, LoggerWithContext, LoggerWithContextComponent};
 
 /// Discards every log call. Both its loggers do nothing, and its filter, implemented in
-/// `cgp-log-extra`, answers `false`, so wiring a level's filter to it removes that level's calls at
-/// compile time, field expressions included.
+/// `cgp-log-extra`, answers `false`.
+///
+/// With a level's filter wired to it, a call at that level never runs, and neither do the
+/// expressions of its fields. An optimized build leaves the call's code out. A build without
+/// optimization can still hold it, the text of the message included.
 pub struct IgnoreLog;
 
 #[cgp_impl(IgnoreLog)]

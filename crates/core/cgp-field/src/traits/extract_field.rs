@@ -4,7 +4,7 @@ use core::marker::PhantomData;
 use crate::types::Void;
 
 /// Turn an enum into the extractor the variant-narrowing traits operate on, and back, since
-/// ExtractField narrows an extractor rather than an enum.
+/// `ExtractField` narrows an extractor rather than an enum.
 ///
 /// See [`HasExtractor`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor).
 pub trait HasExtractor {
@@ -33,8 +33,8 @@ pub trait HasExtractorRef {
     fn extractor_ref(&self) -> Self::ExtractorRef<'_>;
 }
 
-/// Obtain an extractor that borrows an enum mutably, so a named variant's payload can be changed in
-/// place without consuming or rebuilding the value.
+/// Obtain an extractor that borrows an enum mutably, so a named variant's payload can be changed
+/// in place without consuming or rebuilding the value.
 ///
 /// See
 /// [`HasExtractorMut`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_mut).
@@ -85,7 +85,7 @@ impl FinalizeExtract for Infallible {
     }
 }
 
-/// Collapse the Result the last step of an extraction chain returns, returning the payload and
+/// Collapse the `Result` the last step of an extraction chain returns, returning the payload and
 /// discharging the uninhabited remainder at the type level.
 ///
 /// See

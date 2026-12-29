@@ -10,5 +10,5 @@ pub mod exports;
 pub mod functions;
 /// The AST types for the extra macros.
 pub mod types;
-/// The visitors that rewrite the parsed items.
+/// The visitor that searches a type for an `impl Trait`.
 pub mod visitors;

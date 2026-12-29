@@ -9,7 +9,7 @@ use crate::providers::matchers::to_field_handlers::{HasFieldHandlers, MapExtract
 use crate::{HandleFieldValue, MatchWithHandlers, MatchWithHandlersMut, MatchWithHandlersRef};
 
 /// The convenience matcher that builds the per-variant handler list from an enum's variants and
-/// passes each payload as a Field tagged with its variant name.
+/// passes each payload as a `Field` tagged with its variant name.
 ///
 /// See
 /// [`MatchWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_field_handlers).

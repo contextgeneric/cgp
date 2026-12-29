@@ -14,8 +14,6 @@ use proc_macro::TokenStream;
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::extra::handler::{CanProduce, ProducerComponent};
 /// use cgp::prelude::*;
 ///
@@ -38,6 +36,10 @@ use proc_macro::TokenStream;
 /// The function is synchronous, and has neither generic parameters nor an `impl Trait` as its
 /// return type.
 ///
+/// The provider is `pub` whatever the function is, so that a `pub` context can use it. Each type in
+/// its output therefore has to be `pub` too. A `pub` type in a private module does not leave that
+/// module by this.
+///
 /// See the [reference].
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_producer
@@ -59,8 +61,6 @@ pub fn cgp_producer(attr: TokenStream, body: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::extra::handler::{CanCompute, ComputerComponent};
 /// use cgp::prelude::*;
 ///
@@ -81,6 +81,10 @@ pub fn cgp_producer(attr: TokenStream, body: TokenStream) -> TokenStream {
 /// ```
 ///
 /// The function cannot read the context. Write a provider with `#[cgp_impl]` where it has to.
+///
+/// The provider is `pub` whatever the function is, so that a `pub` context can use it. Each type in
+/// its output therefore has to be `pub` too. A `pub` type in a private module does not leave that
+/// module by this.
 ///
 /// See the [reference].
 ///

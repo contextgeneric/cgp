@@ -5,8 +5,8 @@ use cgp::prelude::*;
 
 use crate::UseInputDelegate;
 
-/// The general handler-family component: an async computation that can fail, returning a Result in
-/// the context's error type. Simpler members promote into it.
+/// The general handler-family component: an async computation that can fail, returning a `Result`
+/// in the context's error type. Simpler members promote into it.
 ///
 /// See [`CanHandle`](https://contextgeneric.dev/docs/reference/components/handler/handler).
 #[async_trait]

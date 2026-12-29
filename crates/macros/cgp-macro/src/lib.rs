@@ -830,8 +830,6 @@ pub fn cgp_auto_dispatch(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::traits::HasField;
 /// use cgp::prelude::*;
 ///
@@ -1012,8 +1010,6 @@ pub fn Enum(body: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::base::types::PathCons;
 /// use cgp::core::field::types::Nil;
 /// use cgp::prelude::*;
@@ -1114,8 +1110,6 @@ pub fn derive_has_fields(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
 /// use cgp::prelude::*;
 ///
@@ -1152,8 +1146,6 @@ pub fn derive_builder(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::traits::{ExtractField, FinalizeExtractResult, HasExtractor};
 /// use cgp::prelude::*;
 ///
@@ -1199,8 +1191,6 @@ pub fn derive_extractor(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::traits::FromVariant;
 /// use cgp::prelude::*;
 ///
@@ -1236,8 +1226,6 @@ pub fn derive_from_variant(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::impls::CanUpcast;
 /// use cgp::prelude::*;
 ///
@@ -1278,8 +1266,6 @@ pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::impls::CanBuildFrom;
 /// use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
 /// use cgp::prelude::*;
@@ -1321,8 +1307,6 @@ pub fn derive_cgp_record(item: TokenStream) -> TokenStream {
 /// # Example
 ///
 /// ```rust
-/// use core::marker::PhantomData;
-///
 /// use cgp::core::field::impls::{CanBuildFrom, CanUpcast};
 /// use cgp::core::field::traits::{FinalizeBuild, HasBuilder};
 /// use cgp::prelude::*;

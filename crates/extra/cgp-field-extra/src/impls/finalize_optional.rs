@@ -9,7 +9,7 @@ use cgp_field::types::{Cons, Field, Nil};
 use super::MissingField;
 
 /// End an optional build at run time: the concrete struct if every field holds a value, or the
-/// first missing field as an Err.
+/// first missing field as an `Err`.
 ///
 /// See
 /// [`FinalizeOptional`](https://contextgeneric.dev/docs/reference/traits/optional/finalize_optional).
