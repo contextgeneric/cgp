@@ -3,9 +3,7 @@ use proc_macro2::TokenStream;
 use quote::ToTokens;
 use syn::parse2;
 
-/// A type-level string, used as the tag that names a struct field in CGP's field-access traits.
-///
-/// See [`Symbol`](https://contextgeneric.dev/docs/reference/macros/symbol).
+/// Expands `Symbol!`, which `cgp-macro` exports and documents.
 #[allow(non_snake_case)]
 pub fn Symbol(body: TokenStream) -> syn::Result<TokenStream> {
     let symbol: Symbol = parse2(body)?;

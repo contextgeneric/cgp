@@ -21,5 +21,10 @@ default = []
 syn                     = { version = "2.0.119", features = [ "full", "extra-traits" ] }
 cgp-macro-lib           = { workspace = true }
 
+# The examples in the documentation use the macros through `cgp`. The entry has no version, so cargo
+# leaves it out of the published manifest.
+[dev-dependencies]
+cgp = { path = "../../main/cgp" }
+
 [package.metadata.docs.rs]
 all-features = true

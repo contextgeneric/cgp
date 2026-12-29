@@ -50,6 +50,10 @@ errors stay spanned:
 - Keep the staged `preprocess` → `eval` → `to_items` pipeline.
 - Define a custom keyword with `define_keyword!` and `IsKeyword`.
 - Rewrite ASTs with `VisitMut` visitors, never with string manipulation.
+- Document a macro in the crate that exports it: what it does, one example that runs as a doctest,
+  and the link to its reference page.
+- Name `cgp` in the exporting crates by its path alone, as the dev-dependency that the examples use.
+  With a version, it would have to be published before them.
 - Put parser corner cases and rejection cases in `cgp-macro-tests`, and a macro's expansion snapshot
   in the `cgp-tests` target that owns its feature, following the
   [test suite's rules](../tests/README.md#rules-for-the-test-suite).

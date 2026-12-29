@@ -3,8 +3,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::ItemTrait;
 
-/// `#[cgp_component]` entry point: parse the attribute args and the trait, then
-/// run the `preprocess → eval → to_items` pipeline and emit the derived items.
+/// Expands `#[cgp_component]`, which `cgp-macro` exports and documents.
 pub fn cgp_component(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
     let args: CgpComponentArgs = syn::parse2(attr)?;
     let item_trait: ItemTrait = syn::parse2(item)?;

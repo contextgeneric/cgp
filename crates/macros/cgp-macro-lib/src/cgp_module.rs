@@ -3,10 +3,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Ident, ItemMod, parse2};
 
-/// Turn an inline module into one trait with a single blanket implementation, whose methods are
-/// the module's functions and whose associated types are its public types.
-///
-/// See [`cgp_module`](https://contextgeneric.dev/docs/reference/macros/cgp_module).
+/// Expands `#[cgp_module]`, which `cgp-macro` exports and documents.
 pub fn cgp_module(attr: TokenStream, body: TokenStream) -> syn::Result<TokenStream> {
     let item_mod: ItemMod = parse2(body)?;
 
