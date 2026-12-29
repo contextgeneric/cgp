@@ -57,8 +57,8 @@ impl PrefixAttribute {
         override_item_span(self.path.span(), &item_impl)
     }
 
-    /// Rejects a path that ends in the marker, which `to_namespace_impl` adds: the route would hold
-    /// it twice, and entries at the path that the author wrote would lie beside it.
+    /// Rejects a path that ends in the marker, which `to_namespace_impl` adds. The route would hold
+    /// it twice, and no entry at the author's path would match a component with type parameters.
     fn check_last_segment(&self, marker: &Ident) -> syn::Result<()> {
         if let Some(PathElement::Type(Type::Path(last))) = self.path.elements.last()
             && last.path.segments.len() == 1

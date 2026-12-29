@@ -145,8 +145,8 @@ fn rejects_uses_attribute() {
 }
 
 /// The attribute adds the component's marker to the path, so a path that ends in
-/// the marker would hold it twice, and the entries that the author writes at
-/// `@app.GreeterComponent` would lie beside the route.
+/// the marker would hold it twice. For a component with type parameters, an entry
+/// such as `@app.GreeterComponent.String` would then not match the route.
 #[test]
 fn rejects_prefix_that_ends_in_the_marker() {
     for (args, path) in [
