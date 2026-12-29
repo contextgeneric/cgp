@@ -84,6 +84,8 @@ per part of the macros it checks:
   impl predicates, and builder steps' signatures.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
+- `field_type_spelling` for how a field type reads when it is in parentheses, in the invisible
+  group of a `macro_rules!` fragment, or named by a path.
 - `implicit_read` for the getter table that the `#[implicit]` read decision follows.
 - `implicit_source` for the decisions on what an `#[implicit]` argument reads from: the forms of
   the attribute, the argument that a source names, the type that has the field, which arguments may

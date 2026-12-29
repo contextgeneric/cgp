@@ -25,18 +25,24 @@ pub fn parse_field_type(
 /// by the `WithProvider` adapter, which expects the field type itself. A mutable
 /// `Option<&mut str>` keeps the `Option<String>` field either way, because the
 /// shared-borrowing `OptionAsRef` has no mutable counterpart.
+///
+/// Property: the result for a type in parentheses or in a `$t:ty` fragment's
+/// invisible group, and for one whose referent is, equals that for the type inside.
 pub fn parse_field_type_with(
     return_type: &Type,
     receiver_mut: &Option<Mut>,
     borrow_str: bool,
 ) -> syn::Result<(Type, FieldMode, Option<Mut>)> {
-    match &return_type {
+    let return_type = ungrouped(return_type);
+
+    match return_type {
         Type::Reference(type_ref) => {
             require_mut_receiver(type_ref, receiver_mut)?;
 
             let field_mut = type_ref.mutability;
+            let referent = ungrouped(&type_ref.elem);
 
-            if type_ref.elem.as_ref() == &parse_internal! { str } {
+            if referent == &parse_internal! { str } {
                 if borrow_str {
                     // A `&str` reads any `AsRef<str>` field with `.as_ref()`, so a
                     // `String`, a `Cow<str>`, or a `Box<str>` field all work, and
@@ -52,7 +58,7 @@ pub fn parse_field_type_with(
 
                     Ok((field_type, FieldMode::Str, field_mut))
                 }
-            } else if let Type::Slice(slice) = type_ref.elem.as_ref() {
+            } else if let Type::Slice(slice) = referent {
                 // A shared `&[T]` reads any `AsRef<[T]>` field with `.as_ref()`; a
                 // `&mut [T]` reads any `AsMut<[T]>` field with `.as_mut()`. Both use
                 // `FieldMode::Slice`; the mutability carried alongside selects the
@@ -61,9 +67,7 @@ pub fn parse_field_type_with(
 
                 Ok((field_type, FieldMode::Slice, field_mut))
             } else {
-                let field_type = type_ref.elem.as_ref().clone();
-
-                Ok((field_type, FieldMode::Reference, field_mut))
+                Ok((referent.clone(), FieldMode::Reference, field_mut))
             }
         }
         Type::Path(type_path) => {
@@ -77,9 +81,9 @@ pub fn parse_field_type_with(
                 require_mut_receiver(type_ref, receiver_mut)?;
 
                 let field_mut = type_ref.mutability;
-                let field_type = type_ref.elem.as_ref();
+                let referent = ungrouped(&type_ref.elem);
 
-                if field_type == &parse_internal! { str } {
+                if referent == &parse_internal! { str } {
                     if borrow_str && field_mut.is_none() {
                         // A shared `Option<&str>` implicit reads any `Option<U>` whose
                         // `U` implements `AsRef<str>` through `OptionAsRef`, so a
@@ -94,18 +98,14 @@ pub fn parse_field_type_with(
                         // is also used by the `WithProvider` adapter. A mutable
                         // `Option<&mut str>` implicit does the same, and reads the
                         // field with `.as_deref_mut()`.
-                        Ok((
-                            parse_internal! { Option< String > },
-                            FieldMode::OptionStr,
-                            field_mut,
-                        ))
+                        let field_type = with_argument(type_path, &parse_internal! { String })?;
+
+                        Ok((field_type, FieldMode::OptionStr, field_mut))
                     }
                 } else {
-                    Ok((
-                        parse_internal! { Option< #field_type > },
-                        FieldMode::OptionRef,
-                        field_mut,
-                    ))
+                    let field_type = with_argument(type_path, referent)?;
+
+                    Ok((field_type, FieldMode::OptionRef, field_mut))
                 }
             } else if let Some(field_type) = try_parse_mref(type_path) {
                 // `MRef` borrows the field as a shared value, so — unlike a `&mut`
@@ -219,21 +219,42 @@ fn require_mut_receiver(type_ref: &TypeReference, receiver_mut: &Option<Mut>) ->
     Ok(())
 }
 
-/// The reference inside a type written as `Option<&T>` or `Option<&mut T>`.
+/// The reference inside a type written as `Option<&T>` or `Option<&mut T>`. Any path that ends in
+/// `Option` counts, since the macro cannot see what a name stands for.
 pub fn try_parse_option_ref(type_path: &TypePath) -> Option<&TypeReference> {
-    let segment = parse_single_segment_type_path(type_path).ok()?;
+    let segment = last_segment_named(type_path, "Option")?;
 
-    if segment.ident == "Option"
-        && let PathArguments::AngleBracketed(args) = &segment.arguments
-    {
+    if let PathArguments::AngleBracketed(args) = &segment.arguments {
         let [arg] = Vec::from_iter(args.args.iter()).try_into().ok()?;
 
-        if let GenericArgument::Type(Type::Reference(type_ref)) = arg {
+        if let GenericArgument::Type(ty) = arg
+            && let Type::Reference(type_ref) = ungrouped(ty)
+        {
             return Some(type_ref);
         }
     }
 
     None
+}
+
+/// The author's path with `argument` as the only argument of its last segment, as
+/// `core::option::Option<String>` for a `core::option::Option<&str>`.
+fn with_argument(type_path: &TypePath, argument: &Type) -> syn::Result<Type> {
+    let mut type_path = type_path.clone();
+
+    if let Some(segment) = type_path.path.segments.last_mut() {
+        segment.arguments = PathArguments::AngleBracketed(parse_internal! { < #argument > });
+    }
+
+    Ok(Type::Path(type_path))
+}
+
+/// The last segment of a path that ends in `name`. An associated type such as `<X as T>::Option`
+/// does not count.
+fn last_segment_named<'a>(type_path: &'a TypePath, name: &str) -> Option<&'a PathSegment> {
+    let segment = type_path.path.segments.last()?;
+
+    (type_path.qself.is_none() && segment.ident == name).then_some(segment)
 }
 
 /// Requires a type path to have exactly one segment and returns it.
@@ -254,13 +275,11 @@ pub fn parse_single_segment_type_path(type_path: &TypePath) -> syn::Result<&Path
     Ok(segment)
 }
 
-/// The type inside a type written as `MRef<'_, T>`.
+/// The type inside a type written as `MRef<'_, T>`, by its bare name or a path.
 pub fn try_parse_mref(type_path: &TypePath) -> Option<&Type> {
-    let segment = parse_single_segment_type_path(type_path).ok()?;
+    let segment = last_segment_named(type_path, "MRef")?;
 
-    if segment.ident == "MRef"
-        && let PathArguments::AngleBracketed(args) = &segment.arguments
-    {
+    if let PathArguments::AngleBracketed(args) = &segment.arguments {
         let [arg1, arg2] = Vec::from_iter(args.args.iter()).try_into().ok()?;
 
         if let (GenericArgument::Lifetime(_), GenericArgument::Type(ty)) = (arg1, arg2) {

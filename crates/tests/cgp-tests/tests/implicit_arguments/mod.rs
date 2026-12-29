@@ -67,3 +67,6 @@ pub mod cgp_impl_sources;
 
 // A function named with a raw identifier.
 pub mod raw_function_name;
+
+// Types written through a fragment, in parentheses, or by a path.
+pub mod type_spelling;

@@ -41,3 +41,6 @@ pub mod string_custom_spec;
 // `#[extend(...)]` + `Self::Scalar` or `#[use_type(...)]` + bare `Scalar`.
 pub mod abstract_type_extend;
 pub mod abstract_type_use_type;
+
+// Return types written through a fragment, in parentheses, or by a path.
+pub mod type_spelling;
