@@ -11,7 +11,7 @@
 //! since it has no provider name or keys to accept, and a `#[uses]` attribute, which
 //! belongs on a provider.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/cgp_getter.md (Tests) for these failure cases and
+//! See cgp-knowledge-base/cgp/implementation/asts/cgp_getter.md for these failure cases and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_getter.md for the user-facing getter-method
 //! rules.
 

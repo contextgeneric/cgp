@@ -7,8 +7,7 @@
 //! Property: for every excluded input, `cgp_builder` returns `Err` with the message its case pins;
 //! for each near miss, it returns `Ok`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_builder.md (Tests) for these failure
-//! cases.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_builder.md for these failure cases.
 
 use proc_macro2::TokenStream;
 use quote::quote;

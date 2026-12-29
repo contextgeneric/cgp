@@ -2,9 +2,8 @@
 //! type: an empty trait, a trait with a method, a trait with two associated types,
 //! and a generic or `where`-bounded associated type.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_type.md (Tests) for these failure
-//! cases, and cgp-knowledge-base/cgp/reference/macros/cgp_type.md for the user-facing
-//! semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_type.md for these failure cases, and
+//! cgp-knowledge-base/cgp/reference/macros/cgp_type.md for the user-facing semantics.
 
 use quote::quote;
 

@@ -9,8 +9,7 @@
 //! Property: for every placement of a builder attribute that the design excludes, the host returns
 //! `Err` with the message its case pins. For each near miss, it returns `Ok`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Tests) for these failure
-//! cases.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md for these failure cases.
 
 use proc_macro2::TokenStream;
 use quote::quote;

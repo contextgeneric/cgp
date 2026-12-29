@@ -3,9 +3,9 @@
 //! fields, which has no single payload, and (for `CgpVariant`) a non-enum item.
 //! A variant with no fields is accepted, with the payload `Nil`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_from_variant.md (Known issues,
-//! Tests) and cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_variant.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_from_variant.md (Known issues) and
+//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_variant.md for the user-facing
+//! semantics.
 
 use quote::quote;
 

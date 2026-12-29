@@ -8,7 +8,7 @@
 //! `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait
 //! definition lacks a body to rewrite.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
 use proc_macro2::TokenStream;

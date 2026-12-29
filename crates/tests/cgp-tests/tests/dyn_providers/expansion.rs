@@ -1,8 +1,8 @@
 //! Canonical expansion of `#[derive_dyn]` on a `#[cgp_component]` trait.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for the index
-//! of `#[cgp_component]` expansion snapshots, and
-//! cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md for the generated items.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md for the items of
+//! `#[derive_dyn]`, and cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for the
+//! others.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_component;

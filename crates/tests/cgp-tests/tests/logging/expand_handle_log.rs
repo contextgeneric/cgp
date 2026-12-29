@@ -1,7 +1,7 @@
 //! The `#[cgp_fn]` expansion of a `#[handle_log]` function with a static-level call that has a field
 //! of each kind and a `log_any_level!` call with a target.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Snapshots).
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_fn;

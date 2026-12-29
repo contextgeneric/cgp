@@ -11,8 +11,7 @@
 //! Property: for every input the design excludes, `#[cgp_module]` returns `Err` with the message
 //! its case pins, from the check named in the case's label; for each near miss it returns `Ok`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_module.md (Tests) for these failure
-//! cases.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_module.md for these failure cases.
 
 use proc_macro2::TokenStream;
 use quote::quote;

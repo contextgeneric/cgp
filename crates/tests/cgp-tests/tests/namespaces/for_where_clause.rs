@@ -7,7 +7,7 @@
 //! snapshotted — the owning targets pin their expansions); the
 //! `delegate_components!` `for`-loop expansion is what this file captures.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_namespace.md (Tests) and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_namespace.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_namespace.md.
 
 use cgp::core::component::UseContext;

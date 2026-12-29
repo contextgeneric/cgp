@@ -7,9 +7,8 @@
 //! parameter that is not a plain name, which the generated impls could not
 //! forward.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Tests) for these failure
-//! cases, and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing
-//! semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing semantics.
 
 use quote::quote;
 
