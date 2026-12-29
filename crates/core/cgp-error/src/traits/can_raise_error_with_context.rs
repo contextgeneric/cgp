@@ -8,11 +8,12 @@ use crate::traits::has_error_type::HasErrorType;
 ///
 /// `#[handle_error]` raises through it in a function with a receiver, and through
 /// [`CanRaiseError`](crate::CanRaiseError) in one without. A context whose raisers do not read the
-/// context wires it to [`RaiseErrorWithoutContext`](crate::RaiseErrorWithoutContext).
+/// context wires it to [`RaiseErrorWithoutContext`](crate::RaiseErrorWithoutContext). In
+/// `DefaultNamespace`, it stands beside `CanRaiseError`, at `@cgp.core.error.raiser`.
 ///
 /// See [`CanRaiseError`](https://contextgeneric.dev/docs/reference/components/can_raise_error).
 #[cgp_component(ErrorRaiserWithContext)]
-#[prefix(@cgp.core.error in DefaultNamespace)]
+#[prefix(@cgp.core.error.raiser in DefaultNamespace)]
 #[derive_delegate(UseDelegate<SourceError>)]
 #[use_type(HasErrorType.Error)]
 pub trait CanRaiseErrorWithContext<SourceError> {

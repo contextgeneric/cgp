@@ -62,10 +62,10 @@ delegate_components! {
         namespace DefaultNamespace;
 
         @cgp.core.error.ErrorTypeProviderComponent: UseType<String>,
-        @cgp.core.error.ErrorRaiserComponent: MarkRaised,
-        @cgp.core.error.ErrorWrapperComponent: PrefixDetail,
-        @cgp.core.error.ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
-        @cgp.core.error.ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
+        @cgp.core.error.raiser.ErrorRaiserComponent: MarkRaised,
+        @cgp.core.error.wrapper.ErrorWrapperComponent: PrefixDetail,
+        @cgp.core.error.raiser.ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        @cgp.core.error.wrapper.ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
     }
 }
 

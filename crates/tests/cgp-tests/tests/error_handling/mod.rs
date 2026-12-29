@@ -10,6 +10,7 @@ pub mod hygiene;
 pub mod impl_generics;
 pub mod locations;
 pub mod magic_methods;
+pub mod namespace_paths;
 pub mod raisers_with_context;
 pub mod scope;
 pub mod without_context;
