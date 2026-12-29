@@ -14,9 +14,8 @@ pub struct ProductExpr {
 }
 
 impl ProductExpr {
-    /// Fold the items right-to-left onto `Nil` with the `Cons` tuple-struct
+    /// Folds the items right-to-left onto `Nil` with the `Cons` tuple-struct
     /// constructor, yielding a value expression (not a type).
-    /// Expands the list into nested `Cons` values.
     pub fn eval(&self) -> syn::Result<Expr> {
         parse_internal(cons_expr(&self.exprs))
     }

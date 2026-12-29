@@ -22,9 +22,8 @@ pub enum DelegateStatement {
 }
 
 impl DelegateStatement {
-    /// Peek whether the input begins with a statement keyword, so all leading
+    /// Returns whether the input begins with a statement keyword, so all leading
     /// statements are consumed before the mappings.
-    /// Returns whether the input begins with a statement keyword.
     pub fn peek_statement(input: ParseStream) -> bool {
         input.peek_keyword::<Namespace>() || input.peek_keyword::<Open>() || input.peek(For)
     }

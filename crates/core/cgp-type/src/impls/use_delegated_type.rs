@@ -13,7 +13,7 @@ use crate::traits::TypeProvider;
 /// [`UseDelegatedType`](https://contextgeneric.dev/docs/reference/providers/use_delegated_type).
 pub struct UseDelegatedType<Components>(pub PhantomData<Components>);
 
-/// The alias WithProvider`<UseDelegatedType<Table>`>: several `#[cgp_type]` components answered
+/// The alias `WithProvider<UseDelegatedType<Table>>`: several `#[cgp_type]` components answered
 /// from one table keyed by their component markers.
 ///
 /// See

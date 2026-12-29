@@ -21,9 +21,8 @@ pub struct EnumType {
 }
 
 impl EnumType {
-    /// Encode the variants as the derive does: a sum of `Field<Symbol!("Variant"), Payload>`
+    /// Encodes the variants as the derive does: a sum of `Field<Symbol!("Variant"), Payload>`
     /// entries ending in `Void`, each payload encoded by the `Struct!` rules.
-    /// Expands the shape into a `Fields` type.
     pub fn eval(&self) -> syn::Result<Type> {
         enum_shape(&self.variants, &TokenStream::new())
     }

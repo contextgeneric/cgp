@@ -10,8 +10,8 @@ use crate::traits::{FieldGetter, HasField, HasFieldMut, MutFieldGetter};
 /// See [`UseFieldRef`](https://contextgeneric.dev/docs/reference/providers/use_field_ref).
 pub struct UseFieldRef<Tag, Value>(pub PhantomData<(Tag, Value)>);
 
-/// The alias WithProvider`<UseFieldRef<Tag, Value>`>: a getter returning &Value reads a field whose
-/// stored type implements AsRef`<Value>`.
+/// The alias `WithProvider<UseFieldRef<Tag, Value>>`: a getter returning &Value reads a field whose
+/// stored type implements `AsRef<Value>`.
 ///
 /// See [`WithFieldRef`](https://contextgeneric.dev/docs/reference/providers/with_field_ref).
 pub type WithFieldRef<Tag, Value> = WithProvider<UseFieldRef<Tag, Value>>;

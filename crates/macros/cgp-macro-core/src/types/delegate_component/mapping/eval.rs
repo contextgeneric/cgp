@@ -48,8 +48,7 @@ pub trait EvalDelegateEntries {
 }
 
 impl EvaluatedDelegateEntry {
-    /// Emit `impl DelegateComponent<Key> for TableType { type Delegate = Value; }`.
-    /// Emits the `DelegateComponent` impl for the entry.
+    /// Emits `impl DelegateComponent<Key> for TableType { type Delegate = Value; }`.
     pub fn build_delegate_component_impl(
         &self,
         outer_generics: &Generics,
@@ -82,12 +81,11 @@ impl EvaluatedDelegateEntry {
         self.respan_impl(item_impl)
     }
 
-    /// Emit the forwarding `IsProviderFor<Key, __Context__, __Params__>` impl,
+    /// Emits the forwarding `IsProviderFor<Key, __Context__, __Params__>` impl,
     /// bounded on the value being a provider for the same key so a missing
     /// transitive dependency stays diagnosable. `__Params__` is `?Sized`, as on
     /// the trait, so a component used at an unsized parameter (`str`, making the
     /// params tuple `(Life<'a>, str)` unsized) still resolves through the table.
-    /// Emits the forwarding `IsProviderFor` impl for the entry.
     pub fn build_is_provider_for_impl(&self, outer_generics: &Generics) -> syn::Result<ItemImpl> {
         let table_type = &self.table_type;
 
@@ -155,9 +153,8 @@ impl EvaluatedDelegateEntry {
         override_item_span(self.span, &item_impl)
     }
 
-    /// Emit `impl namespace_trait for Key { type Delegate = Value; }`, used by
+    /// Emits `impl namespace_trait for Key { type Delegate = Value; }`, used by
     /// the namespace preset machinery instead of a direct `DelegateComponent` impl.
-    /// Emits the namespace trait impl for the entry.
     pub fn build_namespace_impl(
         &self,
         namespace_trait: &Type,
