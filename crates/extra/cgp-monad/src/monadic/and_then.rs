@@ -2,7 +2,7 @@ use cgp::prelude::*;
 use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerComponent};
 
 use crate::monadic::ident::IdentMonadic;
-use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
+use crate::traits::{MonadLayer, MonadicBind, MonadicTrans};
 
 /// The monad that continues on a step's Ok value and stops on the first Err, as
 /// `Result::and_then` and `?` do. PipeMonadic folds a pipeline under it with AndThen.
@@ -19,25 +19,25 @@ pub struct AndThenMonadic;
 pub struct AndThenMonadicTrans<M>(pub PhantomData<M>);
 
 impl<M> MonadicTrans<M> for AndThenMonadic {
-    type M = AndThenMonadicTrans<M>;
+    type Stacked = AndThenMonadicTrans<M>;
 }
 
 impl<M1, M2, M3> MonadicTrans<M2> for AndThenMonadicTrans<M1>
 where
-    M1: MonadicTrans<M2, M = M3>,
+    M1: MonadicTrans<M2, Stacked = M3>,
 {
-    type M = AndThenMonadicTrans<M3>;
+    type Stacked = AndThenMonadicTrans<M3>;
 }
 
 impl<M, Provider> MonadicBind<Provider> for AndThenMonadicTrans<M>
 where
     M: MonadicBind<AndThen<M, Provider>>,
 {
-    type Provider = M::Provider;
+    type Bound = M::Bound;
 }
 
 impl<Provider> MonadicBind<Provider> for AndThenMonadic {
-    type Provider = AndThen<IdentMonadic, Provider>;
+    type Bound = AndThen<IdentMonadic, Provider>;
 }
 /// The per-step provider of the `and_then` monad: run the continuation on a step's Ok value and
 /// stop on Err. PipeMonadic composes it under AndThenMonadic.
@@ -45,41 +45,22 @@ impl<Provider> MonadicBind<Provider> for AndThenMonadic {
 /// See [`AndThen`](https://contextgeneric.dev/docs/reference/providers/monad/and_then).
 pub struct AndThen<M, Cont>(pub PhantomData<(M, Cont)>);
 
-impl<T, E> ContainsValue<Result<T, E>> for AndThenMonadic {
+impl<T, E> MonadLayer<Result<T, E>> for AndThenMonadic {
     type Value = T;
-}
 
-impl<T, E> LiftValue<T, Result<T, E>> for AndThenMonadic {
-    type Output = Result<T, E>;
-
-    fn lift_value(value: T) -> Self::Output {
+    fn lift(value: T) -> Result<T, E> {
         Ok(value)
     }
-
-    fn lift_output(output: Result<T, E>) -> Self::Output {
-        output
-    }
 }
 
-impl<T, E, V, M> ContainsValue<V> for AndThenMonadicTrans<M>
+impl<T, E, Output, M> MonadLayer<Output> for AndThenMonadicTrans<M>
 where
-    M: ContainsValue<V, Value = Result<T, E>>,
+    M: MonadLayer<Output, Value = Result<T, E>>,
 {
     type Value = T;
-}
 
-impl<T, E, V, M> LiftValue<T, V> for AndThenMonadicTrans<M>
-where
-    M: ContainsValue<V, Value = Result<T, E>> + LiftValue<Result<T, E>, V>,
-{
-    type Output = M::Output;
-
-    fn lift_value(value: T) -> Self::Output {
-        M::lift_value(Ok(value))
-    }
-
-    fn lift_output(output: V) -> Self::Output {
-        M::lift_output(output)
+    fn lift(value: T) -> Output {
+        M::lift(Ok(value))
     }
 }
 
@@ -87,14 +68,14 @@ where
 impl<Context, Code, T1, T2, E, M, Cont> Computer<Context, Code, Result<T1, E>> for AndThen<M, Cont>
 where
     Cont: Computer<Context, Code, T1>,
-    M: ContainsValue<Cont::Output, Value = Result<T2, E>> + LiftValue<Result<T2, E>, Cont::Output>,
+    M: MonadLayer<Cont::Output, Value = Result<T2, E>>,
 {
-    type Output = M::Output;
+    type Output = Cont::Output;
 
     fn compute(context: &Context, code: PhantomData<Code>, input: Result<T1, E>) -> Self::Output {
         match input {
-            Ok(value) => M::lift_output(Cont::compute(context, code, value)),
-            Err(err) => M::lift_value(Err(err)),
+            Ok(value) => Cont::compute(context, code, value),
+            Err(err) => M::lift(Err(err)),
         }
     }
 }
@@ -104,9 +85,9 @@ impl<Context, Code, T1, T2, E, M, Cont> AsyncComputer<Context, Code, Result<T1, 
     for AndThen<M, Cont>
 where
     Cont: AsyncComputer<Context, Code, T1>,
-    M: ContainsValue<Cont::Output, Value = Result<T2, E>> + LiftValue<Result<T2, E>, Cont::Output>,
+    M: MonadLayer<Cont::Output, Value = Result<T2, E>>,
 {
-    type Output = M::Output;
+    type Output = Cont::Output;
 
     async fn compute_async(
         context: &Context,
@@ -114,8 +95,8 @@ where
         input: Result<T1, E>,
     ) -> Self::Output {
         match input {
-            Ok(value) => M::lift_output(Cont::compute_async(context, code, value).await),
-            Err(err) => M::lift_value(Err(err)),
+            Ok(value) => Cont::compute_async(context, code, value).await,
+            Err(err) => M::lift(Err(err)),
         }
     }
 }

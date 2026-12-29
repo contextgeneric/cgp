@@ -32,7 +32,7 @@ delegate_components! {
 delegate_components! {
     <
         Provider,
-        M1: MonadicTrans<AndThenMonadic, M = M2>,
+        M1: MonadicTrans<AndThenMonadic, Stacked = M2>,
         M2,
         ProvidersA: MapFields<TryPromoteProviders, Mapped = ProvidersB>,
         ProvidersB: BindProviders<M2, Provider = Provider>,
@@ -60,7 +60,7 @@ where
     Cons<ProviderB, RestProviders>: BindProviders<M, Provider = OutProviders>,
     M: MonadicBind<OutProviders>,
 {
-    type Provider = ComposeHandlers<ProviderA, M::Provider>;
+    type Provider = ComposeHandlers<ProviderA, M::Bound>;
 }
 
 impl<M, Provider> BindProviders<M> for Cons<Provider, Nil> {

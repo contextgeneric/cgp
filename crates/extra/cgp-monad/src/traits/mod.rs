@@ -1,9 +1,7 @@
 mod bind;
-mod lift;
+mod layer;
 mod monadic_trans;
-mod value;
 
 pub use bind::*;
-pub use lift::*;
+pub use layer::*;
 pub use monadic_trans::*;
-pub use value::*;
