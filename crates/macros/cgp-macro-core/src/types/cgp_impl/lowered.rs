@@ -64,7 +64,7 @@ impl LoweredCgpImpl {
 
     /// Performs the consumer-to-provider rewrite: swaps `Self` to the provider,
     /// inserts the context as the provider trait's leading argument, and runs the
-    /// three `replace_self` visitors to rewrite `self`/`Self` in the body.
+    /// `replace_self` visitors to rewrite `self`/`Self` in the block.
     pub fn to_raw_item_impl(&self) -> syn::Result<ItemImpl> {
         let item_impl = &self.item_impl;
         let context_type = &self.context_type;
