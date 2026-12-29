@@ -3,9 +3,9 @@
 //! Besides the required-field builder pinned by `record_derive`, a `CgpData`
 //! record also supports an `optional_builder()` where fields start absent and are
 //! filled with `set`. `set` returns any previously-set value, `finalize_optional`
-//! succeeds only once every field is present (otherwise it returns the name of a
-//! missing field, checking fields from last to first), and `finalize_with_default`
-//! fills any still-absent field with its `Default`.
+//! succeeds only once every field is present (otherwise it returns a `MissingField`
+//! with the name of the first unset field), and `finalize_with_default` fills any
+//! still-absent field with its `Default`.
 //!
 //! The snapshot in this file is the `#[derive(CgpData)]` expansion for the
 //! two-field record it exercises; the derive expansion itself is owned by this
@@ -15,7 +15,7 @@
 //! cgp-knowledge-base/cgp/concepts/extensible-records.md.
 
 use cgp::extra::field::impls::{
-    CanFinalizeWithDefault, FinalizeOptional, HasOptionalBuilder, SetOptional,
+    CanFinalizeWithDefault, FinalizeOptional, HasOptionalBuilder, MissingField, SetOptional,
 };
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
@@ -270,21 +270,26 @@ fn test_optional_and_default_fields() {
     assert_eq!(context.bar, 0);
 }
 
+// Property: for an optional builder with unset fields, `finalize_optional` gives the first of them
+// in the order of the declaration.
 #[test]
-fn test_finalize_optional_missing_field() {
-    // A missing field fails the finalize and names the field.
-    let result = Context::optional_builder()
-        .set(PhantomData::<Symbol!("foo")>, "foo".to_owned())
-        .finalize_optional();
-    assert_eq!(result.err(), Some("bar"));
+fn finalize_optional_names_the_first_missing_field() {
+    let unset = Context::optional_builder;
+    let missing = |name| Some(MissingField { name });
 
-    // The fields are checked from last to first, so with several unset the error
-    // names the last one in declaration order.
-    let result = Context::optional_builder().finalize_optional();
-    assert_eq!(result.err(), Some("bar"));
+    assert_eq!(unset().finalize_optional().err(), missing("foo"));
 
-    let result = Context::optional_builder()
-        .set(PhantomData::<Symbol!("bar")>, 42)
-        .finalize_optional();
-    assert_eq!(result.err(), Some("foo"));
+    let without_foo = unset().set(PhantomData::<Symbol!("bar")>, 42);
+    assert_eq!(without_foo.finalize_optional().err(), missing("foo"));
+
+    let without_bar = unset().set(PhantomData::<Symbol!("foo")>, "foo".to_owned());
+    assert_eq!(without_bar.finalize_optional().err(), missing("bar"));
+}
+
+// Shows: the message says what is wrong, and with which field.
+#[test]
+fn a_missing_field_is_a_standard_error_with_a_message() {
+    let error: Box<dyn core::error::Error> = Box::new(MissingField { name: "foo" });
+
+    assert_eq!(error.to_string(), "missing field: foo");
 }
