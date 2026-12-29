@@ -220,34 +220,36 @@ snapshot_derive_has_fields! {
                 Self: '__a;
         }
         impl FromFields for Shape {
-            fn from_fields(rest: <Self as HasFields>::Fields) -> Self {
-                match rest {
-                    Either::Left(field) => {
-                        let Nil = field.value;
+            fn from_fields(__rest__: <Self as HasFields>::Fields) -> Self {
+                match __rest__ {
+                    Either::Left(__field__) => {
+                        let Nil = __field__.value;
                         Self::Empty
                     }
-                    Either::Right(rest) => {
-                        match rest {
-                            Either::Left(field) => {
-                                let field = field.value;
-                                Self::Circle(field)
+                    Either::Right(__rest__) => {
+                        match __rest__ {
+                            Either::Left(__field__) => {
+                                let __field_0__ = __field__.value;
+                                Self::Circle(__field_0__)
                             }
-                            Either::Right(rest) => {
-                                match rest {
-                                    Either::Left(field) => {
-                                        let Cons(field_1, Cons(field_0, Nil)) = field.value;
-                                        Self::Rectangle(field_1.value, field_0.value)
+                            Either::Right(__rest__) => {
+                                match __rest__ {
+                                    Either::Left(__field__) => {
+                                        let Cons(__field_0__, Cons(__field_1__, Nil)) = __field__
+                                            .value;
+                                        Self::Rectangle(__field_0__.value, __field_1__.value)
                                     }
-                                    Either::Right(rest) => {
-                                        match rest {
-                                            Either::Left(field) => {
-                                                let Cons(base, Cons(height, Nil)) = field.value;
+                                    Either::Right(__rest__) => {
+                                        match __rest__ {
+                                            Either::Left(__field__) => {
+                                                let Cons(__field_0__, Cons(__field_1__, Nil)) = __field__
+                                                    .value;
                                                 Self::Triangle {
-                                                    base: base.value,
-                                                    height: height.value,
+                                                    base: __field_0__.value,
+                                                    height: __field_1__.value,
                                                 }
                                             }
-                                            Either::Right(rest) => match rest {}
+                                            Either::Right(__rest__) => match __rest__ {}
                                         }
                                     }
                                 }
@@ -261,32 +263,32 @@ snapshot_derive_has_fields! {
             fn to_fields(self) -> <Self as HasFields>::Fields {
                 match self {
                     Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
-                    Self::Circle(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Circle(__field_0__) => {
+                        Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
                     }
-                    Self::Rectangle(field_0, field_1) => {
+                    Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
                                 Either::Left(
                                     ::core::convert::Into::into(
                                         Cons(
-                                            ::core::convert::Into::into(field_0),
-                                            Cons(::core::convert::Into::into(field_1), Nil),
+                                            ::core::convert::Into::into(__field_0__),
+                                            Cons(::core::convert::Into::into(__field_1__), Nil),
                                         ),
                                     ),
                                 ),
                             ),
                         )
                     }
-                    Self::Triangle { base, height } => {
+                    Self::Triangle { base: __field_0__, height: __field_1__ } => {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
                                     Either::Left(
                                         ::core::convert::Into::into(
                                             Cons(
-                                                ::core::convert::Into::into(base),
-                                                Cons(::core::convert::Into::into(height), Nil),
+                                                ::core::convert::Into::into(__field_0__),
+                                                Cons(::core::convert::Into::into(__field_1__), Nil),
                                             ),
                                         ),
                                     ),
@@ -304,32 +306,32 @@ snapshot_derive_has_fields! {
             {
                 match self {
                     Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
-                    Self::Circle(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Circle(__field_0__) => {
+                        Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
                     }
-                    Self::Rectangle(field_0, field_1) => {
+                    Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
                                 Either::Left(
                                     ::core::convert::Into::into(
                                         Cons(
-                                            ::core::convert::Into::into(field_0),
-                                            Cons(::core::convert::Into::into(field_1), Nil),
+                                            ::core::convert::Into::into(__field_0__),
+                                            Cons(::core::convert::Into::into(__field_1__), Nil),
                                         ),
                                     ),
                                 ),
                             ),
                         )
                     }
-                    Self::Triangle { base, height } => {
+                    Self::Triangle { base: __field_0__, height: __field_1__ } => {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
                                     Either::Left(
                                         ::core::convert::Into::into(
                                             Cons(
-                                                ::core::convert::Into::into(base),
-                                                Cons(::core::convert::Into::into(height), Nil),
+                                                ::core::convert::Into::into(__field_0__),
+                                                Cons(::core::convert::Into::into(__field_1__), Nil),
                                             ),
                                         ),
                                     ),

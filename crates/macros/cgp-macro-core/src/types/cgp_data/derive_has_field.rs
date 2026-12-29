@@ -19,6 +19,7 @@ pub fn derive_has_field_impls_from_struct(item_struct: &ItemStruct) -> syn::Resu
             ty,
             member,
             span,
+            ..
         } = entry;
 
         let has_field_impl: ItemImpl = parse_internal! {

@@ -1,9 +1,8 @@
 use proc_macro2::TokenStream;
-use quote::{format_ident, quote};
+use quote::quote;
 use syn::punctuated::Punctuated;
-use syn::spanned::Spanned;
 use syn::token::Comma;
-use syn::{Error, Fields, ItemEnum, ItemImpl, Member, Variant};
+use syn::{ItemEnum, ItemImpl, Variant};
 
 use crate::exports::{Either, HasFields, ToFields};
 use crate::functions::parse_internal;
@@ -14,7 +13,7 @@ pub fn derive_to_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl> 
     let enum_name = &item_enum.ident;
     let (impl_generics, type_generics, where_clause) = item_enum.generics.split_for_impl();
 
-    let match_arms = derive_to_fields_match_arms(&item_enum.variants)?;
+    let match_arms = derive_to_fields_match_arms(&item_enum.variants);
 
     let item_impl = quote! {
         impl #impl_generics
@@ -35,9 +34,7 @@ pub fn derive_to_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl> 
 }
 
 /// Builds the match arms that turn each variant into its field list.
-pub fn derive_to_fields_match_arms(
-    variants: &Punctuated<Variant, Comma>,
-) -> syn::Result<TokenStream> {
+pub fn derive_to_fields_match_arms(variants: &Punctuated<Variant, Comma>) -> TokenStream {
     let mut match_arms = quote! {};
     let mut inject_prefix: Box<dyn Fn(TokenStream) -> TokenStream> =
         Box::new(|inner: TokenStream| quote! { #inner });
@@ -46,19 +43,9 @@ pub fn derive_to_fields_match_arms(
         let variant_ident = &variant.ident;
 
         let payload = Payload::of_variant(&variant.fields);
-        let is_bare = matches!(payload, Payload::Bare(_));
-
-        let constructor = payload.to_value(|Entry { member, span, .. }| match member {
-            Member::Named(name) => quote!(#name),
-            Member::Unnamed(_) if is_bare => quote!(field),
-            Member::Unnamed(index) => {
-                let name = format_ident!("field_{}", index.index, span = *span);
-
-                quote!(#name)
-            }
-        });
-
-        let variant_args = extract_variant_args(&variant.fields)?;
+        let constructor = payload.to_value(|Entry { binding, .. }| quote!(#binding));
+        let variant_args =
+            payload.with_members(&variant.fields, |Entry { binding, .. }| quote!(#binding));
 
         let inject_variant = inject_prefix(quote! {
             #Either::Left( ::core::convert::Into::into(#constructor) )
@@ -80,40 +67,5 @@ pub fn derive_to_fields_match_arms(
         };
     }
 
-    Ok(match_arms)
-}
-
-/// Builds the pattern that binds a variant's fields.
-pub fn extract_variant_args(fields: &Fields) -> syn::Result<TokenStream> {
-    match fields {
-        Fields::Named(fields) => {
-            let mut args = TokenStream::new();
-
-            for field in fields.named.iter().rev() {
-                let field_name = field.ident.as_ref().ok_or_else(|| {
-                    Error::new_spanned(field, "expect struct field to contain name identifier")
-                })?;
-
-                args = quote! { #field_name , #args };
-            }
-
-            Ok(quote! { { #args } })
-        }
-        Fields::Unnamed(fields) => {
-            if fields.unnamed.len() == 1 {
-                Ok(quote! { ( field ) })
-            } else {
-                let mut args = TokenStream::new();
-
-                for (i, field) in fields.unnamed.iter().enumerate().rev() {
-                    let field_name = format_ident!("field_{}", i, span = field.span());
-
-                    args = quote! { #field_name , #args };
-                }
-
-                Ok(quote! { ( #args ) })
-            }
-        }
-        Fields::Unit => Ok(TokenStream::new()),
-    }
+    match_arms
 }

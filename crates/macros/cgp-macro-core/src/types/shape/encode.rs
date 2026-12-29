@@ -52,4 +52,43 @@ impl Payload {
             })),
         }
     }
+
+    /// The pattern that takes the payload in a shape apart, into the entries' bindings.
+    pub fn to_pattern(&self) -> TokenStream {
+        match self {
+            Self::Bare(Entry { binding, .. }) => quote!(#binding),
+            Self::List(entries) => cons_expr(entries.iter().map(|entry| &entry.binding)),
+        }
+    }
+
+    /// The author's struct or variant from the bindings of [`to_pattern`](Self::to_pattern), to
+    /// stand after its name. A list has each value in a `Field`.
+    pub fn to_constructor(&self, fields: &Fields) -> TokenStream {
+        self.with_members(fields, |Entry { binding, .. }| match self {
+            Self::Bare(_) => quote!(#binding),
+            Self::List(_) => quote!(#binding.value),
+        })
+    }
+
+    /// The members in the delimiters that the author declared them in, each with what `part` gives
+    /// for it: a pattern or a constructor.
+    ///
+    /// Precondition: `self` is the payload of `fields`.
+    pub fn with_members(
+        &self,
+        fields: &Fields,
+        part: impl Fn(&Entry) -> TokenStream,
+    ) -> TokenStream {
+        let parts = self.entries().iter().map(part);
+
+        match fields {
+            Fields::Named(_) => {
+                let members = self.entries().iter().map(|entry| &entry.member);
+
+                quote!({ #( #members: #parts, )* })
+            }
+            Fields::Unnamed(_) => quote!(( #( #parts, )* )),
+            Fields::Unit => TokenStream::new(),
+        }
+    }
 }

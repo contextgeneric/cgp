@@ -26,6 +26,7 @@ pub fn derive_update_field_impls(
             ty,
             member,
             span,
+            ..
         } = current;
 
         let mut generics = context_struct.generics.clone();

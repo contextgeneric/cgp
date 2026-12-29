@@ -107,6 +107,8 @@ per part of the macros it checks:
   walks, and blanket impl.
 - `replace_self` for the visitor that writes the context in place of `Self`, over a context of each
   kind of type.
+- `shape_entries` for how a field is described once for every derive: the order and the names of the
+  entries, the payload of a variant, and the patterns that a conversion binds.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

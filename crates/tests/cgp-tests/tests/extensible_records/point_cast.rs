@@ -75,8 +75,11 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Point2d {
-            fn from_fields(Cons(x, Cons(y, Nil)): Self::Fields) -> Self {
-                Self { x: x.value, y: y.value }
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
+                Self {
+                    x: __field_0__.value,
+                    y: __field_1__.value,
+                }
             }
         }
         impl ToFields for Point2d {

@@ -1,6 +1,9 @@
+use core::slice;
+
 use proc_macro2::Span;
+use quote::format_ident;
 use syn::spanned::Spanned;
-use syn::{Fields, Member, Type};
+use syn::{Fields, Ident, Member, Type};
 
 use crate::types::field::{FieldName, Index, Symbol};
 
@@ -12,8 +15,15 @@ pub struct Entry {
     pub ty: Type,
     /// The name or the position, for an access, a pattern, and a constructor.
     pub member: Member,
+    /// The reserved name that a pattern binds the field to, as `__field_0__`. The field's own name
+    /// would be a constant in the pattern where the author's module has one of that name.
+    pub binding: Ident,
     /// The narrowest tokens that the user wrote for the field: its name, or the whole tuple field.
     pub span: Span,
+}
+
+fn binding_ident(index: usize, span: Span) -> Ident {
+    format_ident!("__field_{}__", index, span = span)
 }
 
 /// The entries of a list of fields.
@@ -28,6 +38,7 @@ pub fn field_entries(fields: &Fields) -> Vec<Entry> {
                 tag: Symbol::from_ident(ident.clone()).into(),
                 ty: field.ty.clone(),
                 member: Member::Named(ident.clone()),
+                binding: binding_ident(index, ident.span()),
                 span: ident.span(),
             },
             None => {
@@ -40,6 +51,7 @@ pub fn field_entries(fields: &Fields) -> Vec<Entry> {
                         index: index as u32,
                         span,
                     }),
+                    binding: binding_ident(index, span),
                     span,
                 }
             }
@@ -74,6 +86,14 @@ impl Payload {
                 entries.extend(last);
                 Self::List(entries)
             }
+        }
+    }
+
+    /// The entries, one for a bare payload.
+    pub fn entries(&self) -> &[Entry] {
+        match self {
+            Self::Bare(entry) => slice::from_ref(entry),
+            Self::List(entries) => entries,
         }
     }
 }

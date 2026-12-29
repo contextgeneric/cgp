@@ -76,9 +76,9 @@ snapshot_derive_cgp_data! {
         }
         impl FromFields for Context {
             fn from_fields(
-                Cons(field_2, Cons(field_1, Cons(field_0, Nil))): Self::Fields,
+                Cons(__field_0__, Cons(__field_1__, Cons(__field_2__, Nil))): Self::Fields,
             ) -> Self {
-                Self(field_2.value, field_1.value, field_0.value)
+                Self(__field_0__.value, __field_1__.value, __field_2__.value)
             }
         }
         impl ToFields for Context {

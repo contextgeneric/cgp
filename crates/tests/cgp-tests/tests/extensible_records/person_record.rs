@@ -346,10 +346,10 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Person {
-            fn from_fields(Cons(first_name, Cons(last_name, Nil)): Self::Fields) -> Self {
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
                 Self {
-                    first_name: first_name.value,
-                    last_name: last_name.value,
+                    first_name: __field_0__.value,
+                    last_name: __field_1__.value,
                 }
             }
         }
