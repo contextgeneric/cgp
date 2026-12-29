@@ -6,7 +6,7 @@
 //! `open` entry, and a `UseDelegate` table, the impl for `UseContext`, and contexts that are a
 //! tuple, an array, and a reference.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/delegated_impls.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md.
 
 use cgp::core::component::UseContext;
 use cgp::prelude::*;

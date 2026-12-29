@@ -1,7 +1,7 @@
 //! Each macro that names an item after a function, a module, or a method rejects a name that gives
 //! none in PascalCase, such as `_2d`, and says how to give one.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/idents.md.
+//! See cgp-knowledge-base/cgp/implementation/README.md#derived-names.
 
 use proc_macro2::TokenStream;
 use quote::quote;
