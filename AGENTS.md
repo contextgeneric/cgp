@@ -64,9 +64,11 @@ The crates stay layered and `no_std`, and each change keeps its docs, snapshots,
   features.
 - Place functionality in the lowest layer that makes sense and re-export it upward.
 - Do not add a cross-layer dependency that skips the hierarchy.
-- Keep all crate versions in lockstep at the workspace level.
+- Keep all crate versions in lockstep: set the version in `[workspace.package]`, which every crate
+  inherits.
 - Declare inter-crate dependencies once in `[workspace.dependencies]` and reference them with
-  `{ workspace = true }`.
+  `{ workspace = true }`. A crate that depends on a lower facade under the name `cgp` repeats its
+  version and path, since the table has one entry of that name. CI compares each repeated version.
 - Mark a test-only crate `publish = false`.
 - Treat the knowledge base's
   [removal ledger](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/releases/README.md#the-removal-ledger)
