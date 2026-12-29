@@ -1,6 +1,9 @@
 use core::fmt::Debug;
 
-use cgp::error::{ErrorRaiser, ErrorRaiserComponent, HasErrorType};
+use cgp::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, HasErrorType,
+    RaiseErrorWithoutContext,
+};
 use cgp::prelude::*;
 
 #[cgp_new_provider]
@@ -11,5 +14,11 @@ where
 {
     fn raise_error(e: E) -> Context::Error {
         panic!("{e:?}")
+    }
+}
+
+delegate_components! {
+    PanicOnError {
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
     }
 }

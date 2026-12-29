@@ -4,8 +4,9 @@ use core::fmt::Display;
 use cgp::base::traits::DisplayImplKind;
 use cgp::base::types::{IsImplemented, IsUnimplemented};
 use cgp::error::{
-    CanRaiseError, CanWrapError, ErrorRaiser, ErrorRaiserComponent, ErrorWrapper,
-    ErrorWrapperComponent,
+    CanRaiseError, CanWrapError, ErrorRaiser, ErrorRaiserComponent,
+    ErrorRaiserWithContextComponent, ErrorWrapper, ErrorWrapperComponent,
+    ErrorWrapperWithContextComponent, RaiseErrorWithoutContext, WrapErrorWithoutContext,
 };
 use cgp::prelude::*;
 
@@ -13,6 +14,9 @@ use cgp::prelude::*;
 ///
 /// It also formats a message of `#[handle_error]`, a [`FormattedArguments`], into its text, picking
 /// the conversion through [`DisplayImplKind`].
+///
+/// Under the components with a context, it hands the call to the raiser or wrapper that the context
+/// wires without one.
 ///
 /// See [`DisplayError`](https://contextgeneric.dev/docs/reference/providers/error/display_error).
 pub struct DisplayError;
@@ -59,5 +63,12 @@ where
 {
     fn wrap_error(error: Context::Error, detail: Detail) -> Context::Error {
         Context::wrap_error(error, detail.into_display_string())
+    }
+}
+
+delegate_components! {
+    DisplayError {
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
     }
 }

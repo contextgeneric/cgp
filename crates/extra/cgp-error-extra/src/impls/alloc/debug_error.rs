@@ -2,10 +2,17 @@ use alloc::format;
 use alloc::string::String;
 use core::fmt::Debug;
 
-use cgp::error::{ErrorRaiser, ErrorRaiserComponent, ErrorWrapper, ErrorWrapperComponent};
+use cgp::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorWrapper,
+    ErrorWrapperComponent, ErrorWrapperWithContextComponent, RaiseErrorWithoutContext,
+    WrapErrorWithoutContext,
+};
 use cgp::prelude::*;
 
 /// Raises an error by formatting its source with `Debug`.
+///
+/// Under the components with a context, it hands the call to the raiser or wrapper that the context
+/// wires without one.
 ///
 /// See [`DebugError`](https://contextgeneric.dev/docs/reference/providers/error/debug_error).
 pub struct DebugError;
@@ -29,5 +36,12 @@ where
 {
     fn wrap_error(error: Context::Error, detail: Detail) -> Context::Error {
         Context::wrap_error(error, format!("{detail:?}"))
+    }
+}
+
+delegate_components! {
+    DebugError {
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
+        ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
     }
 }

@@ -6,8 +6,10 @@
 //! providers, check where each error records its location, when a message's arguments run, and what
 //! the rewrite keeps as written. One test wires a raiser that adds a detail from the context to
 //! each message before `DisplayError` raises it. Two more tests check how `DisplayError` formats
-//! messages and other displayable values for a context whose error is a `String`. A last pair checks
-//! that `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` forward to the plain components.
+//! messages and other displayable values for a context whose error is a `String`. Another pair
+//! checks that `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` forward to the plain
+//! components, and a last one that each general raiser and wrapper serves the components with a
+//! context through them.
 //! This concept owns the `#[handle_error]` expansion snapshots, one per host.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md and
