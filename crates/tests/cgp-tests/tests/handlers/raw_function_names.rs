@@ -5,8 +5,7 @@
 //! the `r#` prefix, which cannot begin a longer identifier: `r#type` names the
 //! provider `Type`, and `r#loop` names it `Loop`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md and
-//! cgp-knowledge-base/cgp/implementation/entrypoints/cgp_producer.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md.
 
 use cgp::extra::handler::{Computer, Producer};
 use cgp::prelude::*;

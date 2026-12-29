@@ -6,6 +6,13 @@ use syn::{ItemTrait, parse_quote};
 ///
 /// Other macros copy `#[async_trait]` onto the impls that they generate beside a trait, so an
 /// `impl` passes through.
+///
+/// The methods stay as they are. A rewrite to `-> impl Future` would turn a default body into an
+/// `async move` block, which drops an argument written as `_` before the body runs, and does not
+/// coerce a boxed value to the declared return type.
+///
+/// No snapshot shows the output, since a `snapshot_*!` macro records what the host macro gives
+/// before `#[async_trait]` runs. The `async_and_send` target of `cgp-tests` pins the behavior.
 pub fn allow_async_fn(item: TokenStream) -> TokenStream {
     match syn::parse2::<ItemTrait>(item.clone()) {
         Ok(mut item_trait) => {
