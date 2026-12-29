@@ -58,6 +58,25 @@ errors stay spanned:
   in the `cgp-tests` target that owns its feature, following the
   [test suite's rules](../tests/README.md#rules-for-the-test-suite).
 
+## Rules for the generated code
+
+These rules come from defects that several macros shared. Follow them in each change, although parts
+of the present code do not yet:
+
+- **Name the trait in a generated call,** as `<T as Trait>::method(..)`. A bare call is ambiguous
+  where the author has another trait with a method of that name.
+- **Reserve the name of each binding that the macro adds,** as `__value__`. In a pattern, a plain
+  `value` means the author's constant of that name where one is in scope.
+- **Do not drop input in silence.** Put what the macro does not read, such as an attribute, on the
+  generated code, where Rust judges it. If it has no place there, refuse it at its span when the
+  check [stays small](#keep-the-macros-simple), and otherwise document that it has no effect.
+- **Ask of each copy whether it still means the same.** A parameter's default, `Self`, an attribute,
+  or a discriminant can be right on the author's item and wrong on a generated one.
+- **Treat lints in one way.** Mark the impls of a derive with `#[automatically_derived]`, but not
+  those of an attribute macro, which hold the author's body. Allow `deprecated` on each impl that
+  serves a deprecated item. Copy the author's lint levels to each copy of the item, except `expect`,
+  which warns on a copy where the lint does not fire.
+
 ## Rules for the extra macros
 
 The extra macros reuse `cgp-macro-core` rather than generating input for the core macros:
