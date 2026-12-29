@@ -1,4 +1,4 @@
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use syn::Type;
 use syn::parse::{Parse, ParseStream};
@@ -35,6 +35,18 @@ impl UniPath {
             elements: self.elements,
             suffix,
         }
+    }
+
+    /// The span of the segments that the user wrote, which the path's own tokens do not have.
+    ///
+    /// `join` widens it to the whole path on toolchains that support it. On stable, the last
+    /// segment stands for the path, since it tells apart the paths that share a prefix.
+    pub fn span(&self) -> Span {
+        self.elements
+            .iter()
+            .map(PathElement::span)
+            .reduce(|acc, next| acc.join(next).unwrap_or(next))
+            .unwrap_or_else(Span::call_site)
     }
 }
 
