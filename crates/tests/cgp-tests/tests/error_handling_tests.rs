@@ -8,8 +8,9 @@
 //! each message before `DisplayError` raises it. Two more tests check how `DisplayError` formats
 //! messages and other displayable values for a context whose error is a `String`. Another pair
 //! checks that `RaiseErrorWithoutContext` and `WrapErrorWithoutContext` forward to the plain
-//! components, and a last one that each general raiser and wrapper serves the components with a
-//! context through them.
+//! components. The last tests check that each general raiser and wrapper serves the components with
+//! a context through these two, and that one entry at a path of `DefaultNamespace` wires both ways
+//! to raise or to wrap.
 //! This concept owns the `#[handle_error]` expansion snapshots, one per host.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md and
