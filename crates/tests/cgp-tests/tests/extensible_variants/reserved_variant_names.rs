@@ -7,7 +7,7 @@
 //! `<Self as FromVariant<Tag>>::Value`. An enum with all seven names as variants therefore derives
 //! the whole family, and each slice works on it.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_extract_field.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_data.md and
 //! cgp-knowledge-base/cgp/implementation/entrypoints/derive_has_fields.md.
 
 use core::marker::PhantomData;
