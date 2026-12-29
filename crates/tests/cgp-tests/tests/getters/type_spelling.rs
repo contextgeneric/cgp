@@ -1,7 +1,7 @@
 //! A getter whose return type comes from a `macro_rules!` fragment, stands in parentheses, or names
 //! `Option` by a path reads its field as the plain type does.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_getter.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_getter.md.
 
 #![allow(unused_parens)]
 

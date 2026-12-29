@@ -1,7 +1,7 @@
 //! `ReturnShape::parse` splits a source function's return type into the value a builder step
 //! inserts and its wrapper.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/builder_functions.md.
 
 use cgp_macro_core::types::builder::ReturnShape;
 use quote::ToTokens;

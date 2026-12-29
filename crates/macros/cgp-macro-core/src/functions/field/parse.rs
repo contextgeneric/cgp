@@ -21,8 +21,7 @@ pub fn parse_field_type(
 
 /// Like [`parse_field_type`], but `borrow_str` lets a *shared* `&str` or
 /// `Option<&str>` read any `AsRef<str>` field, so an `#[implicit]` argument needs
-/// no allocator; a getter leaves it off, because its `HasField` bound is also used
-/// by the `WithProvider` adapter, which expects the field type itself. A mutable
+/// no allocator; a getter leaves it off, and reads a `String` alone. A mutable
 /// `Option<&mut str>` keeps the `Option<String>` field either way, because the
 /// shared-borrowing `OptionAsRef` has no mutable counterpart.
 ///
@@ -51,9 +50,7 @@ pub fn parse_field_type_with(
 
                     Ok((field_type, FieldMode::Str, field_mut))
                 } else {
-                    // A getter's `HasField` bound is also used by the `WithProvider`
-                    // adapter, which expects the field type itself, so it keeps the
-                    // `String` field.
+                    // A getter reads a `String` field alone.
                     let field_type: Type = parse_internal! { String };
 
                     Ok((field_type, FieldMode::Str, field_mut))
@@ -94,8 +91,7 @@ pub fn parse_field_type_with(
                         // and reads it with `.as_deref_mut()`.
                         Ok((parse_internal! { str }, FieldMode::OptionStr, field_mut))
                     } else {
-                        // A getter keeps the `Option<String>` field, because its bound
-                        // is also used by the `WithProvider` adapter. A mutable
+                        // A getter reads an `Option<String>` field alone. A mutable
                         // `Option<&mut str>` implicit does the same, and reads the
                         // field with `.as_deref_mut()`.
                         let field_type = with_argument(type_path, &parse_internal! { String })?;

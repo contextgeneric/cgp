@@ -8,7 +8,7 @@ use crate::types::getter::FieldMode;
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ImplicitRead {
-    /// A bare reference form: today's `HasField` bound and conversion.
+    /// A bare reference form: a `HasField` bound, and the conversion of the form.
     Field,
     /// An owned argument through a `ValueGetter`: the named getter, or `CopyField` when bare.
     Value(Type),

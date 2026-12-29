@@ -1,7 +1,7 @@
 //! `builder_signature_and_call` derives a builder step's signature and its call of the source
 //! function from the source's receiver and arguments.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/builder_functions.md.
 
 use cgp_macro_core::types::cgp_fn::{SourceReceiver, builder_signature_and_call};
 use quote::ToTokens;

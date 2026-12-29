@@ -1,6 +1,6 @@
 //! `#[builder(target => method)]` parses each target form into its field name or the record form.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/builder_functions.md.
 
 use cgp_macro_core::types::attributes::{BuilderAttribute, BuilderTarget};
 use cgp_macro_core::types::field::FieldName;
