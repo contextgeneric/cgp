@@ -197,9 +197,7 @@ fn extract_method_marker(
         DispatchTarget,
         proc_macro2::Span,
     )> = None;
-    let mut argument_index = 0;
-
-    for input in &mut method.sig.inputs {
+    for (index, input) in method.sig.inputs.iter_mut().enumerate() {
         let attrs = input_attrs_mut(input);
         let mut markers = Vec::new();
         attrs.retain(|attr| {
@@ -210,8 +208,6 @@ fn extract_method_marker(
                 true
             }
         });
-
-        let is_receiver = matches!(input, FnArg::Receiver(_));
 
         if let FnArg::Receiver(receiver) = &*input
             && receiver.colon_token.is_some()
@@ -264,7 +260,7 @@ fn extract_method_marker(
                                 )
                             })?;
                     (
-                        DispatchPosition::Argument(argument_index),
+                        DispatchPosition::Argument(index),
                         form,
                         DispatchTarget::TypeParam(param),
                     )
@@ -272,10 +268,6 @@ fn extract_method_marker(
             };
 
             found = Some((position, form, target, span));
-        }
-
-        if !is_receiver {
-            argument_index += 1;
         }
     }
 

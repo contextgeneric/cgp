@@ -1,5 +1,5 @@
 //! The items that `#[derive_dispatch]` generates for a component that dispatches on an argument,
-//! checked against `to_argument_dispatch_items`'s postcondition through the real
+//! checked against `to_component_dispatch_items`'s postcondition through the real
 //! `#[cgp_component]` expansion.
 
 use quote::{ToTokens, quote};
@@ -33,7 +33,7 @@ fn impl_parts(item_impl: &ItemImpl) -> Option<(String, String)> {
     Some((trait_ident, self_ty))
 }
 
-// Property: the postcondition of `to_argument_dispatch_items`: one helper trait per associated
+// Property: the postcondition of `to_component_dispatch_items`: one helper trait per associated
 //   type, then one walk trait per method in the trait's order, each public and `#[doc(hidden)]`;
 //   each helper has an `Either` impl and no `Void` impl; each walk has one `Either` impl and one
 //   `Void` impl; and the provider trait has one impl for `UseDispatch`.

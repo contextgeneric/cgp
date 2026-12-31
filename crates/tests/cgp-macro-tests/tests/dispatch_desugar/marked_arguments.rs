@@ -1,4 +1,4 @@
-//! The record of a marked argument: its position among the arguments after the receiver, its
+//! The record of a marked argument: its position among the method's inputs, its
 //! form, and the type parameter it names, for every form, position, and receiver.
 
 use cgp_macro_core::types::dispatch::{
@@ -12,13 +12,13 @@ use super::{extract, ident};
 
 // Property: for all receivers r (none, `&self`, `&mut self`, `self`), argument lists with the
 //   marker at index i among the arguments after r, and marked types `T`, `&T`, `&'a T`, `&mut T`,
-//   and `&'a mut T`, `extract_dispatch` records `Argument(i)`, the matching form, and the target
-//   `TypeParam(T)`.
+//   and `&'a mut T`, `extract_dispatch` records `Argument(i)` without a receiver and
+//   `Argument(i + 1)` with one, the matching form, and the target `TypeParam(T)`.
 // Inputs: the small domain of receivers, marker indices 0 to 2, and forms, checked whole; the
 //   other arguments are `u8`, so only the marked one names `T`.
-// Concern: counting the receiver as an argument would shift every index by one under a method
-//   with a receiver, so the walk would rebind the wrong argument.
-// Handled: `extract_dispatch` counts only the arguments after the receiver.
+// Concern: the walk reads the position in the provider trait, whose context argument takes the
+//   receiver's place, so a position that skipped the receiver would name the wrong argument.
+// Handled: `extract_dispatch` counts the receiver.
 #[test]
 fn records_the_position_form_and_parameter_of_each_marked_argument() {
     let lifetime_a: Lifetime = syn::parse_quote!('a);
@@ -32,9 +32,14 @@ fn records_the_position_form_and_parameter_of_each_marked_argument() {
             DispatchForm::Mut(Some(lifetime_a.clone())),
         ),
     ];
-    let receivers = [quote!(), quote!(&self,), quote!(&mut self,), quote!(self,)];
+    let receivers = [
+        (quote!(), 0),
+        (quote!(&self,), 1),
+        (quote!(&mut self,), 1),
+        (quote!(self,), 1),
+    ];
 
-    for receiver in &receivers {
+    for (receiver, first_argument) in &receivers {
         for (marked_type, form) in &forms {
             for index in 0..3 {
                 let arguments = (0..3).map(|i| {
@@ -57,7 +62,7 @@ fn records_the_position_form_and_parameter_of_each_marked_argument() {
                     records.methods,
                     vec![DispatchMethodRecord {
                         ident: ident("encode"),
-                        position: DispatchPosition::Argument(index),
+                        position: DispatchPosition::Argument(first_argument + index),
                         form: form.clone(),
                     }],
                     "the record of `{tokens}`"
@@ -96,8 +101,8 @@ fn records_every_method_in_order_for_a_later_type_parameter() {
     assert_eq!(
         positions,
         vec![
-            ("summarize".to_owned(), DispatchPosition::Argument(0)),
-            ("weight".to_owned(), DispatchPosition::Argument(1)),
+            ("summarize".to_owned(), DispatchPosition::Argument(1)),
+            ("weight".to_owned(), DispatchPosition::Argument(2)),
         ]
     );
     assert_eq!(records.target, DispatchTarget::TypeParam(ident("T")));
@@ -150,7 +155,7 @@ fn reads_a_marked_type_through_groups_and_parentheses() {
             records.methods,
             vec![DispatchMethodRecord {
                 ident: ident("encode"),
-                position: DispatchPosition::Argument(0),
+                position: DispatchPosition::Argument(1),
                 form,
             }],
             "for `{tokens}`"

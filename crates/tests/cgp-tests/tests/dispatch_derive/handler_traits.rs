@@ -361,8 +361,8 @@ fn try_compute_ref_dispatches_success_and_failure() {
 // Property: for all variants `V(p)`, awaiting `App.compute_async(SHOW, FooBar::V(p))` gives what
 //   awaiting `App.compute_async(SHOW, p)` gives.
 // Relies on: `#[derive(CgpData)]`'s extractors.
-// Reaches: `#[async_trait]` above `#[cgp_component]` rewrote the method to return
-//   `impl Future`, so the walk returns a future, which the test runs to completion.
+// Reaches: the method is an `async fn`, so the walk returns a future, which the test runs to
+//   completion.
 #[test]
 fn compute_async_dispatches_an_owned_input() {
     assert_eq!(

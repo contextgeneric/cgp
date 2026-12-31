@@ -84,8 +84,7 @@ impl MethodWalk {
         }
         .visit_signature_mut(&mut signature);
 
-        let lifetime =
-            classify_walk_lifetime(&signature, method.form(), method.position(), marked_index);
+        let lifetime = classify_walk_lifetime(&signature, method.form(), method.position());
 
         if let Some(walk_lifetime) = lifetime.borrow_lifetime() {
             // A named lifetime that is not fixed is the method's own, which the walk replaces.
@@ -145,14 +144,7 @@ impl MethodWalk {
         params.extend(shape.callee.walk_params());
         params.push(syn::parse_quote!(__Extractor__));
 
-        for param in shape.assoc_params() {
-            params.push(syn::parse_quote!(#param));
-        }
-
-        for projection in &shape.projections {
-            let param = &projection.param;
-            params.push(syn::parse_quote!(#param));
-        }
+        params.extend(shape.type_params.iter().cloned());
 
         params
     }

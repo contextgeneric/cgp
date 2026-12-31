@@ -112,7 +112,7 @@ fn reject_impl_trait_return(output: &ReturnType) -> syn::Result<()> {
 
     let message = if names_future(impl_trait) {
         "`#[derive_dyn]` cannot serve a method that returns `impl Future`; write an `async fn`, \
-         and place `#[async_trait]` below `#[cgp_component]` or use the `async-trait` crate"
+         with `#[async_trait::async_trait]` from the `async-trait` crate below `#[cgp_component]`"
     } else {
         "`#[derive_dyn]` cannot serve a method that returns `impl Trait`, which a dyn-compatible \
          method cannot return"

@@ -1,6 +1,7 @@
-use quote::format_ident;
 use syn::visit_mut::{self, VisitMut};
-use syn::{Ident, ItemTrait, TraitItem, Type};
+use syn::{Ident, ItemTrait, Signature, TraitItem, Type};
+
+use crate::types::dispatch::WalkNames;
 
 /// An imported type that a receiver-dispatched trait projects on its context, such as
 /// `<__Context__ as HasErrorType>::Error`, which every payload must share with the enum.
@@ -19,16 +20,17 @@ pub struct Projection {
 /// The projections on `context_ident` of the types in `imported_types` that the provider
 /// trait's methods name, each once, in the order of first use.
 ///
-/// Postcondition: each projection's parameter is `__X__` for its associated type `X`, or
-/// `__Xn__` with the least `n` that keeps the parameters distinct.
+/// Postcondition: each projection's parameter is the one that `names` gives its associated type.
 pub fn imported_projections(
     provider_trait: &ItemTrait,
     context_ident: &Ident,
     imported_types: &[Ident],
+    names: &mut WalkNames,
 ) -> Vec<Projection> {
     let mut collector = ProjectionCollector {
         context_ident,
         imported_types,
+        names,
         projections: Vec::new(),
     };
 
@@ -44,6 +46,7 @@ pub fn imported_projections(
 pub(super) struct ProjectionCollector<'a> {
     pub(super) context_ident: &'a Ident,
     pub(super) imported_types: &'a [Ident],
+    pub(super) names: &'a mut WalkNames,
     pub(super) projections: Vec<Projection>,
 }
 
@@ -74,21 +77,11 @@ impl<'ast> syn::visit::Visit<'ast> for ProjectionCollector<'_> {
                         .collect(),
                 };
 
-                // Two imports may share an associated type's name, as `Error` from two traits,
-                // so a later one takes a numbered parameter.
-                let taken = |param: &Ident| self.projections.iter().any(|p| &p.param == param);
-                let mut param = format_ident!("__{}__", assoc.ident);
-                let mut index: usize = 1;
-                while taken(&param) {
-                    param = format_ident!("__{}{}__", assoc.ident, index);
-                    index += 1;
-                }
-
                 self.projections.push(Projection {
                     ty,
                     trait_path,
                     assoc_ident: assoc.ident.clone(),
-                    param,
+                    param: self.names.type_param(&assoc.ident),
                 });
             }
 
@@ -96,6 +89,30 @@ impl<'ast> syn::visit::Visit<'ast> for ProjectionCollector<'_> {
         }
 
         syn::visit::visit_type_path(self, type_path);
+    }
+}
+
+/// Whether every use of `ty` in `signature` is the target of a reference, as in `&Name`, where
+/// a type without a known size may stand.
+pub(super) fn stands_behind_references(ty: &Type, signature: &Signature) -> bool {
+    let mut finder = SizedUseFinder { ty, found: false };
+    syn::visit::Visit::visit_signature(&mut finder, signature);
+    !finder.found
+}
+
+/// Finds a use of `ty` that is not the target of a reference.
+struct SizedUseFinder<'a> {
+    ty: &'a Type,
+    found: bool,
+}
+
+impl<'ast> syn::visit::Visit<'ast> for SizedUseFinder<'_> {
+    fn visit_type(&mut self, ty: &'ast Type) {
+        if ty == self.ty {
+            self.found = true;
+        } else if !matches!(ty, Type::Reference(reference) if &*reference.elem == self.ty) {
+            syn::visit::visit_type(self, ty);
+        }
     }
 }
 

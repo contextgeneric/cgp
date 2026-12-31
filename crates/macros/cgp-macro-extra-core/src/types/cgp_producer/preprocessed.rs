@@ -8,7 +8,7 @@ use syn::{Ident, ItemFn, ItemImpl, Type};
 use crate::exports::{
     AsyncComputerComponent, AsyncComputerRefComponent, ComputerComponent, ComputerRefComponent,
     HandlerComponent, HandlerRefComponent, Producer, ProducerComponent, PromoteProducer,
-    TryComputerComponent, TryComputerRefComponent,
+    PromoteTryProducer, TryComputerComponent, TryComputerRefComponent,
 };
 use crate::types::handler_fn::EvaluatedHandlerFn;
 
@@ -21,13 +21,16 @@ pub struct PreprocessedCgpProducer {
     pub item_fn: ItemFn,
     /// The function's output type.
     pub output: Type,
+    /// A `Result<T, E>` return selects the fallible promotion bundle.
+    pub is_fallible: bool,
 }
 
 impl PreprocessedCgpProducer {
     /// Evaluate into the shared handler-function IR: a `Producer` impl that calls
     /// the function, and a table routing every handler component to
-    /// `PromoteProducer<Self>`, which lets each handler shape yield the produced
-    /// value whatever input it is given.
+    /// `PromoteProducer<Self>`, or to `PromoteTryProducer<Self>` for a fallible
+    /// function. Each handler shape then yields the produced value whatever input
+    /// it is given.
     pub fn eval(&self) -> syn::Result<EvaluatedHandlerFn> {
         let provider_ident = &self.provider_ident;
         let fn_ident = &self.item_fn.sig.ident;
@@ -60,6 +63,12 @@ impl PreprocessedCgpProducer {
             item_impl,
         };
 
+        let bundle: Type = if self.is_fallible {
+            parse_internal!(#PromoteTryProducer<Self>)
+        } else {
+            parse_internal!(#PromoteProducer<Self>)
+        };
+
         let delegate_table: DelegateTable = parse_internal! {
             #provider_ident {
                 [
@@ -72,7 +81,7 @@ impl PreprocessedCgpProducer {
                     #HandlerComponent,
                     #HandlerRefComponent,
                 ]:
-                    #PromoteProducer<Self>,
+                    #bundle,
             }
         };
 

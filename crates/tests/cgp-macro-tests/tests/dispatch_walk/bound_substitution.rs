@@ -58,6 +58,27 @@ fn rewrites_every_bound_that_mentions_the_parameter() {
     );
 }
 
+// Property: the postcondition of `dispatched_bounds` for `?Sized`: a payload stands in a `Field`,
+//   which needs a size, so no predicate for it repeats a `?Sized`, and one that says nothing else
+//   is left out.
+// Inputs: `?Sized` beside another bound in the parameter list, alone in the `where` clause, and
+//   on another parameter whose bounds name `T`.
+#[test]
+fn leaves_out_each_relaxed_bound() {
+    let beside = rewritten(quote! {
+        pub trait CanEncode<T: ?Sized + Clone, U> where U: ?Sized + From<T> {}
+    });
+    assert_eq!(
+        beside,
+        expected(&[quote!(__Value__: Clone), quote!(U: From<__Value__>)])
+    );
+
+    let alone = rewritten(quote! {
+        pub trait CanEncode<T> where T: ?Sized {}
+    });
+    assert!(alone.is_empty(), "unexpected predicates: {alone:?}");
+}
+
 // Property: a trait whose bounds never mention `T` gives no predicates, including when `T` has
 //   no bounds in its parameter list.
 #[test]

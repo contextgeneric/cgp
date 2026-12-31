@@ -51,8 +51,8 @@ check_components! {
 //   `p.call(a, b)` returns and leaves `*a` as that call does.
 // Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
-// Reaches: the method is rewritten by `#[async_trait]` before `#[derive_dispatch]` sees it, so
-//   the walk returns a future; each value holds a different variant.
+// Reaches: the method is an `async fn`, so the walk returns a future; each value holds a different
+//   variant.
 #[test]
 fn dispatch_awaits_async_multi_args_owned_self() {
     let mut count = 0;

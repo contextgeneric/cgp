@@ -14,7 +14,7 @@ pub struct ItemCgpAutoGetter {
 impl ItemCgpAutoGetter {
     /// Parses the trait's attributes.
     pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<Self> {
-        let (_attributes, item_trait) = CgpComponentAttributes::preprocess(item_trait)?;
+        let (_attributes, _records, item_trait) = CgpComponentAttributes::preprocess(item_trait)?;
         Ok(Self { item_trait })
     }
 

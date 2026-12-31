@@ -3,6 +3,7 @@ use syn::{Error, Ident, ItemFn};
 
 use crate::functions::return_type;
 use crate::types::cgp_producer::PreprocessedCgpProducer;
+use crate::types::handler_fn::MaybeResultType;
 use crate::visitors::find_impl_trait;
 
 /// Raw input stage: the optional provider name from the attribute and the
@@ -15,8 +16,8 @@ pub struct ItemCgpProducer {
 }
 
 impl ItemCgpProducer {
-    /// Check the function has a producer's shape and resolve the provider name
-    /// and output type, yielding the next stage.
+    /// Check the function has a producer's shape and resolve the provider name,
+    /// the output type, and whether it is `Result<T, E>`, yielding the next stage.
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpProducer> {
         self.check_no_inputs()?;
         self.check_not_async()?;
@@ -41,10 +42,13 @@ impl ItemCgpProducer {
             ));
         }
 
+        let is_fallible = MaybeResultType::read(&output)?.error_type.is_some();
+
         Ok(PreprocessedCgpProducer {
             provider_ident,
             item_fn: self.item_fn.clone(),
             output,
+            is_fallible,
         })
     }
 

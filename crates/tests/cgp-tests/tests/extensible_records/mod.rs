@@ -26,6 +26,7 @@ pub mod partial_record_wiring;
 // Behavioral record building: assembling a record from other records and from
 // handler pipelines. These reuse `#[derive(CgpData)]` as plain scaffolding —
 // the derive expansion is already pinned by `record_derive`.
+pub mod merged_outputs_table;
 pub mod record_build_from;
 pub mod record_build_with_handlers;
 

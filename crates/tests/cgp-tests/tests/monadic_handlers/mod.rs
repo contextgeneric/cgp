@@ -13,3 +13,7 @@ pub mod and_then_monadic;
 // The `or_else` transformer `OrElseMonadicTrans<Inner>` stacked over `AndThenMonadic`,
 // plus running the same pipeline via `try_compute` and the async `handle`.
 pub mod or_else_and_then_monadic_trans;
+
+// Every stack of two monads, two stacks of three, and each marker with the fallible members,
+// compared with a loop that matches on the nested `Result`.
+pub mod stacked_monads;

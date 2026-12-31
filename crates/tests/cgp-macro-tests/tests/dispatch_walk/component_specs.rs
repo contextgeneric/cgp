@@ -1,4 +1,4 @@
-//! `DispatchSpec::for_component` on a component's consumer and provider traits, checked against
+//! `DispatchSpec::for_component` on a component's provider trait and records, checked against
 //! its postcondition: the hidden traits' name and visibility, the dispatched parameter, the
 //! associated types, the projections, and each method's marked index.
 
@@ -18,9 +18,9 @@ fn spec(consumer: TokenStream, provider: TokenStream, imported: &[&str]) -> Disp
     let consumer: ItemTrait = syn::parse2(consumer).unwrap();
     let provider: ItemTrait = syn::parse2(provider).unwrap();
     let imported: Vec<Ident> = imported.iter().map(|name| ident(name)).collect();
-    let (stripped, records) = extract_dispatch(&consumer, &imported).unwrap();
+    let (_, records) = extract_dispatch(&consumer, &imported).unwrap();
 
-    DispatchSpec::for_component(&provider, &stripped, &records, &ident("__Context__")).unwrap()
+    DispatchSpec::for_component(&provider, &records, &ident("__Context__")).unwrap()
 }
 
 // Property: the postcondition of `DispatchSpec::for_component` under argument dispatch: the

@@ -1,9 +1,10 @@
 use syn::visit::Visit;
-use syn::visit_mut::{self, VisitMut};
+use syn::visit_mut::VisitMut;
 use syn::{GenericParam, Lifetime, Signature};
 
 use super::future::future_output;
 use crate::types::dispatch::{DispatchForm, DispatchPosition};
+use crate::visitors::NameElidedLifetimes;
 
 /// How a method's walk takes the lifetime of the value it dispatches on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,11 +51,11 @@ impl WalkLifetime {
     }
 }
 
-/// The walk's lifetime case for a method whose input at `marked_index` is the marked value,
-/// taken in `form`, at `position`.
+/// The walk's lifetime case for a method whose input at `position` is the marked value, taken in
+/// `form`.
 ///
-/// Precondition: `marked_index` indexes the marked input in `signature.inputs`, and `form` is
-/// that input's form.
+/// Precondition: `position` is inside `signature.inputs`, and `form` is the form of the input
+/// there.
 ///
 /// Postcondition: `Owned` exactly when `form` is `Owned`; `Fixed(l)` exactly when the marked
 /// input borrows for `l` and `signature` does not declare `l`; otherwise
@@ -65,7 +66,6 @@ pub fn classify_walk_lifetime(
     signature: &Signature,
     form: &DispatchForm,
     position: &DispatchPosition,
-    marked_index: usize,
 ) -> WalkLifetime {
     let named = match form {
         DispatchForm::Owned => return WalkLifetime::Owned,
@@ -83,7 +83,7 @@ pub fn classify_walk_lifetime(
     tie_walk_lifetime(&mut tied, method_lifetime, form, position, &walk_lifetime);
 
     if future_output(&tied).is_some()
-        && !names_lifetime_outside(&tied, marked_index, &walk_lifetime)
+        && !names_lifetime_outside(&tied, position.index(), &walk_lifetime)
     {
         WalkLifetime::QuantifiedLifetimeFree
     } else {
@@ -195,34 +195,4 @@ impl VisitMut for RenameLifetime<'_> {
             *lifetime = self.to.clone();
         }
     }
-}
-
-/// Names each elided reference lifetime and each `'_`, except inside the arguments of an `Fn`-style
-/// bound or a bare `fn` type, whose elided lifetimes those types bind themselves.
-pub(super) struct NameElidedLifetimes<'a> {
-    pub(super) to: &'a syn::Lifetime,
-}
-
-impl VisitMut for NameElidedLifetimes<'_> {
-    fn visit_type_reference_mut(&mut self, reference: &mut syn::TypeReference) {
-        if reference.lifetime.is_none() {
-            reference.lifetime = Some(self.to.clone());
-        }
-
-        visit_mut::visit_type_reference_mut(self, reference);
-    }
-
-    fn visit_lifetime_mut(&mut self, lifetime: &mut syn::Lifetime) {
-        if lifetime.ident == "_" {
-            *lifetime = self.to.clone();
-        }
-    }
-
-    fn visit_parenthesized_generic_arguments_mut(
-        &mut self,
-        _arguments: &mut syn::ParenthesizedGenericArguments,
-    ) {
-    }
-
-    fn visit_type_bare_fn_mut(&mut self, _bare_fn: &mut syn::TypeBareFn) {}
 }

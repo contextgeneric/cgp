@@ -1,7 +1,7 @@
 //! Dispatch on traits of the shapes the walk must carry: an associated type that every variant
 //! agrees on, several methods, a method type parameter, a copied bound on the dispatched type, a
-//! later dispatched type parameter, and `async` methods with and without `#[async_trait]`, one
-//! of them on a marked `&mut` argument.
+//! later dispatched type parameter, and asynchronous methods, one that returns `impl Future`, one
+//! `async fn`, and one on a marked `&mut` argument.
 
 use core::fmt::{Debug, Write};
 
@@ -31,15 +31,13 @@ pub trait CanSummarize<Code, T: Debug> {
     fn write_to<W: Write>(&self, #[dispatch] value: &T, out: &mut W);
 }
 
-#[async_trait]
 #[cgp_component(AsyncPricer)]
 #[derive_dispatch]
 pub trait CanPriceAsync<T> {
-    async fn price(&self, #[dispatch] value: &T) -> u32;
+    fn price(&self, #[dispatch] value: &T) -> impl Future<Output = u32>;
 }
 
-// A plain `async fn`, which the provider trait keeps as `async fn`, unlike `#[async_trait]`.
-#[allow(async_fn_in_trait)]
+#[async_trait]
 #[cgp_component(AsyncCounter)]
 #[derive_dispatch]
 pub trait CanCountAsync<T> {
@@ -207,10 +205,10 @@ fn dispatch_carries_associated_types_generics_and_bounds() {
 //   `App.price(&p)` gives.
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
-// Reaches: `#[async_trait]` above `#[cgp_component]` rewrote the method to return
-//   `impl Future`, so the walk returns a future and the provider awaits each payload's call.
+// Reaches: the method returns `impl Future` without being `async`, so the walk returns a future and
+//   the provider awaits each payload's call.
 #[test]
-fn dispatch_awaits_an_async_method() {
+fn dispatch_awaits_a_method_that_returns_a_future() {
     assert_eq!(
         block_on(App.price(&Item::Book(Book(4)))),
         block_on(App.price(&Book(4)))
@@ -219,13 +217,13 @@ fn dispatch_awaits_an_async_method() {
 }
 
 // Property: for all variants `V(p)`, awaiting `App.count(&Item::V(p))` gives what awaiting
-//   `App.count(&p)` gives, for a method the provider trait keeps as `async fn`.
+//   `App.count(&p)` gives, for an `async fn`.
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
-// Reaches: without `#[async_trait]`, the provider trait's method is still `async`, so the
-//   `UseDispatch` impl is an `async fn` that awaits the walk's future.
+// Reaches: the provider trait's method is `async`, so the `UseDispatch` impl is an `async fn` that
+//   awaits the walk's future.
 #[test]
-fn dispatch_awaits_a_plain_async_fn() {
+fn dispatch_awaits_an_async_fn() {
     assert_eq!(
         block_on(App.count(&Item::Book(Book(9)))),
         block_on(App.count(&Book(9)))

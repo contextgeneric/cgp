@@ -53,6 +53,7 @@ pub mod empty_variants;
 
 // Dispatching an extensible-variant input to per-variant handlers (the derives
 // here are plain scaffolding — the dispatch combinators are owned elsewhere).
+pub mod matcher_tables;
 pub mod shape_dispatch;
 pub mod shape_dispatch_ref;
 pub mod variant_dispatch;

@@ -1,12 +1,11 @@
-use syn::{Ident, Lifetime};
+use syn::{Error, Ident, Lifetime};
 
-/// What a `#[derive_dispatch]` trait dispatches on, the same for every method.
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
+/// What a dispatched trait dispatches on, the same for every method.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DispatchTarget {
-    /// Every method marks its receiver, so the trait dispatches on `Self`.
-    #[default]
+    /// Every method dispatches on its receiver, so the trait dispatches on `Self`.
     Receiver,
-    /// Every method marks an argument whose type is this type parameter of the trait, or a
+    /// Every method dispatches on an argument whose type is this type parameter of the trait, or a
     /// reference to it.
     TypeParam(Ident),
 }
@@ -31,32 +30,43 @@ impl DispatchForm {
     }
 }
 
-/// Where a method's `#[dispatch]` marker stood.
+/// Where the value that a method dispatches on stands among its inputs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DispatchPosition {
-    /// On the receiver.
+    /// In the receiver, or in the context argument that takes its place in a provider trait.
     Receiver,
-    /// On the argument at this index, counting the arguments after the receiver only, so the
-    /// index stays the same in the provider trait, whose receiver becomes a `context` argument.
+    /// In the argument at this index among all of the method's inputs. A receiver counts, so the
+    /// index is the same in a component's consumer and provider traits.
     Argument(usize),
 }
 
-/// One method's `#[dispatch]` marker, as the preprocessing step found it.
+impl DispatchPosition {
+    /// The index of the dispatched value among the method's inputs.
+    pub fn index(&self) -> usize {
+        match self {
+            DispatchPosition::Receiver => 0,
+            DispatchPosition::Argument(index) => *index,
+        }
+    }
+}
+
+/// What one method of a dispatched trait dispatches on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchMethodRecord {
     /// The method's name.
     pub ident: Ident,
-    /// Where the marker stood.
+    /// Where the dispatched value stands.
     pub position: DispatchPosition,
-    /// How the method takes the marked value.
+    /// How the method takes the dispatched value.
     pub form: DispatchForm,
 }
 
-/// Everything the preprocessing step records from a `#[derive_dispatch]` trait.
+/// What a macro records from a dispatched trait, a `#[derive_dispatch]` component or a
+/// `#[cgp_auto_dispatch]` trait.
 ///
 /// Invariant: `methods` holds one record per method of the trait, in the trait's order; every
 /// record's position is `Receiver` exactly when `target` is `Receiver`.
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DispatchRecords {
     /// What every method dispatches on.
     pub target: DispatchTarget,
@@ -64,8 +74,21 @@ pub struct DispatchRecords {
     pub methods: Vec<DispatchMethodRecord>,
     /// The trait's own associated types, which every variant's provider must agree on.
     pub associated_types: Vec<Ident>,
-    /// Under receiver dispatch, the own name of each associated type that the trait imports with
-    /// `#[use_type]`, whatever alias the trait writes it as. The walk requires every payload to
-    /// share each of these types with the enum. Empty under argument dispatch.
+    /// Under a component's receiver dispatch, the own name of each associated type that the trait
+    /// imports with `#[use_type]`, whatever alias the trait writes it as. The walk requires every
+    /// payload to share each of these types with the enum. Empty otherwise.
     pub imported_types: Vec<Ident>,
+}
+
+impl DispatchRecords {
+    /// The record of the method named `ident`, in the trait that the records came from or in a
+    /// trait derived from it.
+    ///
+    /// Errors: a name that no recorded method has, spanned on `ident`.
+    pub fn method(&self, ident: &Ident) -> syn::Result<&DispatchMethodRecord> {
+        self.methods
+            .iter()
+            .find(|record| &record.ident == ident)
+            .ok_or_else(|| Error::new_spanned(ident, "no dispatch record for this method"))
+    }
 }

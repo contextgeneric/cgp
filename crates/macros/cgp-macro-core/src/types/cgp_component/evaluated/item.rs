@@ -2,6 +2,7 @@ use syn::{Item, ItemImpl, ItemTrait, Meta, parse_quote};
 
 use crate::types::attributes::{CgpComponentAttributes, check_dyn_component};
 use crate::types::cgp_component::CgpComponentArgs;
+use crate::types::dispatch::DispatchItems;
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
@@ -24,6 +25,8 @@ pub struct EvaluatedCgpComponent {
     pub args: CgpComponentArgs,
     /// The component's attributes.
     pub attributes: CgpComponentAttributes,
+    /// The walks of a `#[derive_dispatch]` component, or `None` without the attribute.
+    pub dispatch_items: Option<DispatchItems>,
 }
 
 impl EvaluatedCgpComponent {
@@ -46,7 +49,7 @@ impl EvaluatedCgpComponent {
         ];
 
         items.extend(self.to_dyn_items()?);
-        items.extend(self.to_dispatch_items()?);
+        items.extend(self.to_dispatch_items());
 
         let item_impls = self.to_item_impls()?.into_iter().map(Item::Impl);
 

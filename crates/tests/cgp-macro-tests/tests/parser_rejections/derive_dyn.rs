@@ -101,14 +101,13 @@ fn rejects_an_impl_trait_return() {
 }
 
 /// `impl Future` is rejected like any other return-position `impl Trait`, and the message names the
-/// forms that pass: an `async fn` under `#[async_trait]` placed below `#[cgp_component]`, or the
-/// `async-trait` crate.
+/// form that a dyn value can serve: an `async fn` under the `async-trait` crate.
 #[test]
 fn rejects_an_impl_future_return_naming_async_fn() {
     assert_macro_rejects_with(
         "derive_dyn on a method that returns `impl Future`",
         "`#[derive_dyn]` cannot serve a method that returns `impl Future`; write an `async fn`, \
-         and place `#[async_trait]` below `#[cgp_component]` or use the `async-trait` crate",
+         with `#[async_trait::async_trait]` from the `async-trait` crate below `#[cgp_component]`",
         || {
             expand_dyn_component(quote!(
                 fn notify(&self, message: &str) -> impl core::future::Future<Output = ()>;

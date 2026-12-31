@@ -1,9 +1,9 @@
 //! The items that `#[derive_dispatch]` generates for a component that dispatches on its
-//! receiver, checked against `to_receiver_dispatch_items`'s postcondition through the real
+//! receiver, checked against `to_component_dispatch_items`'s postcondition through the real
 //! `#[cgp_component]` expansion.
 
 use quote::{ToTokens, quote};
-use syn::{File, FnArg, GenericParam, Item, ItemImpl, ItemTrait, TraitItem};
+use syn::{File, FnArg, GenericParam, Item, ItemImpl, ItemTrait, TraitItem, TypeParamBound};
 
 /// Expands a receiver-dispatched component that imports `Error`, with a borrowed and an owned
 /// receiver.
@@ -66,7 +66,7 @@ fn where_clause_text(item_impl: &ItemImpl) -> String {
         .to_string()
 }
 
-// Property: the postcondition of `to_receiver_dispatch_items`: one walk trait per method, in
+// Property: the postcondition of `to_component_dispatch_items`: one walk trait per method, in
 //   order; each walk takes a parameter `__Error__` for the imported `Error` and no context
 //   parameter, and its `dispatch` method takes the extractor first, with the context argument
 //   dropped and the other arguments kept.
@@ -359,5 +359,64 @@ fn imported_types_take_distinct_parameters_named_by_their_associated_type() {
             bounds.contains(bound),
             "the `Either` impl requires `{bound}`: {bounds}"
         );
+    }
+}
+
+// Property: the walk's parameter for an imported type takes `?Sized` exactly when every method
+//   names the type only as the target of a reference, since any other place may need its size.
+// Inputs: the return types where the type stands behind a reference, alone or inside another
+//   type, those where it does not, though a reference surrounds it, and a second method that takes
+//   the type by value beside a borrow in the first.
+#[test]
+fn an_import_named_only_behind_references_may_be_unsized() {
+    let cases = [
+        (quote!(&Name), quote!(), true),
+        (quote!(&mut Name), quote!(), true),
+        (quote!(Option<&Name>), quote!(), true),
+        (quote!(Name), quote!(), false),
+        (quote!(&Vec<Name>), quote!(), false),
+        (quote!(&[Name]), quote!(), false),
+        (
+            quote!(&Name),
+            quote!(
+                fn rename(#[dispatch] &self, name: Name);
+            ),
+            false,
+        ),
+    ];
+
+    for (output, second_method, may_be_unsized) in cases {
+        let tokens = cgp_macro_lib::cgp_component(
+            quote!(NameReader),
+            quote! {
+                #[derive_dispatch]
+                #[use_type(HasNameType.Name)]
+                pub trait CanReadName {
+                    fn read(#[dispatch] &self) -> #output;
+                    #second_method
+                }
+            },
+        )
+        .unwrap();
+        let file: File = syn::parse2(tokens).unwrap();
+
+        for walk in walk_traits(&file) {
+            let param = walk
+                .generics
+                .type_params()
+                .find(|param| param.ident == "__Name__")
+                .unwrap_or_else(|| panic!("the walk for `{output}` has `__Name__`"));
+            let bounds: Vec<TypeParamBound> = param.bounds.iter().cloned().collect();
+            let expected: Vec<TypeParamBound> = if may_be_unsized {
+                vec![syn::parse_quote!(?Sized)]
+            } else {
+                Vec::new()
+            };
+            assert!(
+                bounds == expected,
+                "returning `{output}` beside `{second_method}`: `{}`",
+                param.to_token_stream()
+            );
+        }
     }
 }

@@ -2,25 +2,33 @@
 #![no_std]
 #![warn(missing_docs)]
 
-extern crate alloc;
 extern crate proc_macro;
 
 use proc_macro::TokenStream;
 
-mod impl_async;
+mod allow_async_fn;
 
 /**
-    The `#[async_trait]` macro is used to desugar async functions in traits
-    to return `impl Future`.
+    The `#[async_trait]` macro lets a trait declare `async fn` methods without a
+    warning.
 
-    This macro is required mainly to get around the current limitation of
-    [async functions in traits](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
-    which would produce a lint warning for `async_fn_in_trait` if bare async
-    functions are defined in a trait.
+    Rust accepts an
+    [`async fn` in a trait](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
+    and warns about it in a public trait with the lint `async_fn_in_trait`. The
+    macro allows that lint on the trait, and changes nothing else: neither a
+    signature nor a default body. On any other item, such as an `impl`, it has
+    no effect.
+
+    The lint warns because a caller cannot require that the future of such a
+    method is `Send`, and the macro does not promise that either. In this it
+    differs from the macro of the same name in the `async-trait` crate, which
+    boxes each future as a `Send` one. The page on
+    [`Send` bounds](https://contextgeneric.dev/docs/concepts/send-bounds)
+    shows what to do where a caller needs the bound.
 
     ## Example
 
-    Given the following trait definition:
+    The trait
 
     ```rust,ignore
     #[async_trait]
@@ -29,15 +37,16 @@ mod impl_async;
     }
     ```
 
-    The macro would desugar it to the following:
+    expands to:
 
     ```rust,ignore
+    #[allow(async_fn_in_trait)]
     pub trait CanRun {
-        fn run(&self) -> impl Future<Output = ()>;
+        async fn run(&self);
     }
     ```
 */
 #[proc_macro_attribute]
 pub fn async_trait(_attr: TokenStream, stream: TokenStream) -> TokenStream {
-    impl_async::impl_async(stream.into()).into()
+    allow_async_fn::allow_async_fn(stream.into()).into()
 }

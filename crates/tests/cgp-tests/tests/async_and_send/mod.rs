@@ -16,6 +16,5 @@ pub mod component_async;
 // `#[cgp_fn]` macro snapshot (the `#[async_trait]` handling is the feature).
 pub mod cgp_fn_async;
 
-// A default `async` body: `#[async_trait]` turns it into the returned future,
-// which owns the by-value parameters.
+// A default `async` body, which `#[async_trait]` leaves as the body of an `async fn`.
 pub mod default_body;

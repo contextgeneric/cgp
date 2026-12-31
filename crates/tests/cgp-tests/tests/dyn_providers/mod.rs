@@ -1,5 +1,6 @@
 pub mod as_dyn_is_send_and_sync;
 pub mod associated_type;
+pub mod borrowed_output;
 pub mod checked_providers;
 pub mod configuration_selects_the_provider;
 pub mod default_method_mut_parameter;

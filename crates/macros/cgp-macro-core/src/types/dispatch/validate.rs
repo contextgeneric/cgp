@@ -69,7 +69,7 @@ pub fn associated_const_error(item_const: &TraitItemConst, macro_: DispatchMacro
 /// Rejects the shapes of a dispatched trait that no walk can serve, whichever macro recorded its
 /// methods, with messages worded for `macro_`.
 ///
-/// Precondition: `records` lists the methods of `item_trait` in order, with the target and the
+/// Precondition: `records` has a record of each method of `item_trait`, with the target and the
 /// associated types that `item_trait` gives them.
 ///
 /// Postcondition: `Ok` exactly when `item_trait` declares no associated const, and the
@@ -90,10 +90,10 @@ pub fn validate_dispatch(
         _ => None,
     });
 
-    for (method, record) in methods.zip(&records.methods) {
+    for method in methods {
         check_method_elsewhere(
             method,
-            record,
+            records.method(&method.sig.ident)?,
             &records.target,
             &records.associated_types,
             macro_,
@@ -129,14 +129,12 @@ fn check_method_elsewhere(
     macro_: DispatchMacro,
 ) -> syn::Result<()> {
     let mut types = Vec::new();
-    let mut argument_index = 0;
 
-    for input in &method.sig.inputs {
-        if let FnArg::Typed(argument) = input {
-            if record.position != DispatchPosition::Argument(argument_index) {
-                types.push(&*argument.ty);
-            }
-            argument_index += 1;
+    for (index, input) in method.sig.inputs.iter().enumerate() {
+        if let FnArg::Typed(argument) = input
+            && record.position != DispatchPosition::Argument(index)
+        {
+            types.push(&*argument.ty);
         }
     }
 

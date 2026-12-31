@@ -17,6 +17,7 @@ pub mod receiver_forms;
 pub mod receiver_imports;
 pub mod receiver_shapes;
 pub mod trait_shapes;
+pub mod unsized_types;
 pub mod variant_position;
 pub mod walk_lifetimes;
 pub mod with_dyn;

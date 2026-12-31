@@ -19,12 +19,14 @@ impl ItemCgpComponent {
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpComponent> {
         self.check_component_name_params()?;
 
-        let (attributes, item_trait) = CgpComponentAttributes::preprocess(&self.item_trait)?;
+        let (attributes, dispatch_records, item_trait) =
+            CgpComponentAttributes::preprocess(&self.item_trait)?;
 
         Ok(PreprocessedCgpComponent {
             args: self.args.clone(),
             item_trait,
             attributes,
+            dispatch_records,
         })
     }
 
