@@ -67,6 +67,9 @@ of the present code do not yet:
   where the author has another trait with a method of that name.
 - **Reserve the name of each binding that the macro adds,** as `__value__`. In a pattern, a plain
   `value` means the author's constant of that name where one is in scope.
+- **Reserve the name of each type parameter that the macro adds,** as `__Type__`. A parameter with
+  the name of the author's associated type hides a trait of that name in the type's own bound, as
+  in `type Error: Error`.
 - **Do not drop input in silence.** Put what the macro does not read, such as an attribute, on the
   generated code, where Rust judges it. If it has no place there, refuse it at its span when the
   check [stays small](#keep-the-macros-simple), and otherwise document that it has no effect.
