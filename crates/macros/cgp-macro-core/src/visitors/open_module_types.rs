@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use syn::punctuated::Punctuated;
+use proc_macro2::Span;
+use syn::punctuated::{Pair, Punctuated};
+use syn::token::Brace;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
     Expr, ExprPath, ExprStruct, FieldPat, FieldValue, Index, Member, Pat, PatPath, PatStruct,
@@ -39,7 +41,8 @@ use crate::types::attributes::UseTypeAttribute;
 /// Postcondition: every struct expression, struct pattern, path expression or pattern of two or
 /// more segments, tuple-struct call, and tuple-struct pattern whose first segment is an opened
 /// alias, outside macro invocations, names the module's alias with its arguments, except a tuple
-/// pattern with a `..` before another element, which stays as written.
+/// pattern with a `..` before another element, which stays as written. An error on the form stands
+/// at the written name.
 pub struct OpenModuleTypes {
     /// For each opened alias as written, the module's alias path with its turbofish arguments.
     pub opened: BTreeMap<String, Path>,
@@ -84,20 +87,57 @@ impl OpenModuleTypes {
 
     /// Replaces `path`'s first segment with its opened alias path, when it is one.
     fn replace_head(&self, path: &mut Path) {
-        if let Some(alias) = self.opened_head(path) {
-            let mut segments = alias.segments.clone();
-            segments.extend(path.segments.iter().skip(1).cloned());
-            path.leading_colon = alias.leading_colon;
-            path.segments = segments;
+        if let Some(mut alias) = self.placed_alias(path) {
+            let mut written = core::mem::take(&mut path.segments).into_pairs();
+
+            // The `::` after the written name follows the alias, so it keeps its place.
+            if let Some(Pair::Punctuated(_, colons)) = written.next() {
+                alias.segments.push_punct(colons);
+                alias.segments.extend(written);
+            }
+            *path = alias;
         }
     }
 
     /// The alias path of a tuple struct written as a single-segment opened name.
     fn opened_tuple_struct(&self, path: &Path) -> Option<Path> {
         (path.segments.len() == 1)
-            .then(|| self.opened_head(path))
+            .then(|| self.placed_alias(path))
             .flatten()
-            .cloned()
+    }
+
+    /// The alias path for `path`'s first segment, at the place of that segment.
+    fn placed_alias(&self, path: &Path) -> Option<Path> {
+        let mut alias = self.opened_head(path)?.clone();
+        place_at(&mut alias, path.segments.first()?.ident.span());
+        Some(alias)
+    }
+}
+
+/// Gives `alias` the place `written` of the name that it replaces, apart from what stands between
+/// `<` and `>`. rustc joins the places of a path's names, of each `::`, and of the `<` and the `>`,
+/// and an error on the path moves to the macro when one of them has the macro's place.
+///
+/// Postcondition: the path names the same item, since each name keeps the scope in which it
+/// resolves.
+fn place_at(alias: &mut Path, written: Span) {
+    if let Some(colons) = &mut alias.leading_colon {
+        *colons = Token![::](written);
+    }
+    for mut pair in alias.segments.pairs_mut() {
+        if let Some(colons) = pair.punct_mut() {
+            **colons = Token![::](written);
+        }
+
+        let segment = pair.value_mut();
+        segment
+            .ident
+            .set_span(written.resolved_at(segment.ident.span()));
+        if let PathArguments::AngleBracketed(args) = &mut segment.arguments {
+            args.colon2_token = args.colon2_token.map(|_| Token![::](written));
+            args.lt_token = Token![<](written);
+            args.gt_token = Token![>](written);
+        }
     }
 }
 
@@ -140,6 +180,9 @@ impl VisitMut for OpenModuleTypes {
 
             let mut braces: ExprStruct = parse_quote!(#path { #fields });
             braces.attrs = core::mem::take(&mut call.attrs);
+            braces.brace_token = Brace {
+                span: call.paren_token.span,
+            };
             *expr = Expr::Struct(braces);
         }
         visit_mut::visit_expr_mut(self, expr);
@@ -215,7 +258,9 @@ fn tuple_to_struct_pattern(tuple: &PatTupleStruct, path: Path) -> Option<PatStru
         attrs: tuple.attrs.clone(),
         qself: None,
         path,
-        brace_token: Default::default(),
+        brace_token: Brace {
+            span: tuple.paren_token.span,
+        },
         fields,
         rest,
     })
