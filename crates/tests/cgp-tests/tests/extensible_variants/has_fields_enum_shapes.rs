@@ -262,21 +262,39 @@ snapshot_derive_has_fields! {
         impl ToFields for Shape {
             fn to_fields(self) -> <Self as HasFields>::Fields {
                 match self {
-                    Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
+                    Self::Empty => {
+                        Either::Left(Field {
+                            value: Nil,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
                     Self::Circle(__field_0__) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
                     }
                     Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
-                                Either::Left(
-                                    ::core::convert::Into::into(
+                                Either::Left(Field {
+                                    value: Cons(
+                                        Field {
+                                            value: __field_0__,
+                                            phantom: ::core::marker::PhantomData,
+                                        },
                                         Cons(
-                                            ::core::convert::Into::into(__field_0__),
-                                            Cons(::core::convert::Into::into(__field_1__), Nil),
+                                            Field {
+                                                value: __field_1__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
+                                            Nil,
                                         ),
                                     ),
-                                ),
+                                    phantom: ::core::marker::PhantomData,
+                                }),
                             ),
                         )
                     }
@@ -284,14 +302,22 @@ snapshot_derive_has_fields! {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
-                                    Either::Left(
-                                        ::core::convert::Into::into(
+                                    Either::Left(Field {
+                                        value: Cons(
+                                            Field {
+                                                value: __field_0__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
                                             Cons(
-                                                ::core::convert::Into::into(__field_0__),
-                                                Cons(::core::convert::Into::into(__field_1__), Nil),
+                                                Field {
+                                                    value: __field_1__,
+                                                    phantom: ::core::marker::PhantomData,
+                                                },
+                                                Nil,
                                             ),
                                         ),
-                                    ),
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
                                 ),
                             ),
                         )
@@ -305,21 +331,39 @@ snapshot_derive_has_fields! {
                 Self: '__a,
             {
                 match self {
-                    Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
+                    Self::Empty => {
+                        Either::Left(Field {
+                            value: Nil,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
                     Self::Circle(__field_0__) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
                     }
                     Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
-                                Either::Left(
-                                    ::core::convert::Into::into(
+                                Either::Left(Field {
+                                    value: Cons(
+                                        Field {
+                                            value: __field_0__,
+                                            phantom: ::core::marker::PhantomData,
+                                        },
                                         Cons(
-                                            ::core::convert::Into::into(__field_0__),
-                                            Cons(::core::convert::Into::into(__field_1__), Nil),
+                                            Field {
+                                                value: __field_1__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
+                                            Nil,
                                         ),
                                     ),
-                                ),
+                                    phantom: ::core::marker::PhantomData,
+                                }),
                             ),
                         )
                     }
@@ -327,14 +371,22 @@ snapshot_derive_has_fields! {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
-                                    Either::Left(
-                                        ::core::convert::Into::into(
+                                    Either::Left(Field {
+                                        value: Cons(
+                                            Field {
+                                                value: __field_0__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
                                             Cons(
-                                                ::core::convert::Into::into(__field_0__),
-                                                Cons(::core::convert::Into::into(__field_1__), Nil),
+                                                Field {
+                                                    value: __field_1__,
+                                                    phantom: ::core::marker::PhantomData,
+                                                },
+                                                Nil,
                                             ),
                                         ),
-                                    ),
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
                                 ),
                             ),
                         )

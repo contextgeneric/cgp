@@ -46,7 +46,13 @@ snapshot_derive_has_fields! {
         }
         impl ToFields for Person {
             fn to_fields(self) -> Self::Fields {
-                Cons(::core::convert::Into::into(self.name), Nil)
+                Cons(
+                    Field {
+                        value: self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Nil,
+                )
             }
         }
         impl ToFieldsRef for Person {
@@ -54,7 +60,13 @@ snapshot_derive_has_fields! {
             where
                 Self: '__a,
             {
-                Cons(::core::convert::Into::into(&self.name), Nil)
+                Cons(
+                    Field {
+                        value: &self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Nil,
+                )
             }
         }
         ")

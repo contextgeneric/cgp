@@ -28,6 +28,13 @@ pub fn enum_shape(
     })))
 }
 
+/// The entry of a shape that holds `value`. The place where it stands gives its tag.
+///
+/// Postcondition: the result names no trait, so no bound of the author can take part in it.
+pub fn entry_expr(value: TokenStream) -> TokenStream {
+    quote!(#Field { value: #value, phantom: ::core::marker::PhantomData })
+}
+
 impl Payload {
     /// The type of the payload in a shape, with `reference` as in [`struct_shape`].
     pub fn to_type(&self, reference: &TokenStream) -> TokenStream {
@@ -45,11 +52,7 @@ impl Payload {
     pub fn to_value(&self, read: impl Fn(&Entry) -> TokenStream) -> TokenStream {
         match self {
             Self::Bare(entry) => read(entry),
-            Self::List(entries) => cons_expr(entries.iter().map(|entry| {
-                let value = read(entry);
-
-                quote!(::core::convert::Into::into(#value))
-            })),
+            Self::List(entries) => cons_expr(entries.iter().map(|entry| entry_expr(read(entry)))),
         }
     }
 

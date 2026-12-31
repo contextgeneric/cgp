@@ -99,8 +99,17 @@ snapshot_derive_cgp_data! {
         impl ToFields for Context {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.foo),
-                    Cons(::core::convert::Into::into(self.bar), Nil),
+                    Field {
+                        value: self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -110,8 +119,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.foo),
-                    Cons(::core::convert::Into::into(&self.bar), Nil),
+                    Field {
+                        value: &self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }

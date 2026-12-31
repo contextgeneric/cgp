@@ -93,14 +93,27 @@ snapshot_derive_cgp_data! {
                 fn to_fields(self) -> <Self as HasFields>::Fields {
                     match self {
                         Self::Foo(__field_0__) => {
-                            Either::Left(::core::convert::Into::into(__field_0__))
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            })
                         }
                         Self::Bar(__field_0__) => {
-                            Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
+                            Either::Right(
+                                Either::Left(Field {
+                                    value: __field_0__,
+                                    phantom: ::core::marker::PhantomData,
+                                }),
+                            )
                         }
                         Self::Baz(__field_0__) => {
                             Either::Right(
-                                Either::Right(Either::Left(::core::convert::Into::into(__field_0__))),
+                                Either::Right(
+                                    Either::Left(Field {
+                                        value: __field_0__,
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
+                                ),
                             )
                         }
                     }
@@ -113,14 +126,27 @@ snapshot_derive_cgp_data! {
                 {
                     match self {
                         Self::Foo(__field_0__) => {
-                            Either::Left(::core::convert::Into::into(__field_0__))
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            })
                         }
                         Self::Bar(__field_0__) => {
-                            Either::Right(Either::Left(::core::convert::Into::into(__field_0__)))
+                            Either::Right(
+                                Either::Left(Field {
+                                    value: __field_0__,
+                                    phantom: ::core::marker::PhantomData,
+                                }),
+                            )
                         }
                         Self::Baz(__field_0__) => {
                             Either::Right(
-                                Either::Right(Either::Left(::core::convert::Into::into(__field_0__))),
+                                Either::Right(
+                                    Either::Left(Field {
+                                        value: __field_0__,
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
+                                ),
                             )
                         }
                     }
