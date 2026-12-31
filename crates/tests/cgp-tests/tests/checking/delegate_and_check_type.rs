@@ -43,8 +43,8 @@ delegate_and_check_components! {
     }
 }
 
-// Property: G2 and G5: a statement by the short name gets the check of the full key, without
-//   parameters, or with each of those that `#[check_params]` names.
+// Property: a statement by the short name gets the check of the full key, without parameters, or
+//   with each of those that `#[check_params]` names.
 #[test]
 fn a_statement_is_checked_like_an_entry() {
     pub fn has_checks<C>()
@@ -72,7 +72,7 @@ delegate_and_check_components! {
     }
 }
 
-// Property: G5: each key of a list is checked, with the attribute of its own.
+// Property: each key of a list is checked, with the attribute of its own.
 #[test]
 fn each_key_of_a_list_is_checked() {
     pub fn has_checks<C>()
@@ -94,7 +94,7 @@ delegate_and_check_components! {
     }
 }
 
-// Property: G5: a key with parameters is checked for every argument.
+// Property: a key with parameters is checked for every argument.
 #[test]
 fn a_key_with_parameters_is_checked_for_each_argument() {
     pub fn has_check<C: CheckEveryApp<Value<Tag>, Tag>, Tag>() {}

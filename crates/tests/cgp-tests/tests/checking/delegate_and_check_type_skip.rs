@@ -24,7 +24,7 @@ delegate_and_check_components! {
     }
 }
 
-// Property: G5: `#[skip_check]` leaves out the check, and not the binding.
+// Property: `#[skip_check]` leaves out the check, and not the binding.
 #[test]
 fn a_skipped_statement_still_binds_its_type() {
     pub fn has_entry<C: DelegateComponent<Token, Delegate = UseType<OneUseToken>>>() {}

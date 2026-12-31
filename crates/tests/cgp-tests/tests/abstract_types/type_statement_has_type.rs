@@ -20,7 +20,7 @@ delegate_components! {
     }
 }
 
-// Property: G1 for `HasType`: a statement binds the type of one tag.
+// Property: a statement on the key of `HasType` binds the type of one tag.
 #[test]
 fn a_statement_binds_the_type_of_a_tag() {
     pub fn has_types<C>()

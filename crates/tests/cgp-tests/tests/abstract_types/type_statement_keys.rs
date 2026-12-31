@@ -41,7 +41,7 @@ pub trait HasAreaType {
 
 pub struct NameTag;
 
-// Property: G1 for a key by its short name, its full name, and the path of its module:
+// Property: for a key `K` by its short name, its full name, or the path of its module,
 //   `type K = T;` binds what the entry `K: UseType<T>` binds.
 #[test]
 fn a_statement_binds_a_type_by_each_name_of_a_key() {
@@ -68,7 +68,8 @@ fn a_statement_binds_a_type_by_each_name_of_a_key() {
     has_types::<App>();
 }
 
-// Property: G1 for a key with arguments, and for one with parameters that the type uses.
+// Property: a statement binds a type for the arguments of its key, and for every argument when the
+//   key has parameters, which the type may use.
 #[test]
 fn a_statement_binds_a_type_by_a_key_with_arguments_or_parameters() {
     use value_type_at_provider::Value;
@@ -106,7 +107,7 @@ fn a_statement_binds_a_type_by_a_key_with_arguments_or_parameters() {
     has_every_type::<EveryApp, NameTag>();
 }
 
-// Property: G1 for a list, whose elements all get the type.
+// Property: a statement on a list binds the type to each key of the list.
 #[test]
 fn a_statement_binds_one_type_to_a_list_of_keys() {
     use height_type_provider::Height;
@@ -129,7 +130,8 @@ fn a_statement_binds_one_type_to_a_list_of_keys() {
     has_types::<App>();
 }
 
-// Property: G1 for a namespace path, and for a path with a group of keys.
+// Property: a statement on a namespace path binds the type of the key in the path, or of each key
+//   in its group.
 #[test]
 fn a_statement_binds_a_type_by_a_namespace_path() {
     use area_type_provider::Area;
@@ -165,7 +167,8 @@ fn a_statement_binds_a_type_by_a_namespace_path() {
     has_types::<GroupApp, u32, u32>();
 }
 
-// Property: G1 for a path under `open`, whose last segment is an argument of the trait.
+// Property: a statement on a path under `open` binds the type for the argument of the trait that
+//   the last segment names.
 #[test]
 fn a_statement_binds_a_type_for_one_argument_under_open() {
     use label_type_provider::Label;

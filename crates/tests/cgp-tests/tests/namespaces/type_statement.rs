@@ -15,8 +15,8 @@ pub trait HasDepthType {
     type Depth;
 }
 
-// Property: G1 in `cgp_namespace!`, for a plain key and for a path: a context that joins the
-//   namespace gets the types.
+// Property: a context that joins a namespace gets the types that its statements bind, by a plain
+//   key and by a path.
 #[test]
 fn a_namespace_binds_a_type_for_each_context() {
     use depth_type_provider::Depth;
