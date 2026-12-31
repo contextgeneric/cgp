@@ -63,12 +63,15 @@ snapshot_cgp_type! {
                 FooTypeProviderAtComponent,
             >>::Delegate as FooTypeProviderAt<__Context__, I, J>>::Foo;
         }
-        ///The key of [`HasFooTypeAt`].
+        ///The key of [`HasFooTypeAt`], and its short name for a `type` statement.
         pub mod foo_type_provider_at {
             ///Component marker for [`HasFooTypeAt`](super::HasFooTypeAt).
             pub struct FooTypeProviderAtComponent;
+            ///The short name of [`FooTypeProviderAtComponent`], for a `type` statement.
+            pub type Foo = FooTypeProviderAtComponent;
         }
         pub use foo_type_provider_at::FooTypeProviderAtComponent;
+        impl IsTypeComponent for foo_type_provider_at::Foo {}
         impl<__Context__, I, J> FooTypeProviderAt<__Context__, I, J> for UseContext
         where
             __Context__: HasFooTypeAt<I, J>,

@@ -15,8 +15,8 @@ pub struct ItemCgpType {
 }
 
 impl ItemCgpType {
-    /// Emits the component's items, with the key in its [inner module](type_key_items), and after
-    /// them the `UseType` and `WithProvider` impls.
+    /// Emits the component's items, with the key and its short name in their
+    /// [inner module](type_key_items), and after them the `UseType` and `WithProvider` impls.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         if self.item_component.attributes.derive_dyn.is_some() {
             return Err(Error::new_spanned(
@@ -26,9 +26,11 @@ impl ItemCgpType {
             ));
         }
 
+        let consumer_trait = &self.item_component.consumer_trait;
         let key_items = type_key_items(
             &self.item_component.provider_trait.ident,
-            &self.item_component.consumer_trait.ident,
+            &consumer_trait.ident,
+            &extract_item_type_from_trait(consumer_trait)?.ident,
             &self.item_component.args.component_name,
         )?;
 

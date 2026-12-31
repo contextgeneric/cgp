@@ -13,8 +13,11 @@ pub mod cgp_type_macro;
 pub mod cgp_type_self_referential;
 pub mod cgp_type_unsized;
 
-// Where an abstract-type trait may stand.
+// The key of an abstract type and its short name: where the trait may stand, a key with
+// parameters, and two types of one name.
 pub mod cgp_type_in_function;
+pub mod cgp_type_key_params;
+pub mod cgp_type_same_name;
 
 // What the bound of an abstract type may name.
 pub mod cgp_type_bound_names;

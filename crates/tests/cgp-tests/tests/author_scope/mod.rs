@@ -4,4 +4,5 @@
 pub mod dispatched_type_names;
 pub mod module_type_names;
 pub mod own_names;
+pub mod type_key_names;
 pub mod without_prelude;
