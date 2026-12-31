@@ -109,7 +109,7 @@ per part of the macros it checks:
   kind of type.
 - `shape_entries` for the one description of a field that `#[derive(HasField)]`,
   `#[derive(HasFields)]`, the builder, and the shape macros share: the order and the names of the
-  entries, the payload of a variant, and the patterns that a conversion binds.
+  entries, the payload of a struct and of a variant, and the patterns that a conversion binds.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

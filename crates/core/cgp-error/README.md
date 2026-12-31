@@ -37,9 +37,10 @@ fn main() {
 
 A raise or a wrap made with a receiver, as in a `#[handle_error]` method, goes through
 `CanRaiseErrorWithContext` and `CanWrapErrorWithContext` instead, which give the provider the
-context to read from. A context whose providers have no use for the context wires these two
-components to `RaiseErrorWithoutContext` and `WrapErrorWithoutContext`, which forward each call to
-the plain components.
+context to read from. The providers of `cgp::extra::error` serve these components too, by forwarding
+each call to the plain ones, so a context can name one raiser for both ways to raise. A context
+whose own providers do not read the context wires the two components to `RaiseErrorWithoutContext`
+and `WrapErrorWithoutContext`, which forward in the same way.
 
 Projects reach these components through the `cgp` crate, which re-exports them as
 `cgp::core::error`, so they depend on [`cgp`](https://crates.io/crates/cgp) alone, as the example

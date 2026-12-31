@@ -34,7 +34,7 @@ pub trait CanCompute<Code, Input> {
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
-pub trait CanComputeRef<Code, Input> {
+pub trait CanComputeRef<Code, Input: ?Sized> {
     /// The transform's output.
     type Output;
 

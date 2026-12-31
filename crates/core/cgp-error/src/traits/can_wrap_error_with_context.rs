@@ -8,11 +8,14 @@ use crate::traits::HasErrorType;
 ///
 /// `#[handle_error]` wraps through it in a function with a receiver, and through
 /// [`CanWrapError`](crate::CanWrapError) in one without. A context whose wrappers do not read the
-/// context wires it to [`WrapErrorWithoutContext`](crate::WrapErrorWithoutContext).
+/// context can name one wrapper of `cgp::extra::error` for both components, since each hands a call
+/// with a receiver to the context's plain wrapper.
+/// [`WrapErrorWithoutContext`](crate::WrapErrorWithoutContext) does the same beside wrappers of
+/// the program's own. In `DefaultNamespace`, both components stand at `@cgp.core.error.wrapper`.
 ///
 /// See [`CanWrapError`](https://contextgeneric.dev/docs/reference/components/can_wrap_error).
 #[cgp_component(ErrorWrapperWithContext)]
-#[prefix(@cgp.core.error in DefaultNamespace)]
+#[prefix(@cgp.core.error.wrapper in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Detail>)]
 #[use_type(HasErrorType.Error)]
 pub trait CanWrapErrorWithContext<Detail> {

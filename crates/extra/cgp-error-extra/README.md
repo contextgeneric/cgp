@@ -34,6 +34,11 @@ fn main() {
 `alloc` feature, which this example turns on with
 `cgp = { version = "0.8.0", features = ["alloc"] }`.
 
+The same providers also go under `ErrorRaiserWithContextComponent` and
+`ErrorWrapperWithContextComponent`, which a `#[handle_error]` method with a receiver calls. There,
+each one hands the call to the raiser or wrapper that the context wires under the plain key, so the
+plain key needs its provider too, and that one decides how the error is built.
+
 Projects reach these providers through the `cgp` crate, which re-exports them as
 `cgp::extra::error`, so they depend on [`cgp`](https://crates.io/crates/cgp) alone, as the example
 does. The website's reference has a page for each of its main items:

@@ -39,7 +39,7 @@ pub trait CanHandle<Code, Input> {
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
 #[use_type(HasErrorType.Error)]
-pub trait CanHandleRef<Code, Input> {
+pub trait CanHandleRef<Code, Input: ?Sized> {
     /// The handler's output.
     type Output;
 

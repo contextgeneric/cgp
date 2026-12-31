@@ -1,12 +1,11 @@
 //! `Struct!` with a tuple body expands to a `Product!` of `Field` entries keyed
 //! by `Index<N>`, mirroring a tuple struct's `HasFields` shape.
 //!
-//! The derive's newtype rule applies: a body with exactly one positional field
-//! is that field's type, with no `Field` wrapper and no list. A trailing comma
-//! does not change this, so `Struct!(T,)` is `T` too, unlike the tuple type
-//! `(T,)`. The form is read from the entries rather than the delimiter, so this
-//! file also pins that path types such as `core::marker::PhantomData<u8>`,
-//! whose `::` begins with a `:`, are read as positional fields.
+//! A body with one positional field is a list with one entry, with or without a
+//! trailing comma. The form is read from the entries rather than the delimiter,
+//! so this file also pins that path types such as
+//! `core::marker::PhantomData<u8>`, whose `::` begins with a `:`, are read as
+//! positional fields.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
 
@@ -39,9 +38,9 @@ fn an_empty_tuple_body_is_nil() {
 }
 
 #[test]
-fn one_positional_field_is_its_bare_type() {
-    assert_same_type::<Struct!(u64), u64>();
-    assert_same_type::<Struct!(u64,), u64>();
+fn one_positional_field_is_a_list_with_one_entry() {
+    assert_same_type::<Struct!(u64), Product![Field<Index<0>, u64>]>();
+    assert_same_type::<Struct!(u64,), Product![Field<Index<0>, u64>]>();
 }
 
 #[test]

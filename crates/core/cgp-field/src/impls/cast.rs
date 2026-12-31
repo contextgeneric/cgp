@@ -75,12 +75,9 @@ where
     }
 }
 
-/// Extracts a target's fields from a source.
-pub trait FieldsExtractor<Source, Target> {
-    /// The source left when the target does not match.
+trait FieldsExtractor<Source, Target> {
     type Remainder;
 
-    /// Extracts the target from the source.
     fn extract_from(source: Source) -> Result<Target, Self::Remainder>;
 }
 

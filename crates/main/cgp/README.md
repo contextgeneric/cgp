@@ -67,9 +67,10 @@ cargo add cgp
 ```
 
 CGP needs Rust 1.89 or newer on the stable toolchain. With its default features, it needs neither
-`std` nor `alloc`, so it builds for `no_std` targets as well. The [`DebugError`][debugerror] and
-[`DisplayError`][displayerror] providers format an error into a `String`, so using them requires an
-allocator and the `alloc` feature:
+`std` nor `alloc`, so it builds for `no_std` targets as well. A few parts need an allocator, and
+with it the `alloc` feature. The [`DebugError`][debugerror] and [`DisplayError`][displayerror]
+providers do, because they format an error into a `String`, and so does a log call that records a
+`String` or a `Box` as a field:
 
 ```toml
 [dependencies]

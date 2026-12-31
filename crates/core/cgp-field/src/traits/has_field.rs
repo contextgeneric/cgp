@@ -4,7 +4,7 @@ use core::ops::Deref;
 use cgp_component::UseContext;
 
 /// The trait for reading one field of a context by its name as a type, so generic code can bound on
-/// a field of a type it cannot name.
+/// a field of a type it cannot name. `#[derive(HasField)]` implements it for each field.
 ///
 /// See [`HasField`](https://contextgeneric.dev/docs/reference/traits/field-access/has_field).
 pub trait HasField<Tag> {

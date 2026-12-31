@@ -35,7 +35,7 @@ export_constructs! {
     FieldGetter,
     MutFieldGetter,
     ValueGetter,
-    CopyField => CopyField,
+    CopyField,
     CopyValue => copy_value,
     FromFields,
     FromVariant,

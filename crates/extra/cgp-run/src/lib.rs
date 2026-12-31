@@ -14,6 +14,7 @@ use cgp::prelude::*;
 ///
 /// See [`CanRun`](https://contextgeneric.dev/docs/reference/components/runner).
 #[cgp_component(Runner)]
+#[prefix(@cgp.extra.run in DefaultNamespace)]
 #[async_trait]
 #[derive_delegate(UseDelegate<Code>)]
 #[use_type(HasErrorType.Error)]
@@ -27,6 +28,7 @@ pub trait CanRun<Code> {
 ///
 /// See [`CanSendRun`](https://contextgeneric.dev/docs/reference/components/send_runner).
 #[cgp_component(SendRunner)]
+#[prefix(@cgp.extra.run in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[use_type(HasErrorType.Error)]
 pub trait CanSendRun<Code> {

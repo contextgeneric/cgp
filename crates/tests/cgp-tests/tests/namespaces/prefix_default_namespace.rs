@@ -5,7 +5,7 @@
 //! `DefaultNamespace<..> for FooProviderComponent` impl targeting that
 //! `RedirectLookup` path. A context then opens `namespace DefaultNamespace;` and
 //! wires the CGP-shipped error components by their full dotted paths
-//! (`@cgp.core.error.ErrorTypeProviderComponent`, `.ErrorRaiserComponent.String`).
+//! (`@cgp.core.error.ErrorTypeProviderComponent`, `.raiser.ErrorRaiserComponent.String`).
 //! The `#[prefix]`-component and namespace `delegate_components!` snapshots are the
 //! canonical golden output this concept owns.
 //!
@@ -120,7 +120,7 @@ snapshot_delegate_components! {
 
             @cgp.core.error.ErrorTypeProviderComponent:
                 UseType<String>,
-            @cgp.core.error.ErrorRaiserComponent.String:
+            @cgp.core.error.raiser.ErrorRaiserComponent.String:
                 ReturnError,
         }
     }
@@ -216,7 +216,19 @@ snapshot_delegate_components! {
                             5,
                             Chars<'e', Chars<'r', Chars<'r', Chars<'o', Chars<'r', Nil>>>>>,
                         >,
-                        PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                        PathCons<
+                            Symbol<
+                                6,
+                                Chars<
+                                    'r',
+                                    Chars<
+                                        'a',
+                                        Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>,
+                                    >,
+                                >,
+                            >,
+                            PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                        >,
                     >,
                 >,
             >,
@@ -237,7 +249,19 @@ snapshot_delegate_components! {
                             5,
                             Chars<'e', Chars<'r', Chars<'r', Chars<'o', Chars<'r', Nil>>>>>,
                         >,
-                        PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                        PathCons<
+                            Symbol<
+                                6,
+                                Chars<
+                                    'r',
+                                    Chars<
+                                        'a',
+                                        Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>,
+                                    >,
+                                >,
+                            >,
+                            PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                        >,
                     >,
                 >,
             >,
@@ -255,7 +279,19 @@ snapshot_delegate_components! {
                                 5,
                                 Chars<'e', Chars<'r', Chars<'r', Chars<'o', Chars<'r', Nil>>>>>,
                             >,
-                            PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                            PathCons<
+                                Symbol<
+                                    6,
+                                    Chars<
+                                        'r',
+                                        Chars<
+                                            'a',
+                                            Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>,
+                                        >,
+                                    >,
+                                >,
+                                PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                            >,
                         >,
                     >,
                 >,

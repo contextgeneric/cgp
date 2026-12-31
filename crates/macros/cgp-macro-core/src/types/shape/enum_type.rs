@@ -22,7 +22,8 @@ pub struct EnumType {
 
 impl EnumType {
     /// Encodes the variants as the derive does: a sum of `Field<Symbol!("Variant"), Payload>`
-    /// entries ending in `Void`, each payload encoded by the `Struct!` rules.
+    /// entries ending in `Void`. A payload is encoded by the `Struct!` rules, apart from one
+    /// positional field, which is its bare type.
     pub fn eval(&self) -> syn::Result<Type> {
         enum_shape(&self.variants, &TokenStream::new())
     }

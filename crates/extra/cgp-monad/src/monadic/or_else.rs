@@ -2,7 +2,7 @@ use cgp::prelude::*;
 use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerComponent};
 
 use crate::monadic::ident::IdentMonadic;
-use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
+use crate::traits::{MonadLayer, MonadicBind, MonadicTrans};
 
 /// The monad that continues on a step's Err value and stops on the first Ok, as
 /// `Result::or_else` does, for a fallback chain. PipeMonadic folds a pipeline under it with
@@ -26,62 +26,43 @@ pub struct OrElseMonadicTrans<M>(pub PhantomData<M>);
 pub struct OrElse<M, Cont>(pub PhantomData<(M, Cont)>);
 
 impl<M> MonadicTrans<M> for OrElseMonadic {
-    type M = OrElseMonadicTrans<M>;
+    type Stacked = OrElseMonadicTrans<M>;
 }
 
 impl<M1, M2, M3> MonadicTrans<M2> for OrElseMonadicTrans<M1>
 where
-    M1: MonadicTrans<M2, M = M3>,
+    M1: MonadicTrans<M2, Stacked = M3>,
 {
-    type M = OrElseMonadicTrans<M3>;
+    type Stacked = OrElseMonadicTrans<M3>;
 }
 
 impl<M, Provider> MonadicBind<Provider> for OrElseMonadicTrans<M>
 where
     M: MonadicBind<OrElse<M, Provider>>,
 {
-    type Provider = M::Provider;
+    type Bound = M::Bound;
 }
 
 impl<Provider> MonadicBind<Provider> for OrElseMonadic {
-    type Provider = OrElse<IdentMonadic, Provider>;
+    type Bound = OrElse<IdentMonadic, Provider>;
 }
 
-impl<T, E> ContainsValue<Result<T, E>> for OrElseMonadic {
+impl<T, E> MonadLayer<Result<T, E>> for OrElseMonadic {
     type Value = E;
-}
 
-impl<T, E> LiftValue<E, Result<T, E>> for OrElseMonadic {
-    type Output = Result<T, E>;
-
-    fn lift_value(value: E) -> Self::Output {
+    fn lift(value: E) -> Result<T, E> {
         Err(value)
     }
-
-    fn lift_output(output: Result<T, E>) -> Self::Output {
-        output
-    }
 }
 
-impl<T, E, V, M> ContainsValue<V> for OrElseMonadicTrans<M>
+impl<T, E, Output, M> MonadLayer<Output> for OrElseMonadicTrans<M>
 where
-    M: ContainsValue<V, Value = Result<T, E>>,
+    M: MonadLayer<Output, Value = Result<T, E>>,
 {
     type Value = E;
-}
 
-impl<T, E, V, M> LiftValue<E, V> for OrElseMonadicTrans<M>
-where
-    M: ContainsValue<V, Value = Result<T, E>> + LiftValue<Result<T, E>, V>,
-{
-    type Output = M::Output;
-
-    fn lift_value(value: E) -> Self::Output {
-        M::lift_value(Err(value))
-    }
-
-    fn lift_output(output: V) -> Self::Output {
-        M::lift_output(output)
+    fn lift(value: E) -> Output {
+        M::lift(Err(value))
     }
 }
 
@@ -89,14 +70,14 @@ where
 impl<Context, Code, T, E1, E2, M, Cont> Computer<Context, Code, Result<T, E1>> for OrElse<M, Cont>
 where
     Cont: Computer<Context, Code, E1>,
-    M: ContainsValue<Cont::Output, Value = Result<T, E2>> + LiftValue<Result<T, E2>, Cont::Output>,
+    M: MonadLayer<Cont::Output, Value = Result<T, E2>>,
 {
-    type Output = M::Output;
+    type Output = Cont::Output;
 
     fn compute(context: &Context, code: PhantomData<Code>, input: Result<T, E1>) -> Self::Output {
         match input {
-            Err(value) => M::lift_output(Cont::compute(context, code, value)),
-            Ok(err) => M::lift_value(Ok(err)),
+            Err(err) => Cont::compute(context, code, err),
+            Ok(value) => M::lift(Ok(value)),
         }
     }
 }
@@ -106,9 +87,9 @@ impl<Context, Code, T, E1, E2, M, Cont> AsyncComputer<Context, Code, Result<T, E
     for OrElse<M, Cont>
 where
     Cont: AsyncComputer<Context, Code, E1>,
-    M: ContainsValue<Cont::Output, Value = Result<T, E2>> + LiftValue<Result<T, E2>, Cont::Output>,
+    M: MonadLayer<Cont::Output, Value = Result<T, E2>>,
 {
-    type Output = M::Output;
+    type Output = Cont::Output;
 
     async fn compute_async(
         context: &Context,
@@ -116,8 +97,8 @@ where
         input: Result<T, E1>,
     ) -> Self::Output {
         match input {
-            Err(value) => M::lift_output(Cont::compute_async(context, code, value).await),
-            Ok(err) => M::lift_value(Ok(err)),
+            Err(err) => Cont::compute_async(context, code, err).await,
+            Ok(value) => M::lift(Ok(value)),
         }
     }
 }

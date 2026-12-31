@@ -1,6 +1,5 @@
 #![doc = include_str!("../README.md")]
 #![no_std]
-#![allow(mixed_script_confusables)]
 #![warn(missing_docs)]
 
 /// The core names users write, re-exported through `cgp::prelude`.

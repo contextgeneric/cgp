@@ -1,8 +1,8 @@
-//! Each `Enum!` variant's payload is encoded by the `Struct!` rules for its
-//! fields, so the four variant shapes map as `#[derive(HasFields)]` maps them: a
-//! unit variant carries `Nil`, one positional field carries its bare type,
-//! several positional fields carry an `Index`-keyed product, and named fields
-//! carry a `Symbol!`-keyed product.
+//! The four variant shapes map as `#[derive(HasFields)]` maps them: a unit
+//! variant carries `Nil`, one positional field carries its bare type, several
+//! positional fields carry an `Index`-keyed product, and named fields carry a
+//! `Symbol!`-keyed product. All but the one positional field follow the
+//! `Struct!` rules.
 //!
 //! The equivalences below follow from that rule, and cargo-cgp relies on them
 //! when it prints a variant list: it chooses the shortest of several spellings
@@ -47,7 +47,13 @@ fn a_unit_variant_is_any_empty_payload() {
 fn a_variant_body_is_a_struct_shape_payload() {
     assert_same_type::<Enum! { V { a: u32 } }, Enum! { V(Struct! { a: u32 }) }>();
     assert_same_type::<Enum! { V(u8, u16) }, Enum! { V(Struct!(u8, u16)) }>();
-    assert_same_type::<Enum! { V(u64) }, Enum! { V(Struct!(u64)) }>();
+}
+
+// Concern: `V(u64)` and `V(Struct!(u64))` could be taken for one type, as they are with two fields.
+// Handled: one unnamed field stands for the whole payload in a variant, and never in a struct.
+#[test]
+fn one_positional_field_is_bare_in_a_variant_alone() {
+    assert_type_ne::<Enum! { V(u64) }, Enum! { V(Struct!(u64)) }>();
 }
 
 #[test]

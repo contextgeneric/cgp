@@ -22,6 +22,7 @@ pub mod open_dispatch;
 pub mod open_later_param;
 pub mod prefix_default_namespace;
 pub mod redirect_lookup;
+pub mod runner_and_runtime_paths;
 
 // The rest of the shared `delegate_components!` body grammar: the `=>` operator
 // written on a context (and its equivalence to `open`), every form combined in one

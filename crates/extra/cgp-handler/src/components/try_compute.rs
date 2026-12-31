@@ -39,7 +39,7 @@ pub trait CanTryCompute<Code, Input> {
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
 #[use_type(HasErrorType.Error)]
-pub trait CanTryComputeRef<Code, Input> {
+pub trait CanTryComputeRef<Code, Input: ?Sized> {
     /// The transform's output.
     type Output;
 

@@ -1,4 +1,7 @@
-use cgp::error::{ErrorRaiser, ErrorRaiserComponent, HasErrorType};
+use cgp::error::{
+    ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, HasErrorType,
+    RaiseErrorWithoutContext,
+};
 use cgp::prelude::*;
 
 #[cgp_new_provider]
@@ -9,5 +12,11 @@ where
 {
     fn raise_error(e: E) -> Context::Error {
         e.into()
+    }
+}
+
+delegate_components! {
+    RaiseFrom {
+        ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
     }
 }

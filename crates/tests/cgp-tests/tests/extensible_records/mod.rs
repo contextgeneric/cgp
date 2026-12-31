@@ -30,9 +30,10 @@ pub mod partial_record_wiring;
 pub mod merged_outputs_table;
 pub mod record_build_from;
 pub mod record_build_with_handlers;
+pub mod tuple_record_of_one;
 
-// The type-level product operations: growing, splicing, and re-marking a field list.
-pub mod product_ops;
+// The type-level operation on a field list: re-marking each entry.
+pub mod map_fields;
 
 // The value-level `product!` macro: building a `Cons`/`Nil` value from expression
 // items, whose type is the matching `Product!`.

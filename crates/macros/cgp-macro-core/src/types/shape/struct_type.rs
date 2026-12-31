@@ -17,8 +17,7 @@ pub struct StructType {
 
 impl StructType {
     /// Encodes the fields as the derive does: a product of `Field` entries, keyed by `Symbol!`
-    /// for named fields and by `Index<N>` for positional ones, with a one-field tuple body
-    /// encoding to its bare type and an empty body to `Nil`.
+    /// for named fields and by `Index<N>` for positional ones, and `Nil` for an empty body.
     pub fn eval(&self) -> syn::Result<Type> {
         struct_shape(&self.fields, &TokenStream::new())
     }
