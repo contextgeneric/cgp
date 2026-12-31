@@ -36,7 +36,7 @@ use crate::exports::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext,
     FormattedArguments,
 };
-use crate::functions::{override_synthesized_span_deep, respan_token_trees};
+use crate::functions::{override_synthesized_span_deep, replace_expr, respan_token_trees};
 use crate::parse_internal;
 
 /// The names of the magic methods, written as method calls.
@@ -54,8 +54,9 @@ const UNPARSABLE_MACRO_BODY: &str = "`#[handle_error]` cannot rewrite a magic me
 /// ones. A nested item keeps its own magic methods, since it has its own `Self`.
 ///
 /// Postcondition: every magic-method call outside a nested item becomes the expansion the module's
-/// table gives for its form and for `receiver`; nothing else in `body` changes, except that a macro
-/// body holding a magic method is re-emitted from its parsed expressions.
+/// table gives for its form and for `receiver`, under the attributes of the call; nothing else in
+/// `body` changes, except that a macro body holding a magic method is re-emitted from its parsed
+/// expressions.
 /// Postcondition: the bounds are in the order of the calls that need them, a call coming after the
 /// calls in its receiver and arguments, and each bound appears once.
 /// Postcondition: `Err` combines every rejection in `body`, each spanned on its offending token.
@@ -147,7 +148,7 @@ impl VisitMut for ErrorHandlingVisitor {
         visit_expr_mut(self, expr);
 
         match self.desugar(expr) {
-            Ok(Some(replaced)) => *expr = replaced,
+            Ok(Some(replaced)) => replace_expr(expr, replaced),
             Ok(None) => {}
             Err(error) => self.push_error(error),
         }

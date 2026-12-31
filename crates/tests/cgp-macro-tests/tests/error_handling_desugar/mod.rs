@@ -1,3 +1,4 @@
+pub mod attributes;
 pub mod bound_order;
 pub mod desugar_body;
 pub mod error_import;

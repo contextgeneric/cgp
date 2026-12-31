@@ -34,7 +34,7 @@ use crate::exports::{
     AnyLogLevel, CanFilterLog, CanLog, CanLogWithContext, LevelDebug, LevelError, LevelInfo,
     LevelTrace, LevelWarn, LogDebug, LogDisplay, LogEvent, LogFields, LogSite, LogValue,
 };
-use crate::functions::override_synthesized_span_deep;
+use crate::functions::{override_synthesized_span_deep, replace_expr};
 use crate::parse_internal;
 use crate::types::attributes::{LogFieldKind, LogMacroArgs, LogMacroLevel};
 use crate::visitors::QualifiedSelf;
@@ -51,8 +51,8 @@ const UNPARSABLE_MACRO_BODY: &str = "`#[handle_log]` cannot rewrite a magic macr
 ///
 /// Postcondition: every magic macro outside a nested item, including one inside another magic
 /// macro's fields, level, or message, becomes the expansion the module's table gives for its level
-/// and for `receiver`; nothing else in `body` changes, except that a macro body holding a magic
-/// macro is re-emitted from its parsed expressions.
+/// and for `receiver`, under the attributes of the call; nothing else in `body` changes, except
+/// that a macro body holding a magic macro is re-emitted from its parsed expressions.
 /// Postcondition: the bounds are in the order of the calls that need them, a call coming after the
 /// calls in its own arguments, the filter bound before the logger bound, and each bound appears
 /// once.
@@ -116,7 +116,7 @@ impl VisitMut for LogHandlingVisitor {
             && let Some(level) = magic_level(&expr_macro.mac)
         {
             match self.desugar_macro(&expr_macro.mac, level) {
-                Ok(replaced) => *expr = replaced,
+                Ok(replaced) => replace_expr(expr, replaced),
                 Err(error) => self.push_error(error),
             }
             return;
