@@ -1,6 +1,5 @@
 //! A module type has its bare name in every attribute of its module, as it has in the module's
-//! functions. The attributes `#[uses]`, `#[extend]`, and `#[extend_where]` are tested as the
-//! rewrite of a predicate, in the `module_types` target of `cgp-macro-tests`.
+//! functions.
 //!
 //! Each module below names a type of its own in one attribute, and its test calls a function that
 //! needs what the attribute says.
@@ -37,6 +36,7 @@ delegate_components! {
         ErrorTypeProviderComponent: UseType<AppError>,
         OutcomeTypeProviderComponent: UseType<refusals_types::Refusal<String>>,
         [ErrorRaiserComponent, ErrorRaiserWithContextComponent]: RaiseFrom,
+        DescriberComponent: DescribeRefund,
     }
 }
 
@@ -544,4 +544,71 @@ fn a_step_takes_what_its_function_names_over_a_module_type() {
         .finalize_build();
 
     assert_eq!(shop.receipt, "EUR");
+}
+
+// `#[uses]`, `#[extend]`, and `#[extend_where]`
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency)]
+#[generics(Source)]
+#[uses(CanDescribe<Refund>)]
+#[extend(CanIssueReceipt<Refund>)]
+#[extend_where(Source: Into<Refund>)]
+pub mod refunds {
+    use core::marker::PhantomData;
+
+    use super::{CanDescribe, CanIssueReceipt, HasCurrencyType};
+
+    pub struct Refund {
+        pub currency: Currency,
+        pub source: PhantomData<Source>,
+    }
+
+    pub fn describe_refund(&self, source: Source) -> String {
+        self.describe(source.into())
+    }
+}
+
+impl<Source> CanIssueReceipt<Refund<App, Source>> for App {
+    type Receipt = String;
+
+    fn issue_receipt(sold: Refund<App, Source>) -> String {
+        sold.currency
+    }
+}
+
+#[cgp_impl(new DescribeRefund)]
+impl<Source> Describer<refunds_types::Refund<String, Source>> {
+    fn describe(&self, value: refunds_types::Refund<String, Source>) -> String {
+        format!("refund in {}", value.currency)
+    }
+}
+
+impl From<&'static str> for refunds_types::Refund<String, &'static str> {
+    fn from(currency: &'static str) -> Self {
+        Self {
+            currency: currency.to_owned(),
+            source: PhantomData,
+        }
+    }
+}
+
+/// Issues a receipt for the opaque type, through the module's supertrait.
+pub fn receipt_of_refund<Context, Source>(
+    source: Source,
+) -> <Context as CanIssueReceipt<<Context as Refunds<Source>>::Refund>>::Receipt
+where
+    Context: Refunds<Source>,
+    Source: Into<<Context as Refunds<Source>>::Refund>,
+{
+    Context::issue_receipt(source.into())
+}
+
+// Property: for every module type `T`, a function calls a trait that `#[uses]` takes over `T`. A
+//   generic caller has the supertrait of `#[extend]` over the trait's `T`, and meets the predicate
+//   of `#[extend_where]` with a bound over it.
+#[test]
+fn a_dependency_a_supertrait_and_a_predicate_name_a_module_type() {
+    assert_eq!(app().describe_refund("EUR"), "refund in EUR");
+    assert_eq!(receipt_of_refund::<App, _>("EUR"), "EUR");
 }
