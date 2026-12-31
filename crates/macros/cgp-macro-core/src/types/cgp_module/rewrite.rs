@@ -105,10 +105,11 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Bare, NameForm::Alias)
     }
 
-    /// The rewrite of the impls' predicates after the functions are lowered. An implicit
-    /// argument's `HasField` bound comes from the argument's type after [`Self::in_functions`], so
-    /// it names `Self::Amount`, which overflows (`E0275`) there and becomes `Amount<Self>`. A
-    /// private type already reads `Mismatch<Self>` and stays.
+    /// The rewrite of the impls' predicates after the functions are lowered, and of the parameters
+    /// of the impls' associated types, which come in the traits' form. An implicit argument's
+    /// `HasField` bound comes from the argument's type after [`Self::in_functions`], so it names
+    /// `Self::Amount`, which overflows (`E0275`) there and becomes `Amount<Self>`. A private type
+    /// already reads `Mismatch<Self>` and stays.
     ///
     /// Postcondition: no projection `Self::T` of a `pub` module type remains.
     pub fn in_lowered_impl_bounds(names: &'a ModuleTypeNames) -> Self {

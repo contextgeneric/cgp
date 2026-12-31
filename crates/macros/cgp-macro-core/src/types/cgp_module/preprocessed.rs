@@ -1,7 +1,7 @@
 use quote::quote;
 use syn::visit_mut::VisitMut;
 use syn::{
-    AttrStyle, Attribute, Generics, Ident, Item, ItemImpl, ItemUse, Signature, Type,
+    AttrStyle, Attribute, Generics, Ident, ImplItem, Item, ItemImpl, ItemUse, Signature, Type,
     TypeParamBound, Visibility, WherePredicate, parse_quote,
 };
 
@@ -300,12 +300,18 @@ impl PreprocessedItemCgpModule {
     }
 
     /// The impl with each projection `Self::Amount` in its predicates, such as an implicit
-    /// argument's `HasField` bound, rewritten to the type's alias over `Self`, which keeps the impl
-    /// from depending on itself (`E0275`).
+    /// argument's `HasField` bound, and in the parameters of its associated types rewritten to the
+    /// type's alias over `Self`, which keeps the impl from depending on itself (`E0275`).
     fn to_impl(&self, mut item_impl: ItemImpl) -> ItemImpl {
+        let mut rewrite = RewriteModuleTypes::in_lowered_impl_bounds(&self.names);
+
         if let Some(where_clause) = &mut item_impl.generics.where_clause {
-            RewriteModuleTypes::in_lowered_impl_bounds(&self.names)
-                .visit_where_clause_mut(where_clause);
+            rewrite.visit_where_clause_mut(where_clause);
+        }
+        for item in &mut item_impl.items {
+            if let ImplItem::Type(assoc_type) = item {
+                rewrite.visit_generics_mut(&mut assoc_type.generics);
+            }
         }
 
         item_impl

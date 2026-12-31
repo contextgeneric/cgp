@@ -256,12 +256,16 @@ fn rewrite_attribute_types(attributes: &mut ModuleAttributes, names: &ModuleType
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`
 /// predicate over that value, when it has bounds and no type parameters of its own.
+///
+/// Postcondition: a module type in the bounds and in the generics is `Self::Amount`, as in the
+/// functions' signatures, since a consumer that does not open the type knows it by that name alone;
+/// in the predicate, it is `Amount<Self>`.
 fn assoc_type(
     item: &ModuleTypeItem,
     names: &ModuleTypeNames,
 ) -> syn::Result<(AssocType, Option<WherePredicate>)> {
     let ident = item.ident().clone();
-    let generics = item.generics().clone();
+    let mut generics = item.generics().clone();
 
     let own_args: Vec<GenericArgument> = generics
         .params
@@ -282,8 +286,19 @@ fn assoc_type(
 
     let value: Type = module_type_in_impls(names, &ident, own_args);
 
-    let bounds = parse_type_bounds(item.attrs())?.unwrap_or_default();
-    let predicate = (!bounds.is_empty() && !has_own_params).then(|| parse_quote!(#value: #bounds));
+    let mut bounds = parse_type_bounds(item.attrs())?.unwrap_or_default();
+    let mut impl_bounds = bounds.clone();
+    let mut in_trait = RewriteModuleTypes::in_functions(names);
+    let mut in_impls = RewriteModuleTypes::in_impl_bounds(names);
+    in_trait.visit_generics_mut(&mut generics);
+    for bound in &mut bounds {
+        in_trait.visit_type_param_bound_mut(bound);
+    }
+    for bound in &mut impl_bounds {
+        in_impls.visit_type_param_bound_mut(bound);
+    }
+    let predicate =
+        (!bounds.is_empty() && !has_own_params).then(|| parse_quote!(#value: #impl_bounds));
 
     let mut attrs: Vec<Attribute> = item
         .attrs()

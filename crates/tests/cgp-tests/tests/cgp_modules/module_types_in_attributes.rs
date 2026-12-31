@@ -316,3 +316,97 @@ impl From<&'static str> for fees_types::Fee<String, &'static str> {
 fn a_module_parameter_is_bounded_by_a_module_type() {
     assert_eq!(<App as Fees<&'static str>>::fee_of("EUR").currency, "EUR");
 }
+
+// `#[bounds]`
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency)]
+pub mod prices {
+    use super::HasCurrencyType;
+
+    pub struct Quote {
+        pub currency: Currency,
+    }
+
+    #[bounds(PartialEq<Quote>)]
+    pub struct Price {
+        pub currency: Currency,
+    }
+
+    pub fn new_quote(currency: Currency) -> Quote {
+        Quote { currency }
+    }
+
+    pub fn new_price(currency: Currency) -> Price {
+        Price { currency }
+    }
+}
+
+impl<Currency: PartialEq> PartialEq<prices_types::Quote<Currency>>
+    for prices_types::Price<Currency>
+{
+    fn eq(&self, quote: &prices_types::Quote<Currency>) -> bool {
+        self.currency == quote.currency
+    }
+}
+
+#[cgp_fn]
+#[use_type(Prices.{Price, Quote})]
+pub fn meets_quote(&self, price: &Price, quote: &Quote) -> bool {
+    price == quote
+}
+
+// Concern: the trait could state the bound on the alias, as `PartialEq<Quote<Self>>`, which a
+//   consumer cannot tell to be its opaque `Quote`.
+// Handled: on the trait, the type in the bound is the projection, as `PartialEq<Self::Quote>`.
+// Property: for all module types `T` and `U` with `#[bounds(PartialEq<U>)]` on `T`, a consumer that
+//   imports both without opening them can compare them.
+#[test]
+fn a_bound_on_a_module_type_reaches_a_consumer() {
+    let price = App::new_price("EUR".to_owned());
+
+    assert!(app().meets_quote(&price, &App::new_quote("EUR".to_owned())));
+    assert!(!app().meets_quote(&price, &App::new_quote("USD".to_owned())));
+}
+
+// The bound of a type's own parameter
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency)]
+pub mod rates {
+    use super::HasCurrencyType;
+
+    pub struct Rate {
+        pub currency: Currency,
+    }
+
+    pub struct Pending<Source: Into<Rate>> {
+        pub source: Source,
+        pub previous: Currency,
+    }
+
+    pub fn suspend<Source: Into<Rate>>(source: Source, previous: Currency) -> Pending<Source> {
+        Pending { source, previous }
+    }
+
+    pub fn resolve<Source: Into<Rate>>(pending: Pending<Source>) -> Rate {
+        pending.source.into()
+    }
+}
+
+impl From<&'static str> for rates_types::Rate<String> {
+    fn from(currency: &'static str) -> Self {
+        Self {
+            currency: currency.to_owned(),
+        }
+    }
+}
+
+// Property: for all module types `T` and `U<V: Into<T>>`, a function of the module with the same
+//   bound on its own parameter can take and return a `U<V>`.
+#[test]
+fn a_type_parameter_is_bounded_by_a_module_type() {
+    let pending: Pending<App, &'static str> = App::suspend("EUR", "USD".to_owned());
+    assert_eq!(pending.previous, "USD");
+    assert_eq!(App::resolve(pending).currency, "EUR");
+}
