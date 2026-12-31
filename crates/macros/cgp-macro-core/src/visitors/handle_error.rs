@@ -28,15 +28,15 @@ use syn::spanned::Spanned;
 use syn::token::Comma;
 use syn::visit_mut::{VisitMut, visit_block_mut, visit_expr_mut, visit_stmt_mut};
 use syn::{
-    Block, Expr, ExprMacro, ExprMatch, ExprMethodCall, GenericArgument, Ident, Item, Lit, Macro,
-    Receiver, Stmt, StmtMacro, Type, TypeParamBound, parse2,
+    Block, Expr, ExprCall, ExprMacro, ExprMatch, ExprMethodCall, GenericArgument, Ident, Item, Lit,
+    Macro, Receiver, Stmt, StmtMacro, Type, TypeParamBound, parse2,
 };
 
 use crate::exports::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext,
     FormattedArguments,
 };
-use crate::functions::{override_synthesized_span_deep, replace_expr, respan_token_trees};
+use crate::functions::{override_synthesized_span_deep, respan_token_trees};
 use crate::parse_internal;
 
 /// The names of the magic methods, written as method calls.
@@ -148,7 +148,7 @@ impl VisitMut for ErrorHandlingVisitor {
         visit_expr_mut(self, expr);
 
         match self.desugar(expr) {
-            Ok(Some(replaced)) => replace_expr(expr, replaced),
+            Ok(Some(replaced)) => *expr = replaced,
             Ok(None) => {}
             Err(error) => self.push_error(error),
         }
@@ -201,14 +201,15 @@ impl ErrorHandlingVisitor {
                 self.desugar_raise_and_wrap_method(call).map(Some)
             }
             Expr::Macro(expr_macro) if is_raise_error_macro(&expr_macro.mac) => {
-                self.desugar_raise_macro(&expr_macro.mac).map(Some)
+                self.desugar_raise_macro(expr_macro).map(Some)
             }
             _ => Ok(None),
         }
     }
 
     /// `raise_error!("fmt", …)`: a direct call raising the message.
-    fn desugar_raise_macro(&mut self, mac: &Macro) -> syn::Result<Expr> {
+    fn desugar_raise_macro(&mut self, expr_macro: &ExprMacro) -> syn::Result<Expr> {
+        let mac = &expr_macro.mac;
         let args = mac
             .parse_body_with(Punctuated::<Expr, Comma>::parse_terminated)
             .map_err(|_| {
@@ -227,9 +228,11 @@ impl ErrorHandlingVisitor {
         let self_type = self.qualified_self.respanned(name_span)?;
         let message = message(&args)?;
         let source = parse_internal!(_);
-        let expr = self.raise_call(&self_type, &source, name_span, &message)?;
+        let call = self.raise_call(&self_type, &source, name_span, &message)?;
 
-        override_synthesized_span_deep(bang_span, &expr)
+        let mut call = override_synthesized_span_deep(bang_span, &call)?;
+        call.attrs = expr_macro.attrs.clone();
+        Ok(Expr::Call(call))
     }
 
     /// `expr.raise_error()`, with or without a source type.
@@ -254,8 +257,7 @@ impl ErrorHandlingVisitor {
         let error: Expr = parse_internal!(__error__);
         let raised = self.raise_call(&self_type, &source, name_span, &error)?;
 
-        let expr = error_arm_match(&call.receiver, &raised)?;
-        override_synthesized_span_deep(dot_span, &expr)
+        error_arm_match(call, &raised)
     }
 
     /// `expr.wrap_error("fmt", …)`: wraps the error with the message.
@@ -279,8 +281,7 @@ impl ErrorHandlingVisitor {
         let error: Expr = parse_internal!(__error__);
         let wrapped = self.wrap_call(&self_type, name_span, &error, &message)?;
 
-        let expr = error_arm_match(&call.receiver, &wrapped)?;
-        override_synthesized_span_deep(dot_span, &expr)
+        error_arm_match(call, &wrapped)
     }
 
     /// `expr.raise_and_wrap_error::<E>("fmt", …)`: raises the error as `E`, then wraps it.
@@ -308,10 +309,9 @@ impl ErrorHandlingVisitor {
         let message = message(&call.args)?;
         let error: Expr = parse_internal!(__error__);
         let raised = self.raise_call(&inner_self_type, &source, Span::call_site(), &error)?;
-        let wrapped = self.wrap_call(&self_type, name_span, &raised, &message)?;
+        let wrapped = self.wrap_call(&self_type, name_span, &Expr::Call(raised), &message)?;
 
-        let expr = error_arm_match(&call.receiver, &wrapped)?;
-        override_synthesized_span_deep(dot_span, &expr)
+        error_arm_match(call, &wrapped)
     }
 
     /// The source type of `.raise_error::<E>()` or `.raise_and_wrap_error::<E>()`, if written.
@@ -364,7 +364,7 @@ impl ErrorHandlingVisitor {
         source: &Type,
         name_span: Span,
         error: &Expr,
-    ) -> syn::Result<Expr> {
+    ) -> syn::Result<ExprCall> {
         if self.has_receiver {
             let method = Ident::new("raise_error_with_context", name_span);
             let context = self.context()?;
@@ -387,7 +387,7 @@ impl ErrorHandlingVisitor {
         name_span: Span,
         error: &Expr,
         detail: &Expr,
-    ) -> syn::Result<Expr> {
+    ) -> syn::Result<ExprCall> {
         if self.has_receiver {
             let method = Ident::new("wrap_error_with_context", name_span);
             let context = self.context()?;
@@ -438,16 +438,23 @@ pub fn raise_bound(has_receiver: bool, source: &Type) -> syn::Result<TypeParamBo
     }
 }
 
-/// `match receiver { Ok(v) => Ok(v), Err(__error__) => Err(on_error) }`. The receiver is set on the
-/// parsed `match`, so printing it adds the parentheses a struct literal needs.
-fn error_arm_match(receiver: &Expr, on_error: &Expr) -> syn::Result<Expr> {
+/// `match receiver { Ok(v) => Ok(v), Err(__error__) => Err(on_error) }`, which replaces `call`. The
+/// receiver is set on the parsed `match`, so printing it adds the parentheses a struct literal
+/// needs.
+///
+/// Postcondition: the `match` has the attributes of `call`, and its synthesized tokens have the
+/// span of the `.`.
+fn error_arm_match(call: &ExprMethodCall, on_error: &ExprCall) -> syn::Result<Expr> {
     let mut expr: ExprMatch = parse_internal! {
         match __receiver__ {
             ::core::result::Result::Ok(__value__) => ::core::result::Result::Ok(__value__),
             ::core::result::Result::Err(__error__) => ::core::result::Result::Err(#on_error),
         }
     };
-    expr.expr = Box::new(receiver.clone());
+    expr.expr = call.receiver.clone();
+
+    let mut expr = override_synthesized_span_deep(call.dot_token.span, &expr)?;
+    expr.attrs = call.attrs.clone();
     Ok(Expr::Match(expr))
 }
 

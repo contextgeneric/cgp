@@ -27,14 +27,15 @@ use syn::punctuated::Punctuated;
 use syn::token::Comma;
 use syn::visit_mut::{VisitMut, visit_block_mut, visit_expr_mut, visit_stmt_mut};
 use syn::{
-    Block, Expr, ExprMacro, Item, LitStr, Macro, Receiver, Stmt, StmtMacro, Type, TypeParamBound,
+    Block, Expr, ExprBlock, ExprMacro, Item, LitStr, Macro, Receiver, Stmt, StmtMacro, Type,
+    TypeParamBound,
 };
 
 use crate::exports::{
     AnyLogLevel, CanFilterLog, CanLog, CanLogWithContext, LevelDebug, LevelError, LevelInfo,
     LevelTrace, LevelWarn, LogDebug, LogDisplay, LogEvent, LogFields, LogSite, LogValue,
 };
-use crate::functions::{override_synthesized_span_deep, replace_expr};
+use crate::functions::override_synthesized_span_deep;
 use crate::parse_internal;
 use crate::types::attributes::{LogFieldKind, LogMacroArgs, LogMacroLevel};
 use crate::visitors::QualifiedSelf;
@@ -115,8 +116,8 @@ impl VisitMut for LogHandlingVisitor {
         if let Expr::Macro(expr_macro) = expr
             && let Some(level) = magic_level(&expr_macro.mac)
         {
-            match self.desugar_macro(&expr_macro.mac, level) {
-                Ok(replaced) => replace_expr(expr, replaced),
+            match self.desugar_macro(expr_macro, level) {
+                Ok(replaced) => *expr = replaced,
                 Err(error) => self.push_error(error),
             }
             return;
@@ -167,7 +168,8 @@ impl LogHandlingVisitor {
     }
 
     /// One magic macro call at `level`: the block the module's table gives.
-    fn desugar_macro(&mut self, mac: &Macro, level: LogMacroLevel) -> syn::Result<Expr> {
+    fn desugar_macro(&mut self, expr_macro: &ExprMacro, level: LogMacroLevel) -> syn::Result<Expr> {
+        let mac = &expr_macro.mac;
         let LogMacroArgs {
             target,
             level: mut level_expr,
@@ -251,7 +253,7 @@ impl LogHandlingVisitor {
             }
         };
 
-        let expr: Expr = parse_internal! {
+        let block: ExprBlock = parse_internal! {
             {
                 static __CGP_LOG_SITE: #LogSite = #LogSite::new(
                     #target,
@@ -272,7 +274,9 @@ impl LogHandlingVisitor {
             }
         };
 
-        override_synthesized_span_deep(bang_span, &expr)
+        let mut block = override_synthesized_span_deep(bang_span, &block)?;
+        block.attrs = expr_macro.attrs.clone();
+        Ok(Expr::Block(block))
     }
 
     /// `for<'__log> CanLogWithContext<L, LogEvent<'__log>>` with a receiver, or

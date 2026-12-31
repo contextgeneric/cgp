@@ -25,7 +25,7 @@ fn expansion(form: Form) -> TokenStream {
 //   and then the expansion that the table gives, with the bounds of the call without attributes.
 // Concern: the visitor replaces the call by a new expression, so the attributes were lost, and a
 //   call under a `#[cfg]` ran in every configuration.
-// Handled: `replace_expr` moves the attributes to the new expression.
+// Handled: the visitor gives the attributes to the new expression.
 #[test]
 fn attributes_move_to_the_expansion_of_each_form() {
     let attributes = quote!(#[allow(unused)] #[cfg(feature = "strict")]);

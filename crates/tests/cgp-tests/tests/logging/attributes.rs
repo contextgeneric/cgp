@@ -82,7 +82,7 @@ pub fn log_steps(&self, counter: &Counter) {
 //   on the block.
 // Reaches: `App` enables both levels, so each call would be recorded, as the kept ones are.
 // Concern: the attributes were lost, so such a call logged in every configuration.
-// Handled: `replace_expr` moves them to the block.
+// Handled: the visitor gives the attributes to the block.
 #[test]
 fn call_that_is_configured_out_logs_nothing() {
     let app = App {

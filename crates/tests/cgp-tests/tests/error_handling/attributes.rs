@@ -171,7 +171,7 @@ fn total(body: impl FnOnce(&Runs)) -> u32 {
 // Relies on: `cgp-macro-tests`' `error_handling_desugar/attributes.rs`, by which the attribute
 //   stands on the expansion.
 // Concern: the attributes were lost, so such a call ran in every configuration without an error.
-// Handled: `replace_expr` moves them to the expansion.
+// Handled: the visitor gives the attributes to the expansion.
 #[test]
 fn statement_that_is_configured_out_does_not_run() {
     assert_eq!(total(|runs| App.raise(runs)), 1, "raise_error");

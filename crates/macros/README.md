@@ -73,7 +73,7 @@ of the present code do not yet:
 - **Do not drop input in silence.** Put what the macro does not read, such as an attribute, on the
   generated code, where Rust judges it. If it has no place there, refuse it at its span when the
   check [stays small](#keep-the-macros-simple), and otherwise document that it has no effect.
-  `replace_expr` keeps the attributes of an expression that a visitor replaces.
+  An expression that a visitor writes in place of the author's takes over its `attrs`.
 - **Ask of each copy whether it still means the same.** A parameter's default, `Self`, an attribute,
   or a discriminant can be right on the author's item and wrong on a generated one.
 - **Treat lints in one way.** Mark the impls of a derive with `#[automatically_derived]`, but not
