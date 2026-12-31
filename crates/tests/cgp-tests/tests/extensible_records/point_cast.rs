@@ -85,8 +85,17 @@ snapshot_derive_cgp_data! {
         impl ToFields for Point2d {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.x),
-                    Cons(::core::convert::Into::into(self.y), Nil),
+                    Field {
+                        value: self.x,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.y,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -96,8 +105,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.x),
-                    Cons(::core::convert::Into::into(&self.y), Nil),
+                    Field {
+                        value: &self.x,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.y,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }

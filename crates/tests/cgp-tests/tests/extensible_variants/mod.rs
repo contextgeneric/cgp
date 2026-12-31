@@ -13,6 +13,10 @@ pub mod has_fields_enum;
 pub mod has_fields_enum_generic;
 pub mod has_fields_enum_shapes;
 
+// Regression: an `Into` bound of the author's on a parameter of the enum, which the
+// conversions of `#[derive(HasFields)]` must not use.
+pub mod into_bound;
+
 // `#[derive(CgpData)]` snapshots for enums (this concept owns the variant
 // expansion of the derive): the full extractor/extractor-ref machinery for a
 // concrete enum, a generic enum, and an enum whose variants carry struct

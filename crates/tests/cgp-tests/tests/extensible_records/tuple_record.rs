@@ -84,10 +84,22 @@ snapshot_derive_cgp_data! {
         impl ToFields for Context {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.0),
+                    Field {
+                        value: self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(self.1),
-                        Cons(::core::convert::Into::into(self.2), Nil),
+                        Field {
+                            value: self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: self.2,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }
@@ -98,10 +110,22 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.0),
+                    Field {
+                        value: &self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(&self.1),
-                        Cons(::core::convert::Into::into(&self.2), Nil),
+                        Field {
+                            value: &self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: &self.2,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }

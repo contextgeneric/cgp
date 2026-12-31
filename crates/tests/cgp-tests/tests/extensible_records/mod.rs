@@ -48,3 +48,7 @@ pub mod struct_single_unnamed_field;
 pub mod struct_tuple_fields;
 pub mod struct_two_named_fields;
 pub mod struct_unit_field;
+
+// Regression: an `Into` bound of the author's, which the conversions of
+// `#[derive(HasFields)]` must not use. The expansion is pinned above.
+pub mod into_bound;

@@ -6,7 +6,7 @@ use syn::{ItemEnum, ItemImpl, Variant};
 
 use crate::exports::{Either, HasFields, ToFields};
 use crate::functions::parse_internal;
-use crate::types::shape::{Entry, Payload};
+use crate::types::shape::{Entry, Payload, entry_expr};
 
 /// Derives the `ToFields` impl for an enum.
 pub fn derive_to_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl> {
@@ -43,13 +43,11 @@ pub fn derive_to_fields_match_arms(variants: &Punctuated<Variant, Comma>) -> Tok
         let variant_ident = &variant.ident;
 
         let payload = Payload::of_variant(&variant.fields);
-        let constructor = payload.to_value(|Entry { binding, .. }| quote!(#binding));
+        let entry = entry_expr(payload.to_value(|Entry { binding, .. }| quote!(#binding)));
         let variant_args =
             payload.with_members(&variant.fields, |Entry { binding, .. }| quote!(#binding));
 
-        let inject_variant = inject_prefix(quote! {
-            #Either::Left( ::core::convert::Into::into(#constructor) )
-        });
+        let inject_variant = inject_prefix(quote!(#Either::Left( #entry )));
 
         inject_prefix = Box::new(move |inner| {
             let outer = inject_prefix(inner);

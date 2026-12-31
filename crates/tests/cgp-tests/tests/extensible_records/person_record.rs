@@ -356,8 +356,17 @@ snapshot_derive_cgp_data! {
         impl ToFields for Person {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.first_name),
-                    Cons(::core::convert::Into::into(self.last_name), Nil),
+                    Field {
+                        value: self.first_name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.last_name,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -367,8 +376,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.first_name),
-                    Cons(::core::convert::Into::into(&self.last_name), Nil),
+                    Field {
+                        value: &self.first_name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.last_name,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
