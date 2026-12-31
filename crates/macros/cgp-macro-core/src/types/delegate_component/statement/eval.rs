@@ -99,6 +99,7 @@ impl EvalDelegateEntry for EvaluatedForEntry {
             span: self.span,
             delegate_span: None,
             params_span: None,
+            guard: None,
         };
 
         Ok(entry)

@@ -46,6 +46,7 @@ impl EvalDelegateEntries for RedirectDelegateMapping {
                 span: key.span,
                 delegate_span: None,
                 params_span: None,
+                guard: None,
             };
 
             entries.push(entry);

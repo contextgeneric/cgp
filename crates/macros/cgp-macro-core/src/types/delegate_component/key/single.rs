@@ -37,6 +37,7 @@ impl EvalDelegateKey for SingleDelegateKey {
             generics: self.generics.generics.clone(),
             span: self.ty.span(),
             key: self.ty.clone(),
+            component: Some(self.ty.clone()),
         };
 
         Ok(vec![key])

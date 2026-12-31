@@ -70,6 +70,7 @@ impl EvalDelegateEntries for OpenDelegateStatement {
                 span: component.span(),
                 delegate_span: None,
                 params_span: None,
+                guard: None,
                 key,
                 value,
             })

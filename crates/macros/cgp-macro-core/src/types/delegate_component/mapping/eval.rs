@@ -32,6 +32,9 @@ pub struct EvaluatedDelegateEntry {
     /// span must not contain `delegate_span`, or the parameter would claim the entry's
     /// errors. `None` leaves the parameters as built.
     pub params_span: Option<Span>,
+    /// A bound on the entry itself, which stands on the impl that holds the `Delegate` and not
+    /// on the `IsProviderFor` impl. On both, the compiler would report an unmet bound twice.
+    pub guard: Option<WherePredicate>,
 }
 
 /// Lower a construct into a single evaluated entry.
@@ -48,6 +51,18 @@ pub trait EvalDelegateEntries {
 }
 
 impl EvaluatedDelegateEntry {
+    /// The generics of the impl that holds the `Delegate`: those of the table and of the entry,
+    /// with the entry's guard.
+    fn merge_guarded_generics(&self, outer_generics: &Generics) -> Generics {
+        let mut generics = merge_generics(outer_generics, &self.generics);
+
+        if let Some(guard) = &self.guard {
+            generics.make_where_clause().predicates.push(guard.clone());
+        }
+
+        generics
+    }
+
     /// Emits `impl DelegateComponent<Key> for TableType { type Delegate = Value; }`.
     pub fn build_delegate_component_impl(
         &self,
@@ -55,7 +70,7 @@ impl EvaluatedDelegateEntry {
     ) -> syn::Result<ItemImpl> {
         let table_type = &self.table_type;
 
-        let generics = merge_generics(outer_generics, &self.generics);
+        let generics = self.merge_guarded_generics(outer_generics);
 
         let key = &self.key;
         let value = &self.value;
@@ -160,7 +175,7 @@ impl EvaluatedDelegateEntry {
         namespace_trait: &Type,
         outer_generics: &Generics,
     ) -> syn::Result<ItemImpl> {
-        let generics = merge_generics(outer_generics, &self.generics);
+        let generics = self.merge_guarded_generics(outer_generics);
 
         let key = &self.key;
         let value = &self.value;
