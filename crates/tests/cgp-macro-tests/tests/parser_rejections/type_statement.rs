@@ -18,7 +18,7 @@ fn check_rejected(body: TokenStream, message: &str) {
 }
 
 // Property: a path without a type is refused, since a bare name in a path is no type, and the
-//   guard would have nothing to ask.
+//   guard would have no component to bound.
 #[test]
 fn rejects_a_path_that_names_no_component() {
     let message =

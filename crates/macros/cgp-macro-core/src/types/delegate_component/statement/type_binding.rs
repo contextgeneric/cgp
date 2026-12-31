@@ -80,7 +80,7 @@ impl EvalDelegateEntries for TypeDelegateStatement {
 ///
 /// Postcondition: the user's tokens keep their spans.
 ///
-/// Errors: a path without a type, which names no component to ask.
+/// Errors: a path without a type, which names no component to bound.
 fn type_component_bound(key: &EvaluatedDelegateKey, fallback: Span) -> syn::Result<WherePredicate> {
     let component = key.component.as_ref().ok_or_else(|| {
         Error::new(

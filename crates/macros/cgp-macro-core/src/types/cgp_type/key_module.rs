@@ -8,16 +8,15 @@ use crate::parse_internal;
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::ident::IdentWithTypeGenerics;
 
-/// The items that `#[cgp_type]` writes in place of the key's struct: the inner module, named after
-/// `provider_trait`, which holds the key and its `short_name`, the re-export of the key beside the
-/// trait, and the key's marker. The `short_name` is the name of the abstract type, for a `type`
-/// statement.
+/// The items that `#[cgp_type]` writes in place of the key's struct:
 ///
-/// The module declares the key itself, since a path through `super` does not reach a trait that
-/// stands in a function's body, as in a doctest. It is not `#[doc(hidden)]`, since an editor does
-/// not offer to import an item that another crate hides. The re-export leaves the short name out,
-/// since a bare `Error` beside the trait would then be the key where the author forgot to import
-/// the abstract type.
+/// - **The inner module,** named after `provider_trait`, with the key and its `short_name`, the
+///   name of the abstract type. It declares the key itself, since a path through `super` does not
+///   reach a trait in a function's body, as in a doctest. It is not `#[doc(hidden)]`, since an
+///   editor does not offer to import an item that another crate hides.
+/// - **The re-export of the key** beside the trait. It leaves the short name out, since a bare
+///   `Error` there would be the key where the author forgot to import the abstract type.
+/// - **The key's marker,** which a `type` statement needs.
 ///
 /// Errors: a `provider_trait` that gives no module name.
 pub fn type_key_items(
