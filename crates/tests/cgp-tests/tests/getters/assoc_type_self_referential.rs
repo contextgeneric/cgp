@@ -100,15 +100,15 @@ snapshot_cgp_getter! {
             >>::Delegate: IsProviderFor<NameGetterComponent, __Context__, ()>
                 + NameGetter<__Context__>,
         {}
-        impl<__Context__, Name> NameGetter<__Context__> for UseFields
+        impl<__Context__, __Type__> NameGetter<__Context__> for UseFields
         where
-            Name: Display,
+            __Type__: Display,
             __Context__: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value = Name,
+                Value = __Type__,
             >,
         {
-            type Name = Name;
+            type Name = __Type__;
             fn name(__context__: &__Context__) -> &Self::Name {
                 HasField::get_field(
                     __context__,
@@ -118,37 +118,38 @@ snapshot_cgp_getter! {
                 )
             }
         }
-        impl<__Context__, Name> IsProviderFor<NameGetterComponent, __Context__, ()> for UseFields
+        impl<__Context__, __Type__> IsProviderFor<NameGetterComponent, __Context__, ()>
+        for UseFields
         where
-            Name: Display,
+            __Type__: Display,
             __Context__: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value = Name,
+                Value = __Type__,
             >,
         {}
-        impl<__Context__, Name, __Tag__> NameGetter<__Context__> for UseField<__Tag__>
+        impl<__Context__, __Type__, __Tag__> NameGetter<__Context__> for UseField<__Tag__>
         where
-            Name: Display,
-            __Context__: HasField<__Tag__, Value = Name>,
+            __Type__: Display,
+            __Context__: HasField<__Tag__, Value = __Type__>,
         {
-            type Name = Name;
+            type Name = __Type__;
             fn name(__context__: &__Context__) -> &Self::Name {
                 HasField::get_field(__context__, ::core::marker::PhantomData::<__Tag__>)
             }
         }
-        impl<__Context__, Name, __Tag__> IsProviderFor<NameGetterComponent, __Context__, ()>
+        impl<__Context__, __Type__, __Tag__> IsProviderFor<NameGetterComponent, __Context__, ()>
         for UseField<__Tag__>
         where
-            Name: Display,
-            __Context__: HasField<__Tag__, Value = Name>,
+            __Type__: Display,
+            __Context__: HasField<__Tag__, Value = __Type__>,
         {}
-        impl<__Context__, Name, __Provider__> NameGetter<__Context__>
+        impl<__Context__, __Type__, __Provider__> NameGetter<__Context__>
         for WithProvider<__Provider__>
         where
-            Name: Display,
-            __Provider__: FieldGetter<__Context__, NameGetterComponent, Value = Name>,
+            __Type__: Display,
+            __Provider__: FieldGetter<__Context__, NameGetterComponent, Value = __Type__>,
         {
-            type Name = Name;
+            type Name = __Type__;
             fn name(__context__: &__Context__) -> &Self::Name {
                 __Provider__::get_field(
                     __context__,
@@ -156,11 +157,14 @@ snapshot_cgp_getter! {
                 )
             }
         }
-        impl<__Context__, Name, __Provider__> IsProviderFor<NameGetterComponent, __Context__, ()>
-        for WithProvider<__Provider__>
+        impl<
+            __Context__,
+            __Type__,
+            __Provider__,
+        > IsProviderFor<NameGetterComponent, __Context__, ()> for WithProvider<__Provider__>
         where
-            Name: Display,
-            __Provider__: FieldGetter<__Context__, NameGetterComponent, Value = Name>,
+            __Type__: Display,
+            __Provider__: FieldGetter<__Context__, NameGetterComponent, Value = __Type__>,
         {}
         ")
     }

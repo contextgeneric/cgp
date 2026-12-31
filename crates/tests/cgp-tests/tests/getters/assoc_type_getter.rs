@@ -103,18 +103,18 @@ snapshot_cgp_getter! {
             >>::Delegate: IsProviderFor<ScalarGetterComponent, __Context__, ()>
                 + ScalarGetter<__Context__>,
         {}
-        impl<__Context__, Scalar> ScalarGetter<__Context__> for UseFields
+        impl<__Context__, __Type__> ScalarGetter<__Context__> for UseFields
         where
-            Scalar: Mul<Output = Scalar> + Clone,
+            __Type__: Mul<Output = __Type__> + Clone,
             __Context__: HasField<
                 Symbol<
                     6,
                     Chars<'s', Chars<'c', Chars<'a', Chars<'l', Chars<'a', Chars<'r', Nil>>>>>>,
                 >,
-                Value = Scalar,
+                Value = __Type__,
             >,
         {
-            type Scalar = Scalar;
+            type Scalar = __Type__;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
                 HasField::get_field(
                     __context__,
@@ -130,41 +130,44 @@ snapshot_cgp_getter! {
                 )
             }
         }
-        impl<__Context__, Scalar> IsProviderFor<ScalarGetterComponent, __Context__, ()>
+        impl<__Context__, __Type__> IsProviderFor<ScalarGetterComponent, __Context__, ()>
         for UseFields
         where
-            Scalar: Mul<Output = Scalar> + Clone,
+            __Type__: Mul<Output = __Type__> + Clone,
             __Context__: HasField<
                 Symbol<
                     6,
                     Chars<'s', Chars<'c', Chars<'a', Chars<'l', Chars<'a', Chars<'r', Nil>>>>>>,
                 >,
-                Value = Scalar,
+                Value = __Type__,
             >,
         {}
-        impl<__Context__, Scalar, __Tag__> ScalarGetter<__Context__> for UseField<__Tag__>
+        impl<__Context__, __Type__, __Tag__> ScalarGetter<__Context__> for UseField<__Tag__>
         where
-            Scalar: Mul<Output = Scalar> + Clone,
-            __Context__: HasField<__Tag__, Value = Scalar>,
+            __Type__: Mul<Output = __Type__> + Clone,
+            __Context__: HasField<__Tag__, Value = __Type__>,
         {
-            type Scalar = Scalar;
+            type Scalar = __Type__;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
                 HasField::get_field(__context__, ::core::marker::PhantomData::<__Tag__>)
             }
         }
-        impl<__Context__, Scalar, __Tag__> IsProviderFor<ScalarGetterComponent, __Context__, ()>
-        for UseField<__Tag__>
+        impl<
+            __Context__,
+            __Type__,
+            __Tag__,
+        > IsProviderFor<ScalarGetterComponent, __Context__, ()> for UseField<__Tag__>
         where
-            Scalar: Mul<Output = Scalar> + Clone,
-            __Context__: HasField<__Tag__, Value = Scalar>,
+            __Type__: Mul<Output = __Type__> + Clone,
+            __Context__: HasField<__Tag__, Value = __Type__>,
         {}
-        impl<__Context__, Scalar, __Provider__> ScalarGetter<__Context__>
+        impl<__Context__, __Type__, __Provider__> ScalarGetter<__Context__>
         for WithProvider<__Provider__>
         where
-            Scalar: Mul<Output = Scalar> + Clone,
-            __Provider__: FieldGetter<__Context__, ScalarGetterComponent, Value = Scalar>,
+            __Type__: Mul<Output = __Type__> + Clone,
+            __Provider__: FieldGetter<__Context__, ScalarGetterComponent, Value = __Type__>,
         {
-            type Scalar = Scalar;
+            type Scalar = __Type__;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
                 __Provider__::get_field(
                     __context__,
@@ -174,12 +177,12 @@ snapshot_cgp_getter! {
         }
         impl<
             __Context__,
-            Scalar,
+            __Type__,
             __Provider__,
         > IsProviderFor<ScalarGetterComponent, __Context__, ()> for WithProvider<__Provider__>
         where
-            Scalar: Mul<Output = Scalar> + Clone,
-            __Provider__: FieldGetter<__Context__, ScalarGetterComponent, Value = Scalar>,
+            __Type__: Mul<Output = __Type__> + Clone,
+            __Provider__: FieldGetter<__Context__, ScalarGetterComponent, Value = __Type__>,
         {}
         ")
     }

@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream;
-use quote::{ToTokens, quote};
+use quote::ToTokens;
 use syn::punctuated::Punctuated;
 use syn::token::Plus;
 use syn::{Generics, ItemImpl, Type, TypeParamBound};
@@ -10,7 +10,6 @@ use crate::types::cgp_getter::{GetterField, ItemCgpGetter, ReceiverMode};
 use crate::types::field::HasFieldBound;
 use crate::types::getter::{ContextArg, FieldMode, derive_getter_method};
 use crate::types::provider_impl::ItemProviderImpl;
-use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
 impl ItemCgpGetter {
     /// Emits the `UseField` provider impl, for a single-field getter.
@@ -36,7 +35,7 @@ impl ItemCgpGetter {
     fn derive_use_field_impl(&self, field: &GetterField) -> syn::Result<ItemImpl> {
         let context_type = &self.item_component.args.context_ident;
         let provider_trait = &self.item_component.provider_trait;
-        let field_assoc_type = &self.field_assoc_type;
+        let own_type = self.own_type.as_ref();
         let provider_name = &provider_trait.ident;
 
         let receiver_type = match &field.receiver_mode {
@@ -52,25 +51,9 @@ impl ItemCgpGetter {
 
         let mut provider_generics = provider_trait.generics.clone();
 
-        if let Some(field_assoc_type) = field_assoc_type {
-            let field_assoc_type_ident = &field_assoc_type.ident;
-
-            provider_generics
-                .params
-                .push(parse_internal(field_assoc_type_ident.to_token_stream())?);
-
-            items.extend(quote! {
-                type #field_assoc_type_ident = #field_assoc_type_ident;
-            });
-
-            let field_constraints = get_bounds_and_replace_self_assoc_type(field_assoc_type);
-
-            provider_generics
-                .make_where_clause()
-                .predicates
-                .push(parse_internal! {
-                    #field_assoc_type_ident: #field_constraints
-                });
+        if let Some(own_type) = own_type {
+            own_type.declare_in(&mut provider_generics)?;
+            own_type.item.to_tokens(&mut items);
         }
 
         items.extend(
@@ -83,15 +66,8 @@ impl ItemCgpGetter {
             .to_token_stream(),
         );
 
-        let field_type = if let Some(trait_item) = &field_assoc_type {
-            let trait_item_ident = &trait_item.ident;
-            parse_internal!(#trait_item_ident)
-        } else {
-            field.field_type.clone()
-        };
-
         let constraint = HasFieldBound {
-            field_type,
+            field_type: field.type_in_impl(own_type)?,
             field_mut: field.receiver_mut,
             field_mode: field.field_mode.clone(),
             tag_type: tag_type.clone(),

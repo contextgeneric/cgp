@@ -1,6 +1,8 @@
 use syn::token::Mut;
 use syn::{Ident, Type};
 
+use crate::functions::parse_internal;
+use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::getter::FieldMode;
 
 /// One getter method parsed into the field it reads.
@@ -20,6 +22,17 @@ pub struct GetterField {
     pub field_mode: FieldMode,
     /// How the getter takes its receiver.
     pub receiver_mode: ReceiverMode,
+}
+
+impl GetterField {
+    /// The field's type in a generated impl, which is the impl's parameter where the trait declares
+    /// the type itself.
+    pub fn type_in_impl(&self, own_type: Option<&AssocTypeParam>) -> syn::Result<Type> {
+        match own_type {
+            Some(AssocTypeParam { ident, .. }) => Ok(parse_internal!(#ident)),
+            None => Ok(self.field_type.clone()),
+        }
+    }
 }
 
 /// How a getter takes its receiver.

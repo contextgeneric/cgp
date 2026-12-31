@@ -7,7 +7,6 @@ use crate::functions::parse_internal;
 use crate::types::cgp_getter::{GetterField, ItemCgpGetter, ReceiverMode};
 use crate::types::getter::{ContextArg, FieldMode, derive_getter_method};
 use crate::types::provider_impl::ItemProviderImpl;
-use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
 impl ItemCgpGetter {
     /// Emits the `WithProvider` impl, for a single-field getter.
@@ -35,7 +34,7 @@ impl ItemCgpGetter {
         let args = &self.item_component.args;
         let provider_trait = &self.item_component.provider_trait;
 
-        let field_assoc_type = &self.field_assoc_type;
+        let own_type = self.own_type.as_ref();
 
         let component_name = &args.component_name;
         let context_type = &args.context_ident;
@@ -46,13 +45,7 @@ impl ItemCgpGetter {
             ReceiverMode::Type(ty) => ty.clone(),
         };
 
-        let field_type = match field_assoc_type {
-            Some(field_assoc_type) => {
-                let field_assoc_type_ident = &field_assoc_type.ident;
-                parse_internal! { #field_assoc_type_ident }
-            }
-            None => field.field_type.clone(),
-        };
+        let field_type = field.type_in_impl(own_type)?;
 
         let provider_ident = Ident::new("__Provider__", Span::call_site());
 
@@ -60,25 +53,9 @@ impl ItemCgpGetter {
 
         let mut provider_generics = provider_trait.generics.clone();
 
-        if let Some(field_assoc_type) = field_assoc_type {
-            let field_assoc_type_ident = &field_assoc_type.ident;
-
-            provider_generics
-                .params
-                .push(parse_internal(field_assoc_type_ident.to_token_stream())?);
-
-            items.push(parse_internal! {
-                type #field_assoc_type_ident = #field_assoc_type_ident;
-            });
-
-            let field_constraints = get_bounds_and_replace_self_assoc_type(field_assoc_type);
-
-            provider_generics
-                .make_where_clause()
-                .predicates
-                .push(parse_internal! {
-                    #field_assoc_type_ident: #field_constraints
-                });
+        if let Some(own_type) = own_type {
+            own_type.declare_in(&mut provider_generics)?;
+            items.push(own_type.item.clone().into());
         }
 
         let provider_constraint = if field.receiver_mut.is_none() {

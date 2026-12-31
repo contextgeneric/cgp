@@ -3,13 +3,6 @@ use syn::token::Plus;
 use syn::visit_mut::{VisitMut, visit_type_mut, visit_type_param_bound_mut};
 use syn::{Ident, TraitItemType, Type, TypeParamBound, parse_quote};
 
-/// Returns an associated type's bounds with `Self::Type` replaced by `Type`.
-pub fn get_bounds_and_replace_self_assoc_type(
-    item_type: &TraitItemType,
-) -> Punctuated<TypeParamBound, Plus> {
-    replace_self_assoc_type_in_bounds(item_type, &item_type.ident)
-}
-
 /// Returns an associated type's bounds with its own `Self::Type` replaced by `param_ident`.
 pub fn replace_self_assoc_type_in_bounds(
     item_type: &TraitItemType,
