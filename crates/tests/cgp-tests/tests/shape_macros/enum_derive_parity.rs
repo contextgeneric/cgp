@@ -6,7 +6,7 @@
 //! over the same tokens. Generic enums and the borrowed `FieldsRef` shape are
 //! checked by hand.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{HasFields, HasFieldsRef};
 use cgp::prelude::*;

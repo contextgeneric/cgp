@@ -9,7 +9,7 @@ use crate::providers::matchers::to_field_handlers::{HasFieldHandlers, MapExtract
 use crate::{HandleFieldValue, MatchWithHandlers, MatchWithHandlersMut, MatchWithHandlersRef};
 
 /// The convenience matcher that builds the per-variant handler list from an enum's variants and
-/// passes each payload as a Field tagged with its variant name.
+/// passes each payload as a `Field` tagged with its variant name.
 ///
 /// See
 /// [`MatchWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_field_handlers).
@@ -18,6 +18,9 @@ pub type MatchWithFieldHandlers<Provider = UseContext> =
 
 /// The convenience matcher that builds the per-variant handler list from an enum's own variants and
 /// passes each payload to one provider as a bare value.
+///
+/// `UseDispatch` in `cgp::core::component` does the same for an enum that a context wires, and also
+/// serves the fallible components.
 ///
 /// See
 /// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers).

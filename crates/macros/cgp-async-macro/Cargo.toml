@@ -19,5 +19,10 @@ syn             = { version = "2.0.119", features = [ "full" ] }
 quote           = "1.0.47"
 proc-macro2     = "1.0.107"
 
+# The examples in the documentation use the macros through `cgp`. The entry has no version, so cargo
+# leaves it out of the published manifest.
+[dev-dependencies]
+cgp = { path = "../../main/cgp" }
+
 [package.metadata.docs.rs]
 all-features = true

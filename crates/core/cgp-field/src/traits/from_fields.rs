@@ -1,6 +1,6 @@
 use crate::traits::HasFields;
 
-/// Rebuild a concrete struct or enum from the anonymous shape ToFields produced, as the return
+/// Rebuild a concrete struct or enum from the anonymous shape `ToFields` produced, as the return
 /// journey of a structural operation.
 ///
 /// See [`FromFields`](https://contextgeneric.dev/docs/reference/traits/shape/from_fields).

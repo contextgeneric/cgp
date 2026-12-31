@@ -1,6 +1,6 @@
 //! The `#[cgp_fn]` expansion of a `#[handle_error]` function that uses each magic method once.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Snapshots).
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md.
 
 use core::num::ParseIntError;
 use std::io;

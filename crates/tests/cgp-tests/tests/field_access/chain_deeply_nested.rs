@@ -8,8 +8,7 @@
 //! expansions are owned by the `getters` and `checking` targets — so they are
 //! written as the plain macros.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_field.md and
-//! cgp-knowledge-base/cgp/reference/traits/has_field.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_field.md.
 
 use cgp::core::component::WithProvider;
 use cgp::core::field::impls::{ChainGetters, UseField};

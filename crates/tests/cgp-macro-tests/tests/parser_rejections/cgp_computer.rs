@@ -6,9 +6,8 @@
 //! type uses, which the generated impl cannot determine. Each case pins the
 //! rejection's message.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md (Tests) for these
-//! failure cases, and cgp-knowledge-base/cgp/reference/macros/cgp_computer.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_computer.md for the user-facing semantics.
 
 use quote::quote;
 

@@ -4,7 +4,7 @@
 //! body, and that is the form cargo-cgp prints, but each body gives the same
 //! type under any delimiter.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::prelude::*;
 

@@ -4,7 +4,7 @@
 //! rather than treating it as a bare newtype, producing the usual `Cons`/`Nil`
 //! spine. The derive expansion is owned by this concept.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Nil};

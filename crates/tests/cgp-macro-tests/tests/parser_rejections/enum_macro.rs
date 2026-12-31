@@ -5,7 +5,7 @@
 //! message, and a field form that contradicts the variant's delimiter is
 //! rejected with its own message.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use quote::quote;
 

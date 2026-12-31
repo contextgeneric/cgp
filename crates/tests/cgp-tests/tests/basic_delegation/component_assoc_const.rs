@@ -5,7 +5,7 @@
 //! the provider blanket impl from the delegate's provider trait, and `UseContext`
 //! from the consumer trait. The context below reads the const through wiring.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/delegated_impls.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_component.md.
 
 use cgp::prelude::*;

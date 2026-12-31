@@ -3,7 +3,7 @@
 //! Its shape is a list with one entry, tagged `Index<0>`, as the shape of every
 //! other struct is a list. The derive expansion is owned by this concept.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Nil};

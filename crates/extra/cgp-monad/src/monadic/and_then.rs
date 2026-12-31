@@ -4,8 +4,8 @@ use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerCompo
 use crate::monadic::ident::IdentMonadic;
 use crate::traits::{MonadLayer, MonadicBind, MonadicTrans};
 
-/// The monad that continues on a step's Ok value and stops on the first Err, as
-/// `Result::and_then` and `?` do. PipeMonadic folds a pipeline under it with AndThen.
+/// The monad that continues on a step's `Ok` value and stops on the first `Err`, as
+/// `Result::and_then` and `?` do. `PipeMonadic` folds a pipeline under it with `AndThen`.
 ///
 /// See
 /// [`AndThenMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
@@ -39,8 +39,8 @@ where
 impl<Provider> MonadicBind<Provider> for AndThenMonadic {
     type Bound = AndThen<IdentMonadic, Provider>;
 }
-/// The per-step provider of the `and_then` monad: run the continuation on a step's Ok value and
-/// stop on Err. PipeMonadic composes it under AndThenMonadic.
+/// The per-step provider of the `and_then` monad: run the continuation on a step's `Ok` value and
+/// stop on `Err`. `PipeMonadic` composes it under `AndThenMonadic`.
 ///
 /// See [`AndThen`](https://contextgeneric.dev/docs/reference/providers/monad/and_then).
 pub struct AndThen<M, Cont>(pub PhantomData<(M, Cont)>);

@@ -14,7 +14,7 @@ pub struct ItemCgpType {
 }
 
 impl ItemCgpType {
-    /// Emits the component's items.
+    /// Emits the component's items, and after them the `UseType` and `WithProvider` impls.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         if self.item_component.attributes.derive_dyn.is_some() {
             return Err(Error::new_spanned(
@@ -52,8 +52,8 @@ impl ItemCgpType {
         let mut generics = provider_trait.generics.clone();
         // Insert the abstract type as the leading generic. Position 0 is safe
         // with a lifetime present because `syn::Generics::to_tokens` emits
-        // lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter
-        // insertion and lifetime ordering".
+        // lifetimes first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         generics.params.insert(0, parse_internal!(#type_param));
 
         if let Some(predicate) = predicate {

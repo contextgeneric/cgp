@@ -7,8 +7,8 @@ use cgp::prelude::*;
 
 use crate::UseInputDelegate;
 
-/// The handler-family component for a computation that must await but cannot fail: its async method
-/// returns the Output directly rather than a Result.
+/// The handler-family component for a computation that must await but cannot fail: its async
+/// method returns the `Output` directly rather than a `Result`.
 ///
 /// See
 /// [`CanComputeAsync`](https://contextgeneric.dev/docs/reference/components/handler/async_computer).

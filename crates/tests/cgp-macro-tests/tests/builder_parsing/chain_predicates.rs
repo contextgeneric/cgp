@@ -3,7 +3,7 @@
 //! parameters, and `shared_type_predicates` bounds every step output by the composite's
 //! `#[use_type]` imports.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_builder.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/builder_functions.md.
 
 use cgp_macro_core::types::attributes::{BuilderChain, BuilderChains, FunctionAttributes};
 use cgp_macro_core::types::cgp_builder::{

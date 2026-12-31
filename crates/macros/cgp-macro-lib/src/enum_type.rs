@@ -3,9 +3,7 @@ use proc_macro2::TokenStream;
 use quote::ToTokens;
 use syn::parse2;
 
-/// The type-level shape of an enum, written as the body of an enum declaration.
-///
-/// See [`Enum`](https://contextgeneric.dev/docs/reference/macros/enum).
+/// Expands `Enum!`, which `cgp-macro` exports and documents.
 #[allow(non_snake_case)]
 pub fn Enum(body: TokenStream) -> syn::Result<TokenStream> {
     let enum_type: EnumType = parse2(body)?;

@@ -6,7 +6,7 @@
 //! fallible members propagate its error, as they do for a computer. Any other
 //! type is a plain value, a qualified `Result` included.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_producer.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_producer.md.
 
 use cgp::core::error::ErrorTypeProviderComponent;

@@ -3,7 +3,7 @@
 This directory holds the crates that implement CGP's procedural macros. Read the rules below before
 changing any of them; the knowledge base's
 [implementation documents](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/implementation/README.md)
-describe each crate's module map, its pipeline, and what each macro generates.
+describe the framework that the macros share, the pipeline of each macro, and what it generates.
 
 ## The crates
 
@@ -50,9 +50,35 @@ errors stay spanned:
 - Keep the staged `preprocess` → `eval` → `to_items` pipeline.
 - Define a custom keyword with `define_keyword!` and `IsKeyword`.
 - Rewrite ASTs with `VisitMut` visitors, never with string manipulation.
+- Document a macro in the crate that exports it: what it does, one example that runs as a doctest,
+  and the link to its reference page.
+- Name `cgp` in the exporting crates by its path alone, as the dev-dependency that the examples use.
+  With a version, it would have to be published before them.
 - Put parser corner cases and rejection cases in `cgp-macro-tests`, and a macro's expansion snapshot
   in the `cgp-tests` target that owns its feature, following the
   [test suite's rules](../tests/README.md#rules-for-the-test-suite).
+
+## Rules for the generated code
+
+These rules come from defects that several macros shared. Follow them in each change, although parts
+of the present code do not yet:
+
+- **Name the trait in a generated call,** as `<T as Trait>::method(..)`. A bare call is ambiguous
+  where the author has another trait with a method of that name.
+- **Reserve the name of each binding that the macro adds,** as `__value__`. In a pattern, a plain
+  `value` means the author's constant of that name where one is in scope.
+- **Reserve the name of each type parameter that the macro adds,** as `__Type__`. A parameter with
+  the name of the author's associated type hides a trait of that name in the type's own bound, as
+  in `type Error: Error`.
+- **Do not drop input in silence.** Put what the macro does not read, such as an attribute, on the
+  generated code, where Rust judges it. If it has no place there, refuse it at its span when the
+  check [stays small](#keep-the-macros-simple), and otherwise document that it has no effect.
+- **Ask of each copy whether it still means the same.** A parameter's default, `Self`, an attribute,
+  or a discriminant can be right on the author's item and wrong on a generated one.
+- **Treat lints in one way.** Mark the impls of a derive with `#[automatically_derived]`, but not
+  those of an attribute macro, which hold the author's body. Allow `deprecated` on each impl that
+  serves a deprecated item. Copy the author's lint levels to each copy of the item, except `expect`,
+  which warns on a copy where the lint does not fire.
 
 ## Rules for the extra macros
 

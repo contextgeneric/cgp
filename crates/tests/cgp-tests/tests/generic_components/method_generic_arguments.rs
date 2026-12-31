@@ -5,7 +5,7 @@
 //! test calls the consumer impl over a direct entry, an `open` entry, and a `UseDelegate` table,
 //! and the impl for `UseContext`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/delegated_impls.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md.
 
 use core::fmt::Display;
 

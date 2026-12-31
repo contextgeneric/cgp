@@ -2,7 +2,7 @@
 //! two fields does: as a source of `build_from`, in the optional builder, and in
 //! `transform_map_fields`.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use core::marker::PhantomData;
 

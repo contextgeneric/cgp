@@ -24,8 +24,7 @@ pub fn derive_blanket_impl(
 
     // Insert the context as the leading impl generic. Position 0 is safe with a
     // lifetime present because `syn::Generics::to_tokens` emits lifetimes first.
-    // See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion and
-    // lifetime ordering".
+    // See cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
     generics
         .params
         .insert(0, parse_internal(context_type.to_token_stream())?);

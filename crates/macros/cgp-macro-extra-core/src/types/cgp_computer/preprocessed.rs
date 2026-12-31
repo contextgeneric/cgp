@@ -166,7 +166,7 @@ impl PreprocessedCgpComputer {
         // Re-span the impl's boundary tokens onto the function name, so an error on
         // the generated impl (a conflict with another provider of the same name,
         // say) points at the function rather than the whole attribute. See
-        // cgp-knowledge-base/cgp/implementation/README.md, "Spans".
+        // cgp-knowledge-base/cgp/implementation/spans.md.
         let item_impl = override_item_span(fn_ident.span(), &item_impl)?;
 
         let provider = ItemCgpProvider {

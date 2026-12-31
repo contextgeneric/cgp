@@ -1,5 +1,5 @@
-/// Borrow the value inside an Option as a &T, the bound an `Option<&str>` implicit argument
-/// generates so the field may be a String, a `Cow<str>`, or a `Box<str>`.
+/// Borrow the value inside an `Option` as a `&T`, the bound an `Option<&str>` implicit argument
+/// generates so the field may be a `String`, a `Cow<str>`, or a `Box<str>`.
 ///
 /// The blanket impl covers any `Option<U>` whose `U` implements `AsRef<T>`, so an
 /// `#[implicit] nickname: Option<&str>` argument reads an `Option<String>` field

@@ -37,6 +37,7 @@ dependencies = [
 name = "cgp-async-macro"
 version = "0.8.0"
 dependencies = [
+ "cgp",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -165,6 +166,7 @@ dependencies = [
 name = "cgp-macro"
 version = "0.8.0"
 dependencies = [
+ "cgp",
  "cgp-macro-lib",
  "syn 2.0.119",
 ]
@@ -183,6 +185,7 @@ dependencies = [
 name = "cgp-macro-extra"
 version = "0.8.0"
 dependencies = [
+ "cgp",
  "cgp-macro-extra-lib",
  "syn 2.0.119",
 ]

@@ -8,9 +8,8 @@
 //! and `check_components!` wiring below is written plainly (owned by the
 //! `basic_delegation` and `checking` concepts).
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for this
-//! type-parameter variant, and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for the generated items,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing semantics.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_component;

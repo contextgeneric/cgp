@@ -10,6 +10,6 @@
 //! independently of the visitor, and are compared as token text; the spans have the location tests
 //! of `cgp-tests`' `error_handling` target.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 pub mod error_handling_desugar;

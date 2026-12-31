@@ -6,9 +6,8 @@
 //! or `#[cgp_getter]` trait. A component of the supported forms expands, without the attribute
 //! in its output.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md (Tests) for these
-//! failure cases, and cgp-knowledge-base/cgp/reference/attributes/derive_dyn.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/derive_dyn.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/attributes/derive_dyn.md for the user-facing semantics.
 
 use proc_macro2::TokenStream;
 use quote::quote;

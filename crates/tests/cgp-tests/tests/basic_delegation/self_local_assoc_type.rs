@@ -12,7 +12,7 @@
 //!
 //! `self_local_assoc_const` covers the same skip for an associated const.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Behavior and corner cases)
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md
 //! and cgp-knowledge-base/cgp/reference/macros/cgp_impl.md.
 
 use cgp::prelude::*;

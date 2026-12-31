@@ -9,8 +9,8 @@ use cgp_handler::{
 use crate::monadic::and_then::AndThenMonadic;
 use crate::traits::{MonadicBind, MonadicTrans};
 
-/// The provider that composes a Product! list of handlers under a monad marker, so each step runs
-/// only on the previous step's continue case.
+/// The provider that composes a `Product!` list of handlers under a monad marker, so each step
+/// runs only on the previous step's continue case.
 ///
 /// See [`PipeMonadic`](https://contextgeneric.dev/docs/reference/providers/monad/pipe_monadic).
 pub struct PipeMonadic<M, Providers>(pub PhantomData<(M, Providers)>);

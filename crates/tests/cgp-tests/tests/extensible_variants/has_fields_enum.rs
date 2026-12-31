@@ -7,7 +7,7 @@
 //!
 //! This concept owns the enum expansion of the `HasFields` derive.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md and
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md and
 //! cgp-knowledge-base/cgp/reference/macros/sum.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};

@@ -6,7 +6,7 @@ writes such providers for you. `#[cgp_computer]` turns a function into a `Comput
 `#[cgp_producer]` turns a function without inputs into a `Producer`. Here a computer adds two
 numbers for an application:
 
-```rust,ignore
+```rust
 use core::marker::PhantomData;
 
 use cgp::extra::handler::{CanCompute, ComputerComponent};

@@ -5,9 +5,8 @@
 //! syntactic `Result` detection cannot read, and a provider name that is a path
 //! rather than an identifier. Each case pins the rejection's message.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_producer.md (Tests) for these
-//! failure cases, and cgp-knowledge-base/cgp/reference/macros/cgp_producer.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_producer.md for the user-facing semantics.
 
 use quote::quote;
 

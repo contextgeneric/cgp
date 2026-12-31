@@ -12,9 +12,9 @@
 //! - **Methods:** a trait without one, with or without associated types.
 //! - **Arguments:** any attribute argument.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
-//! these failure cases, and cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md for
-//! the user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md for these failure
+//! cases, and cgp-knowledge-base/cgp/reference/macros/cgp_auto_dispatch.md for the user-facing
+//! semantics.
 
 use quote::quote;
 

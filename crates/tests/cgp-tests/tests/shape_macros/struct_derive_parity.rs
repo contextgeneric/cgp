@@ -7,7 +7,7 @@
 //! Generic structs and the borrowed `FieldsRef` shape are checked by hand,
 //! since their generics cannot be written inside a `Struct!` body.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{HasFields, HasFieldsRef};
 use cgp::prelude::*;

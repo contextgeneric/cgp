@@ -1,7 +1,7 @@
 //! The `#[cgp_impl]` expansion of a `#[handle_log]` provider with a method that has a receiver and
 //! one that has none.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Snapshots).
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_impl;

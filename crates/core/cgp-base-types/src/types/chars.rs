@@ -3,8 +3,8 @@ use core::marker::PhantomData;
 
 use crate::traits::StaticFormat;
 
-/// The character list behind Symbol!, which spells a field name out one character at a time so the
-/// name can be a type in trait resolution.
+/// The character list behind `Symbol!`, which spells a field name out one character at a time so
+/// the name can be a type in trait resolution.
 ///
 /// See [`Chars`](https://contextgeneric.dev/docs/reference/types/chars).
 #[derive(Eq, PartialEq, Clone, Copy, Default)]

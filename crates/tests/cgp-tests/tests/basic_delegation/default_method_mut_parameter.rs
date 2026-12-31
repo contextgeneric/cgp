@@ -8,8 +8,8 @@
 //! declare the parameter either way. rustc's `unused_mut` lint, which the clippy runs deny, guards
 //! the forwarding signatures.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/delegated_impls.md (Rejected
-//! parameters) and cgp-knowledge-base/cgp/reference/macros/cgp_component.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md and
+//! cgp-knowledge-base/cgp/reference/macros/cgp_component.md.
 
 use cgp::prelude::*;
 

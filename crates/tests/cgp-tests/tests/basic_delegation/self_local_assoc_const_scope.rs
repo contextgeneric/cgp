@@ -10,7 +10,7 @@
 //! `Self::CEILING` naming a const only the context has is rewritten to the context, in code and
 //! in a macro body alike.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Behavior and corner cases)
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md
 //! and cgp-knowledge-base/cgp/reference/macros/cgp_impl.md.
 
 use cgp::prelude::*;

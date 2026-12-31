@@ -3,10 +3,8 @@ use core::marker::PhantomData;
 
 use crate::HasErrorType;
 
-/// The component that gives a context one abstract Error type, so fallible generic code never names
-/// a concrete error and the context chooses it by wiring.
-///
-/// See [`HasErrorType`](https://contextgeneric.dev/docs/reference/components/has_error_type).
+/// A context that has the error type `E` and nothing else, for a test of code that needs only
+/// [`HasErrorType`].
 pub struct ErrorOnly<E>(pub PhantomData<E>);
 
 impl<E> Default for ErrorOnly<E> {

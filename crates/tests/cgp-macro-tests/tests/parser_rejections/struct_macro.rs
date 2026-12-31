@@ -4,7 +4,7 @@
 //! twice, entries that mix the named and positional forms, and a value where a
 //! type belongs.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use quote::quote;
 

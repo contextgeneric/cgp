@@ -4,9 +4,9 @@ use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerCompo
 use crate::monadic::ident::IdentMonadic;
 use crate::traits::{MonadLayer, MonadicBind, MonadicTrans};
 
-/// The monad that continues on a step's Err value and stops on the first Ok, as
-/// `Result::or_else` does, for a fallback chain. PipeMonadic folds a pipeline under it with
-/// OrElse.
+/// The monad that continues on a step's `Err` value and stops on the first `Ok`, as
+/// `Result::or_else` does, for a fallback chain. `PipeMonadic` folds a pipeline under it with
+/// `OrElse`.
 ///
 /// See
 /// [`OrElseMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
@@ -19,8 +19,8 @@ pub struct OrElseMonadic;
 /// [`OrElseMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct OrElseMonadicTrans<M>(pub PhantomData<M>);
 
-/// The per-step provider of the `or_else` monad: run the continuation on a step's Err value and
-/// stop on Ok. PipeMonadic composes it under OrElseMonadic.
+/// The per-step provider of the `or_else` monad: run the continuation on a step's `Err` value and
+/// stop on `Ok`. `PipeMonadic` composes it under `OrElseMonadic`.
 ///
 /// See [`OrElse`](https://contextgeneric.dev/docs/reference/providers/monad/or_else).
 pub struct OrElse<M, Cont>(pub PhantomData<(M, Cont)>);

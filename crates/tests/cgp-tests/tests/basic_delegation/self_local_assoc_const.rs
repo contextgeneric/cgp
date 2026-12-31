@@ -9,7 +9,7 @@
 //! In a `#[cgp_impl]` body the path is also qualified through the provider
 //! trait, which the snapshot pins.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Behavior and corner cases)
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md
 //! and cgp-knowledge-base/cgp/reference/macros/cgp_impl.md.
 
 use cgp::prelude::*;

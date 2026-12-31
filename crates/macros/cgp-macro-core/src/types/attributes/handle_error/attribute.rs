@@ -7,7 +7,8 @@ use syn::{Attribute, Block, ImplItem, Meta, Receiver, Type, TypeParamBound};
 use crate::types::attributes::to_source_error_bounds;
 use crate::visitors::{QualifiedSelf, desugar_error_handlers};
 
-/// A parsed `#[handle_error]` attribute, which `#[cgp_fn]` and `#[cgp_impl]` share.
+/// A parsed `#[handle_error]` attribute, which `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]`
+/// share.
 #[derive(Default, Clone)]
 pub struct HandleErrorAttribute {
     /// The source error types the attribute lists, each needing a raise bound that follows the
@@ -38,7 +39,7 @@ impl HandleErrorAttribute {
     ///
     /// Postcondition: the result is the raise bound of each listed source error for `receiver`, in
     /// the attribute's order, followed by the bounds `desugar_error_handlers` returns for `body` that
-    /// are not already among them; no bound appears twice.
+    /// are not already among them. A type that the attribute lists twice gives its bound twice.
     pub fn desugar_body(
         &self,
         qualified_self: &QualifiedSelf,

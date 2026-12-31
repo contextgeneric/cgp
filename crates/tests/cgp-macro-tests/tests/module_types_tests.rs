@@ -10,6 +10,6 @@
 //! values from the rules in the design of `#[cgp_module]` and in each function's doc, written
 //! without running the code under test.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/cgp_module.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_module.md.
 
 pub mod module_types;

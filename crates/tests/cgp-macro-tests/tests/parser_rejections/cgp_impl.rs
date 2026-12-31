@@ -3,8 +3,8 @@
 //! a non-`impl` item, and a source of an `#[implicit]` argument whose type the
 //! block defines.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Tests) for these failure
-//! cases, and cgp-knowledge-base/cgp/reference/macros/cgp_impl.md for the user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md for these failure cases, and
+//! cgp-knowledge-base/cgp/reference/macros/cgp_impl.md for the user-facing semantics.
 
 use quote::quote;
 

@@ -1,8 +1,9 @@
 //! `#[derive(HasField)]` takes a struct alone, `#[derive(HasFields)]` a struct or an enum, and
 //! `Symbol!` one string.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_has_field.md,
-//! derive_has_fields.md, and symbol.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_field.md,
+//! cgp-knowledge-base/cgp/reference/traits/has_fields.md, and
+//! cgp-knowledge-base/cgp/reference/macros/symbol.md.
 
 use quote::quote;
 

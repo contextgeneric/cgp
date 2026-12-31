@@ -8,44 +8,31 @@ use proc_macro::TokenStream;
 
 mod allow_async_fn;
 
-/**
-    The `#[async_trait]` macro lets a trait declare `async fn` methods without a
-    warning.
-
-    Rust accepts an
-    [`async fn` in a trait](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
-    and warns about it in a public trait with the lint `async_fn_in_trait`. The
-    macro allows that lint on the trait, and changes nothing else: neither a
-    signature nor a default body. On any other item, such as an `impl`, it has
-    no effect.
-
-    The lint warns because a caller cannot require that the future of such a
-    method is `Send`, and the macro does not promise that either. In this it
-    differs from the macro of the same name in the `async-trait` crate, which
-    boxes each future as a `Send` one. The page on
-    [`Send` bounds](https://contextgeneric.dev/docs/concepts/send-bounds)
-    shows what to do where a caller needs the bound.
-
-    ## Example
-
-    The trait
-
-    ```rust,ignore
-    #[async_trait]
-    pub trait CanRun {
-        async fn run(&self);
-    }
-    ```
-
-    expands to:
-
-    ```rust,ignore
-    #[allow(async_fn_in_trait)]
-    pub trait CanRun {
-        async fn run(&self);
-    }
-    ```
-*/
+/// Let a trait declare `async fn` methods without a warning.
+///
+/// Rust warns about an
+/// [`async fn` in a public trait](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
+/// since a caller cannot require that its future is `Send`. The macro allows that lint,
+/// `async_fn_in_trait`, on the trait, and changes neither a signature nor a body. So no future is
+/// boxed, and none is promised to be `Send`, unlike with the macro of the same name in the
+/// `async-trait` crate. The page on
+/// [`Send` bounds](https://contextgeneric.dev/docs/concepts/send-bounds) shows what to do where a
+/// caller needs one.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[async_trait]
+/// pub trait CanFetch {
+///     async fn fetch(&self, key: &str) -> String;
+/// }
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/async_trait
 #[proc_macro_attribute]
 pub fn async_trait(_attr: TokenStream, stream: TokenStream) -> TokenStream {
     allow_async_fn::allow_async_fn(stream.into()).into()

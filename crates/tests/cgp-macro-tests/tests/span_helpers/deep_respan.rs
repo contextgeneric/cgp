@@ -1,7 +1,7 @@
 //! `respan_token_trees` and `override_synthesized_span_deep`, which re-span tokens at every depth
 //! of a token stream, as an inline `match` that nests its calls inside groups needs.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#spans.
+//! See cgp-knowledge-base/cgp/implementation/spans.md.
 
 use cgp_macro_core::functions::{override_synthesized_span_deep, respan_token_trees};
 use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};

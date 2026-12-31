@@ -3,7 +3,7 @@
 //! `self` becomes the argument `__context__`, whatever the context is called, so no name of the
 //! body or of an argument can take its place.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md, "Hygiene".
+//! See cgp-knowledge-base/cgp/implementation/framework.md#reserved-names.
 
 use cgp::prelude::*;
 

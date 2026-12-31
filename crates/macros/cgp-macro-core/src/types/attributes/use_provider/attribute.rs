@@ -40,9 +40,8 @@ impl UseProviderAttribute {
         let provider_type = &self.provider_type;
         let bounds = self.to_type_param_bounds(context_type)?;
 
-        // The re-parse puts a lifetime argument back in front of the context. See
-        // cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion and
-        // lifetime ordering".
+        // `syn` prints a lifetime argument in front of the context. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         let predicate = parse_internal! {
             #provider_type: #bounds
         };

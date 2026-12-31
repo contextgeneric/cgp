@@ -10,9 +10,8 @@
 //! Property: for every import list above, the host macro returns `Err`, with the message a case
 //! pins where the message is `#[use_type]`'s own; `use_type_desugar` checks the accepted forms.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md (Tests) for
-//! these failure cases and cgp-knowledge-base/cgp/reference/attributes/use_type.md for
-//! the user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md for these failure cases
+//! and cgp-knowledge-base/cgp/reference/attributes/use_type.md for the user-facing semantics.
 
 use quote::quote;
 

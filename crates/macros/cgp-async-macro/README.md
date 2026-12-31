@@ -5,7 +5,7 @@ Many traits in [Context-Generic Programming (CGP)](https://contextgeneric.dev/) 
 public trait, and the macro allows that lint on the trait. It changes nothing else, so no future is
 boxed, and none is promised to be `Send`:
 
-```rust,ignore
+```rust
 use cgp::prelude::*;
 
 #[async_trait]

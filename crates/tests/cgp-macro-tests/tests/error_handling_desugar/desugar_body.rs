@@ -2,7 +2,7 @@
 //! of the body's magic methods, and `HandleErrorAttribute::desugar_impl_items` joins the bounds of
 //! a `#[cgp_impl]` block's methods, so a host gets one ordered list without duplicates.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use cgp_macro_core::types::attributes::HandleErrorAttribute;
 use cgp_macro_core::visitors::QualifiedSelf;

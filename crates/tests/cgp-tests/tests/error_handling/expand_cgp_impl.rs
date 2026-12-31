@@ -1,7 +1,7 @@
 //! The `#[cgp_impl]` expansion of a `#[handle_error]` provider whose two methods use every magic
 //! method.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Snapshots).
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md.
 
 use core::fmt;
 use core::num::ParseIntError;

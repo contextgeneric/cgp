@@ -5,7 +5,7 @@
 //! delegated call, and `#[async_trait]` is forwarded onto every generated trait
 //! and impl, where it rewrites the trait declarations and leaves the impls alone.
 //!
-//! See cgp-knowledge-base/cgp/implementation/functions/derive/delegated_impls.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md and
 //! cgp-knowledge-base/cgp/reference/macros/async_trait.md.
 
 use cgp::prelude::*;

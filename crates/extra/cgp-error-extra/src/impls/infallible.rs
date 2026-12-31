@@ -6,7 +6,18 @@ use cgp::error::{
 };
 use cgp::prelude::*;
 
-#[cgp_new_provider]
+/// Raises an `Infallible` error, which has no value, so the call never happens.
+///
+/// It serves generic code over an operation that cannot fail, whose error is `Infallible`.
+///
+/// Under the component with a context, it hands the call to the raiser that the context wires
+/// without one.
+///
+/// See
+/// [`RaiseInfallible`](https://contextgeneric.dev/docs/reference/providers/error/raise_infallible).
+pub struct RaiseInfallible;
+
+#[cgp_provider]
 impl<Context> ErrorRaiser<Context, Infallible> for RaiseInfallible
 where
     Context: HasErrorType,

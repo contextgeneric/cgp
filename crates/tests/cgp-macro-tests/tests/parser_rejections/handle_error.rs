@@ -8,7 +8,7 @@
 //! `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the attribute, since a trait
 //! definition lacks a body to rewrite.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md (Tests), and
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_error.md for the user-facing rules.
 
 use proc_macro2::TokenStream;
@@ -259,7 +259,7 @@ fn reports_every_rejection_across_provider_methods() {
     );
 }
 
-const ON_TRAIT: &str = "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition";
+const ON_TRAIT: &str = "`#[handle_error]` rewrites the body of a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]` module, not a trait definition";
 
 // Property: for all trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
 // `#[cgp_auto_getter]`, a trait carrying `#[handle_error]` is rejected, as the reference documents,

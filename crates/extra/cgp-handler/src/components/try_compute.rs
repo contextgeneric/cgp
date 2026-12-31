@@ -5,8 +5,8 @@ use cgp::prelude::*;
 
 use crate::UseInputDelegate;
 
-/// The handler-family component for a synchronous computation that can fail, returning a Result in
-/// the context's abstract error type.
+/// The handler-family component for a synchronous computation that can fail, returning a `Result`
+/// in the context's abstract error type.
 ///
 /// See
 /// [`CanTryCompute`](https://contextgeneric.dev/docs/reference/components/handler/try_computer).
@@ -29,7 +29,7 @@ pub trait CanTryCompute<Code, Input> {
 }
 
 /// The handler-family component for a synchronous computation that can fail and only reads its
-/// input, returning a Result in the context's error type.
+/// input, returning a `Result` in the context's error type.
 ///
 /// See
 /// [`CanTryComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/try_computer_ref).

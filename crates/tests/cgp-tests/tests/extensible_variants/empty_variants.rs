@@ -11,7 +11,7 @@
 //! blanket impl the macro emits, so the value dispatch here uses providers.
 //!
 //! See cgp-knowledge-base/cgp/reference/derives/derive_cgp_variant.md and
-//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_extract_field.md.
+//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_data.md.
 
 use core::convert::Infallible;
 use core::marker::PhantomData;

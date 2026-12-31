@@ -1,7 +1,7 @@
 //! `add_error_import` adds the error import only when the item lacks one, so an explicit import of
 //! the error type, pinned or aliased, works beside `#[handle_error]`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_error.md.
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use cgp_macro_core::types::attributes::{UseTypeAttribute, UseTypeAttributes, add_error_import};
 use quote::ToTokens;

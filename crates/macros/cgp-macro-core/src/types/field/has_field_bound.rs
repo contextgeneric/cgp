@@ -55,8 +55,7 @@ impl ToTokens for HasFieldBound {
                         #HasField< #tag_type, Value: ::core::convert::AsRef< str > >
                     }
                 } else {
-                    // A getter keeps the field type itself, because its bound is also
-                    // used by the `WithProvider` adapter.
+                    // A getter reads a `String` field alone.
                     quote! {
                         #HasField< #tag_type, Value = #field_type >
                     }

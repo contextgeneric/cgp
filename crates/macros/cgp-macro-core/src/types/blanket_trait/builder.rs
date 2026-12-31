@@ -230,8 +230,8 @@ impl BlanketTraitBuilder<'_> {
         item_impl.generics = self.generics.clone();
         // Insert the context as the leading impl generic. Position 0 is safe with
         // a lifetime present because `syn::Generics::to_tokens` emits lifetimes
-        // first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion
-        // and lifetime ordering".
+        // first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         item_impl
             .generics
             .params

@@ -1,7 +1,7 @@
 //! `Enum!` expands to a `Sum!` of `Field` entries, one per variant, keyed by the
 //! variant name as a `Symbol!` and ending in `Void`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::types::{Either, Field, Void};
 use cgp::prelude::*;

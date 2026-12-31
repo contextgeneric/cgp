@@ -2,9 +2,8 @@
 //! impl: a method without a default body, a constant without a default
 //! expression, and an item that is not a type, method, or constant.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/blanket_trait.md (Tests) for these
-//! failure cases, and cgp-knowledge-base/cgp/reference/macros/blanket_trait.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/blanket_trait.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/macros/blanket_trait.md for the user-facing semantics.
 
 use quote::quote;
 

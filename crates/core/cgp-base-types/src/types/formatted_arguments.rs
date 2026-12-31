@@ -13,7 +13,7 @@ pub struct FormattedArguments<'a> {
 }
 
 impl<'a> FormattedArguments<'a> {
-    /// A message without a context.
+    /// Takes the message that `format_args!` gives.
     pub fn new(arguments: Arguments<'a>) -> Self {
         Self { arguments }
     }

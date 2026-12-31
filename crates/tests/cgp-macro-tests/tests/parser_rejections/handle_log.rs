@@ -6,7 +6,7 @@
 //! `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and `#[cgp_auto_getter]`, reject the
 //! attribute, since a trait definition lacks a body to rewrite.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/attributes/handle_log.md (Tests), and
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md, and
 //! cgp-knowledge-base/cgp/reference/attributes/handle_log.md for the user-facing rules.
 
 use proc_macro2::TokenStream;
@@ -138,7 +138,7 @@ fn rejects_repeated_attribute_and_arguments() {
     });
 }
 
-const ON_TRAIT: &str = "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function or a `#[cgp_impl]` provider, not a trait definition";
+const ON_TRAIT: &str = "`#[handle_log]` rewrites the body of a `#[cgp_fn]` function, a `#[cgp_impl]` provider, or a `#[cgp_module]` module, not a trait definition";
 
 // Property: for all trait macros, `#[cgp_component]`, `#[cgp_type]`, `#[cgp_getter]`, and
 // `#[cgp_auto_getter]`, a trait carrying `#[handle_log]` is rejected with the message this test

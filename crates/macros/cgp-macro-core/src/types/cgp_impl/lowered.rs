@@ -64,7 +64,7 @@ impl LoweredCgpImpl {
 
     /// Performs the consumer-to-provider rewrite: swaps `Self` to the provider,
     /// inserts the context as the provider trait's leading argument, and runs the
-    /// three `replace_self` visitors to rewrite `self`/`Self` in the body.
+    /// `replace_self` visitors to rewrite `self`/`Self` in the block.
     pub fn to_raw_item_impl(&self) -> syn::Result<ItemImpl> {
         let item_impl = &self.item_impl;
         let context_type = &self.context_type;
@@ -100,8 +100,8 @@ impl LoweredCgpImpl {
         // Position 0 places it ahead of any lifetime argument, which is invalid
         // Rust ordering on its own — it is only safe because the path is
         // re-parsed through `syn` below (`parse_internal(… .to_token_stream())`),
-        // and `syn` re-emits lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md,
-        // "Generic-parameter insertion and lifetime ordering".
+        // and `syn` re-emits lifetimes first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         provider_trait_path
             .type_args
             .args

@@ -3,8 +3,8 @@ use syn::{Attribute, ImplItem, Meta, TypeParamBound};
 
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
-/// A parsed `#[handle_log]` attribute, which `#[cgp_fn]` and `#[cgp_impl]` share. It takes no
-/// arguments.
+/// A parsed `#[handle_log]` attribute, which `#[cgp_fn]`, `#[cgp_impl]`, and `#[cgp_module]` share.
+/// It takes no arguments.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HandleLogAttribute;
 

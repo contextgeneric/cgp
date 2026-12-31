@@ -1,8 +1,7 @@
 //! The builder and extractor companions drop another derive's helper attributes and keep the
 //! documentation of each field or variant.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_build_field.md and
-//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_extract_field.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_data.md.
 
 use cgp_macro_test_util_lib::functions::pretty_format;
 use quote::quote;

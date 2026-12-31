@@ -3,7 +3,7 @@
 //! stripped — so the field is addressable by the same symbol `Symbol!("type")`
 //! produces, while the accessor body still borrows `&self.r#type`.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_field.md and
+//! See cgp-knowledge-base/cgp/reference/traits/has_field.md and
 //! cgp-knowledge-base/cgp/reference/macros/symbol.md.
 
 use cgp::core::field::traits::HasField;

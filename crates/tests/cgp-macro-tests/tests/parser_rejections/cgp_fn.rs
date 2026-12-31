@@ -10,8 +10,8 @@
 //! rejection the macro makes during expansion (a returned `Err`), so it is pinned by
 //! driving the entrypoint directly.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md (Tests) for these failure cases,
-//! and cgp-knowledge-base/cgp/reference/attributes/implicit.md for the user-facing rules on where
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_fn.md for the deciding functions, and
+//! cgp-knowledge-base/cgp/reference/attributes/implicit.md for the user-facing rules on where
 //! `#[implicit]` may appear.
 
 use quote::quote;
