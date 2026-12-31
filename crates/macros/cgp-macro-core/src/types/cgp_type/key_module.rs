@@ -41,9 +41,11 @@ pub fn type_key_items(
     };
     let short_name_doc = format!("The short name of [`{key_ident}`], for a `type` statement.");
 
-    // The module stands on the provider's name, so a clash with another item is reported there.
+    // The module stands on the provider's name, so a clash with another item is reported there. Its
+    // tokens still count as the macro's, or `unreachable_pub` would blame the author's word for the
+    // module's `pub`.
     let mut key_module: ItemMod = override_item_span(
-        provider_trait.span(),
+        Span::call_site().located_at(provider_trait.span()),
         &parse_internal! {
             pub mod #module {
                 #key_struct
