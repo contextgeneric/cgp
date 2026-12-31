@@ -334,6 +334,7 @@ delegate_components! {
     App {
         namespace ScopeNamespace;
         open { GreeterComponent, MeasurerComponent };
+        type slot_type_at_provider::Slot<u8> = Unit;
 
         @cgp.core.error.ErrorTypeProviderComponent: UseType<String>,
 
@@ -342,7 +343,6 @@ delegate_components! {
         @MeasurerComponent.usize: MeasureItself,
         @MeasurerComponent.Shape<usize>: UseDispatch,
 
-        slot_type_at_provider::Slot<u8>: UseType<Unit>,
         RunnerComponent: RunNothing,
         TitleGetterComponent: UseField<Symbol!("name")>,
         BytesGetterComponent: WithProvider<UseField<Symbol!("items")>>,

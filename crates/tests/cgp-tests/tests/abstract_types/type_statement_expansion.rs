@@ -27,7 +27,7 @@ snapshot_delegate_components! {
         insta::assert_snapshot!(output, @"
         impl DelegateComponent<Label> for App
         where
-            Label: IsTypeComponent,
+            TypeKey<Label>: ::core::marker::Sized,
         {
             type Delegate = UseType<String>;
         }
@@ -61,7 +61,7 @@ snapshot_delegate_components! {
             >,
         > for PathApp
         where
-            Label: IsTypeComponent,
+            TypeKey<Label>: ::core::marker::Sized,
         {
             type Delegate = UseType<String>;
         }

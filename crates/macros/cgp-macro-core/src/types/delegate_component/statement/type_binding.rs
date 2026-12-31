@@ -1,11 +1,12 @@
 use proc_macro2::Span;
+use quote::{quote, quote_spanned};
 use syn::parse::{Parse, ParseStream};
 use syn::spanned::Spanned;
 use syn::token::Semi;
-use syn::{Attribute, Error, Token, Type, WherePredicate};
+use syn::{Attribute, Error, Token, Type, WherePredicate, parse2};
 
-use crate::exports::{IsTypeComponent, UseType};
-use crate::functions::{override_synthesized_span, place_after};
+use crate::exports::{TypeKey, UseType};
+use crate::functions::{override_synthesized_span, place_after, place_before};
 use crate::parse_internal;
 use crate::types::delegate_component::{
     DelegateKey, EvalDelegateEntries, EvalDelegateKey, EvaluatedDelegateEntry, EvaluatedDelegateKey,
@@ -71,12 +72,13 @@ impl EvalDelegateEntries for TypeDelegateStatement {
     }
 }
 
-/// The bound that the component of `key` is the key of an abstract type, with the generated tokens
-/// at the [place after](place_after) the component, or at `fallback`.
+/// The bound `TypeKey<Component>: Sized`, by which the component of `key` has to be the key of an
+/// abstract type. The doc of `TypeKey` in `cgp-component` has the reason for this form.
 ///
-/// The compiler reports the unmet bound at the statement unless the component names a parameter of
-/// the impl, as `Value<Tag>` does in `type <Tag> Value<Tag> = T;`. The impl then never applies, and
-/// the mistake appears where the type is used.
+/// The compiler reports a wrong key at the path of the bound, `::core::marker::Sized`. The path
+/// begins at the empty place [before](place_before) the component and ends at the one
+/// [after](place_after) it, so the error marks the component alone. Without these places, the
+/// generated tokens stand at `fallback`.
 ///
 /// Postcondition: the user's tokens keep their spans.
 ///
@@ -89,8 +91,13 @@ fn type_component_bound(key: &EvaluatedDelegateKey, fallback: Span) -> syn::Resu
         )
     })?;
 
-    override_synthesized_span(
-        place_after(component, fallback),
-        &parse_internal!( #component: #IsTypeComponent ),
-    )
+    let before = place_before(component, fallback);
+    let after = place_after(component, fallback);
+
+    let opening = override_synthesized_span(before, &quote!(#TypeKey <))?;
+    let closing = override_synthesized_span(after, &quote!(>:))?;
+    let path_start = quote_spanned!(before=> ::);
+    let path_end = quote_spanned!(after=> core::marker::Sized);
+
+    parse2(quote!(#opening #component #closing #path_start #path_end))
 }

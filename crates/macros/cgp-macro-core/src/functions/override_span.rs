@@ -129,8 +129,18 @@ where
     }))
 }
 
-/// The empty place right after `tokens`, for generated tokens that follow them. An error on both
-/// then marks `tokens` alone, and an editor finds no word at the place.
+/// The empty place right before `tokens`. A generated path that begins here and ends at the
+/// [place after](place_after) them has their span, so an error on the path marks `tokens`.
+///
+/// The fallback is that of [`place_after`].
+pub fn place_before(tokens: &impl ToTokens, fallback: Span) -> Span {
+    match tokens.to_token_stream().into_iter().next() {
+        Some(first) if proc_macro::is_available() => first.span().unwrap().start().into(),
+        _ => fallback,
+    }
+}
+
+/// The empty place right after `tokens`, for generated tokens. An editor finds no word there.
 ///
 /// Outside a procedural macro, as in the unit tests of the macros, the result is `fallback`, and so
 /// it is for no tokens.

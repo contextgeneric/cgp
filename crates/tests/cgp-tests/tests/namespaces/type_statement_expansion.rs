@@ -33,7 +33,7 @@ snapshot_cgp_namespace! {
         }
         impl<__Table__> LabelNamespace<__Table__> for Label
         where
-            Label: IsTypeComponent,
+            TypeKey<Label>: ::core::marker::Sized,
         {
             type Delegate = UseType<String>;
         }

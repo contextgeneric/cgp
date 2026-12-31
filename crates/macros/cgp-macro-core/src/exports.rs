@@ -15,6 +15,7 @@ export_constructs! {
     DelegateComponent,
     IsProviderFor,
     IsTypeComponent,
+    TypeKey,
     CanUseComponent,
     UseContext,
     UseType,
