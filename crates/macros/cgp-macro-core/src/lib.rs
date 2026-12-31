@@ -10,6 +10,8 @@ pub mod exports;
 pub mod functions;
 /// The helper macros the AST types use.
 pub mod macros;
+/// The names that the macros derive from the names in their input.
+pub mod names;
 /// The shared traits the AST types implement.
 pub mod traits;
 /// The AST types for the macros.

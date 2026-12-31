@@ -3,7 +3,7 @@ use syn::{Ident, Item, ItemImpl, ItemTrait};
 use super::shape::*;
 use crate::exports::{Either, Field};
 use crate::functions::parse_internal;
-use crate::types::dispatch::assoc_helper_ident;
+use crate::names::assoc_helper_ident;
 
 impl TraitShape {
     /// The helper trait for the associated type `assoc_ident` and its `Either` impl, which reads

@@ -24,6 +24,22 @@ export them:
   emit the real generated code and pin it as an inline `insta` snapshot; their
   [README](cgp-macro-test-util/README.md) describes them.
 
+## Keep the macros simple
+
+A CGP macro is syntax sugar: a reader should be able to predict what it writes. These rules keep it
+that way:
+
+- **Validate only what the desugaring needs.** A check belongs in a macro when the generated code
+  would be wrong or impossible without it. Document any other mistake, and let Rust report it.
+- **Keep a check small.** One that needs more than 10 to 20 lines stays out. All checks together
+  stay below about a fifth of a macro's logic.
+- **Do not add special cases.** A rule for one spelling, one type, or one macro's body makes the
+  behavior harder to predict, and leads to the next corner case.
+- **Do not support `#[cfg]`.** A context chooses its providers by its wiring, which makes
+  conditional entries unnecessary.
+- **Restore what the macro itself disturbs.** When the generated code changes the meaning of the
+  author's signature, as an added argument can, correcting that is part of the desugaring.
+
 ## Rules for every macro crate
 
 Every macro parses, builds, and emits code the same way, so its expansion stays hygienic and its

@@ -29,7 +29,7 @@ snapshot_cgp_component! {
             __Context__: FooProvider<__Context__>,
         {
             fn foo(&self, value: u32) -> String {
-                __Context__::foo(self, value)
+                <__Context__ as FooProvider<__Context__>>::foo(self, value)
             }
         }
         ///Provider trait for [`CanDoFoo`]. A provider imports this trait's component key, [`FooProviderComponent`], beside it.
@@ -47,9 +47,9 @@ snapshot_cgp_component! {
             >>::Delegate: FooProvider<__Context__>,
         {
             fn foo(__context__: &__Context__, value: u32) -> String {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     FooProviderComponent,
-                >>::Delegate::foo(__context__, value)
+                >>::Delegate as FooProvider<__Context__>>::foo(__context__, value)
             }
         }
         ///Component marker for [`CanDoFoo`].
@@ -59,7 +59,7 @@ snapshot_cgp_component! {
             __Context__: CanDoFoo,
         {
             fn foo(__context__: &__Context__, value: u32) -> String {
-                __Context__::foo(__context__, value)
+                <__Context__ as CanDoFoo>::foo(__context__, value)
             }
         }
         impl<__Context__> IsProviderFor<FooProviderComponent, __Context__, ()> for UseContext
@@ -73,9 +73,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: FooProvider<__Context__>,
         {
             fn foo(__context__: &__Context__, value: u32) -> String {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     __Path__,
-                >>::Delegate::foo(__context__, value)
+                >>::Delegate as FooProvider<__Context__>>::foo(__context__, value)
             }
         }
         impl<

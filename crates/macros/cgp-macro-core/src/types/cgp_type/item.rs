@@ -3,9 +3,9 @@ use syn::{Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
 
 use crate::exports::{TypeProvider, UseType, WithProvider};
 use crate::parse_internal;
+use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::cgp_component::EvaluatedCgpComponent;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
-use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
 /// The evaluated `#[cgp_type]` component.
 pub struct ItemCgpType {
@@ -33,12 +33,7 @@ impl ItemCgpType {
         Ok(items)
     }
 
-    /// Extracts the trait's associated type.
-    pub fn to_trait_item_type(&self) -> syn::Result<TraitItemType> {
-        extract_item_type_from_trait(&self.item_component.consumer_trait)
-    }
-
-    /// Emits the `UseType` and `WithProvider` impls.
+    /// Emits the `UseType` and `WithProvider` impls, over one parameter that stands for the type.
     pub fn to_item_provider_impls(&self) -> syn::Result<ItemProviderImpls> {
         let context_name = &self.item_component.args.context_ident;
         let component_type = self.item_component.args.component_name.to_type();
@@ -46,26 +41,23 @@ impl ItemCgpType {
         let provider_trait = &self.item_component.provider_trait;
         let provider_trait_name = &provider_trait.ident;
 
-        let item_type = self.to_trait_item_type()?;
-
-        let type_name = &item_type.ident;
-
-        let type_bounds = get_bounds_and_replace_self_assoc_type(&item_type);
+        // The bounds come from the provider trait, where a `Self` for the context is the context
+        // already.
+        let AssocTypeParam {
+            ident: type_param,
+            predicate,
+            item: type_item,
+        } = AssocTypeParam::new(&extract_item_type_from_trait(provider_trait)?)?;
 
         let mut generics = provider_trait.generics.clone();
         // Insert the abstract type as the leading generic. Position 0 is safe
         // with a lifetime present because `syn::Generics::to_tokens` emits
         // lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter
         // insertion and lifetime ordering".
-        generics.params.insert(0, parse_internal!(#type_name));
+        generics.params.insert(0, parse_internal!(#type_param));
 
-        if !type_bounds.is_empty() {
-            generics
-                .make_where_clause()
-                .predicates
-                .push(parse_internal! {
-                        #type_name: #type_bounds
-                });
+        if let Some(predicate) = predicate {
+            generics.make_where_clause().predicates.push(predicate);
         }
 
         let (_, type_generics, _) = provider_trait.generics.split_for_impl();
@@ -74,10 +66,10 @@ impl ItemCgpType {
         let use_type_impl: ItemImpl = parse_internal! {
             impl #impl_generics
                 #provider_trait_name #type_generics
-                for #UseType< #type_name >
+                for #UseType< #type_param >
             #where_clause
             {
-                type #type_name = #type_name;
+                #type_item
             }
         };
 
@@ -93,7 +85,7 @@ impl ItemCgpType {
             .make_where_clause()
             .predicates
             .push(parse_internal! {
-                __Provider__: #TypeProvider< #context_name, #component_type, Type = #type_name >
+                __Provider__: #TypeProvider< #context_name, #component_type, Type = #type_param >
             });
 
         let (impl_generics, _, where_clause) = generics.split_for_impl();
@@ -104,12 +96,12 @@ impl ItemCgpType {
                 for #WithProvider< __Provider__ >
             #where_clause
             {
-                type #type_name = #type_name;
+                #type_item
             }
         };
 
         let with_provider_provider = ItemProviderImpl {
-            component_type: component_type.clone(),
+            component_type,
             item_impl: with_provider_impl,
         };
 

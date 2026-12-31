@@ -7,6 +7,7 @@ use syn::{
     PatTupleStruct, Path, PathArguments, Type, TypePath, WherePredicate, parse_quote,
 };
 
+use crate::names::hidden_type_ident;
 use crate::types::cgp_module::{
     CONTEXT_MENTION, HIDDEN_CONTEXT_PARAM, ModuleTypeKind, ModuleTypeNames,
 };
@@ -74,7 +75,7 @@ impl VisitMut for RewriteInTypeDefs<'_> {
         let name = &self.names.types[&ident];
 
         if name.has_hidden_item() {
-            let hidden = ModuleTypeNames::hidden_ident(&ident);
+            let hidden = hidden_type_ident(&ident);
             let params: Vec<GenericArgument> = name
                 .params
                 .iter()
@@ -410,7 +411,7 @@ fn rename_to_hidden(path: &mut Path, names: &ModuleTypeNames) {
         .get(&first.ident)
         .is_some_and(|name| name.has_hidden_item())
     {
-        first.ident = ModuleTypeNames::hidden_ident(&first.ident);
+        first.ident = hidden_type_ident(&first.ident);
     }
 }
 

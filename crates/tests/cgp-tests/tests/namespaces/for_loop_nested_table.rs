@@ -9,15 +9,12 @@
 //! What this file pins is that the table is emitted and carries its entry. It does
 //! **not** wire the component through, because the combination is redundant by
 //! construction: the loop already yields one provider per key, so a nested table
-//! would dispatch the same parameter a second time. The form is worth keeping
-//! correct rather than worth recommending.
+//! would dispatch the same parameter a second time.
 //!
-//! Note the inner table's own generic list. The loop binds a provider variable the
-//! entry must mention, or the generated impl leaves it unconstrained (`E0207`); but
-//! the loop's variables are not in scope inside the lifted table's impls, so
-//! mentioning it only there fails on both counts (`E0207` and an `E0425` for the
-//! `Provider` the inner impl cannot see). `new LoopInner<Provider>` is what puts it
-//! in both places at once.
+//! Note the inner table's own generic list. The loop's variables are not in scope
+//! inside the lifted table's impls, so `new LoopInner { String: Provider }` fails
+//! with an `E0425` for the `Provider` that the inner impl cannot see.
+//! `new LoopInner<Provider>` hands the variable to the inner table.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/delegate_components.md.
 

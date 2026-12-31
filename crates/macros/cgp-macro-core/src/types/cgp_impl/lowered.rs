@@ -1,11 +1,11 @@
-use proc_macro2::Span;
 use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::token::For;
 use syn::visit_mut::VisitMut;
 use syn::{Error, Ident, ImplItem, ItemImpl, Path, Type};
 
-use crate::functions::{parse_internal, to_snake_case_ident};
+use crate::functions::parse_internal;
+use crate::names::context_value_ident;
 use crate::types::cgp_impl::{CgpProviderOrBareImpl, ImplArgs};
 use crate::types::cgp_provider::{ItemCgpProvider, ProviderArgs};
 use crate::types::ident::PathWithTypeArgs;
@@ -73,12 +73,7 @@ impl LoweredCgpImpl {
         let mut provider_trait_path = self.provider_trait_path.clone();
         let provider_type = &self.args.provider_type;
 
-        let context_ident =
-            if let Ok(ident) = parse_internal::<Ident>(context_type.to_token_stream()) {
-                to_snake_case_ident(&ident)
-            } else {
-                Ident::new("__context__", Span::call_site())
-            };
+        let context_ident = context_value_ident();
 
         // `Self::Item` naming an associated type or const the block declares
         // means the provider's own item, so the rewrite leaves it alone.

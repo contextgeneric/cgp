@@ -28,7 +28,7 @@ snapshot_cgp_getter! {
             __Context__: GetString<__Context__>,
         {
             fn foo(&self) -> &str {
-                __Context__::foo(self)
+                <__Context__ as GetString<__Context__>>::foo(self)
             }
         }
         ///Provider trait for [`HasFoo`]. A provider imports this trait's component key, [`GetStringComp`], beside it.
@@ -42,7 +42,9 @@ snapshot_cgp_getter! {
             <__Provider__ as DelegateComponent<GetStringComp>>::Delegate: GetString<__Context__>,
         {
             fn foo(__context__: &__Context__) -> &str {
-                <__Provider__ as DelegateComponent<GetStringComp>>::Delegate::foo(__context__)
+                <<__Provider__ as DelegateComponent<
+                    GetStringComp,
+                >>::Delegate as GetString<__Context__>>::foo(__context__)
             }
         }
         ///Component marker for [`HasFoo`].
@@ -52,7 +54,7 @@ snapshot_cgp_getter! {
             __Context__: HasFoo,
         {
             fn foo(__context__: &__Context__) -> &str {
-                __Context__::foo(__context__)
+                <__Context__ as HasFoo>::foo(__context__)
             }
         }
         impl<__Context__> IsProviderFor<GetStringComp, __Context__, ()> for UseContext
@@ -66,7 +68,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: GetString<__Context__>,
         {
             fn foo(__context__: &__Context__) -> &str {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::foo(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as GetString<__Context__>>::foo(__context__)
             }
         }
         impl<__Context__, __Components__, __Path__> IsProviderFor<GetStringComp, __Context__, ()>

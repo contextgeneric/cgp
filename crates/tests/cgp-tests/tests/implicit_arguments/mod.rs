@@ -63,3 +63,6 @@ pub mod cgp_fn_source_chain;
 pub mod cgp_fn_source_getter;
 pub mod cgp_fn_source_without_self;
 pub mod cgp_impl_sources;
+
+// A function named with a raw identifier.
+pub mod raw_function_name;

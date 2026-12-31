@@ -107,3 +107,6 @@ pub mod bounds_on_imports;
 // `#[implicit(in ...)]` sources: a module type, a `#[generics]` parameter, and two types with a
 // field of one name.
 pub mod implicit_sources;
+
+// A module and a type named with raw identifiers.
+pub mod raw_module_name;

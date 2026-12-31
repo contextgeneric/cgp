@@ -1,6 +1,7 @@
 use syn::{Ident, ItemFn, Visibility};
 
-use crate::functions::{extract_and_parse_implicit_args, to_camel_case_str};
+use crate::functions::extract_and_parse_implicit_args;
+use crate::names::pascal_case_ident;
 use crate::types::attributes::{FunctionAttributes, add_error_import, reject_composite_attributes};
 use crate::types::cgp_fn::PreprocessedItemCgpFn;
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -18,12 +19,13 @@ impl ItemCgpFn {
     pub fn preprocess(&self) -> syn::Result<PreprocessedItemCgpFn> {
         let mut item_fn = self.item_fn.clone();
 
-        let ident = self.ident.clone().unwrap_or_else(|| {
-            Ident::new(
-                &to_camel_case_str(&item_fn.sig.ident.to_string()),
-                item_fn.sig.ident.span(),
-            )
-        });
+        let ident = match &self.ident {
+            Some(ident) => ident.clone(),
+            None => pascal_case_ident(
+                &item_fn.sig.ident,
+                "name the trait in the attribute, as `#[cgp_fn(Name)]`",
+            )?,
+        };
 
         let visibility = item_fn.vis.clone();
         item_fn.vis = Visibility::Inherited;

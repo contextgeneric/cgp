@@ -1,38 +1,36 @@
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::token::Eq;
-use syn::{Error, ImplItem, ImplItemConst, TraitItem, Type, Visibility};
+use syn::{Error, ImplItem, ImplItemConst, Path, TraitItem, Type, Visibility};
 
 use crate::functions::{
     parse_internal, signature_to_delegated_impl_item_fn, trait_to_impl_item_type,
 };
 
 /// Build impl items that forward each trait item (method, associated type, or
-/// const) to `delegate_type`, projecting types/consts through `provider_trait_path`.
+/// const) to the same item of `call_trait` on `delegate_type`.
 pub fn trait_items_to_delegated_impl_items(
     trait_items: &[TraitItem],
     delegate_type: &Type,
-    provider_trait_path: &Type,
+    call_trait: &Path,
 ) -> syn::Result<Vec<ImplItem>> {
     trait_items
         .iter()
-        .map(|trait_item| {
-            trait_item_to_delegated_impl_items(trait_item, delegate_type, provider_trait_path)
-        })
+        .map(|trait_item| trait_item_to_delegated_impl_items(trait_item, delegate_type, call_trait))
         .collect()
 }
 
-/// Forward a single trait item (method, associated type, or const) to
-/// `delegate_type`, projecting associated types and consts through
-/// `provider_trait_path`. Other trait-item kinds are rejected.
+/// Forward a single trait item (method, associated type, or const) to the same
+/// item of `call_trait` on `delegate_type`. Other trait-item kinds are rejected.
 pub fn trait_item_to_delegated_impl_items(
     trait_item: &TraitItem,
     delegate_type: &Type,
-    provider_trait_path: &Type,
+    call_trait: &Path,
 ) -> syn::Result<ImplItem> {
     let impl_item = match trait_item {
         TraitItem::Fn(trait_fn) => {
-            let impl_fn = signature_to_delegated_impl_item_fn(&trait_fn.sig, delegate_type)?;
+            let impl_fn =
+                signature_to_delegated_impl_item_fn(&trait_fn.sig, delegate_type, call_trait)?;
 
             ImplItem::Fn(impl_fn)
         }
@@ -40,7 +38,7 @@ pub fn trait_item_to_delegated_impl_items(
             let type_name = &trait_type.ident;
             let type_generics = trait_type.generics.split_for_impl().1;
             let delegate_type = parse_internal! {
-                < #delegate_type as #provider_trait_path > :: #type_name #type_generics
+                < #delegate_type as #call_trait > :: #type_name #type_generics
             };
 
             let impl_type = trait_to_impl_item_type(trait_type, delegate_type);
@@ -52,7 +50,7 @@ pub fn trait_item_to_delegated_impl_items(
             let type_generics = trait_item_const.generics.split_for_impl().1;
 
             let impl_expr = parse_internal! {
-                < #delegate_type as #provider_trait_path > :: #const_ident #type_generics
+                < #delegate_type as #call_trait > :: #const_ident #type_generics
             };
 
             let impl_item_const = ImplItemConst {

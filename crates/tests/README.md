@@ -28,12 +28,14 @@ emits.
 in the dependency tree fails the build. It is `#![no_std]`, uses the macros and the logging
 components, and gates the items that need an allocator behind its `alloc` feature.
 
-A fourth category lives in another repository: the cases where a macro *accepts*
-input whose *expansion* then fails to compile are UI fixtures in
+A fourth category lives in another repository: the **semantic errors**, where each
+definition compiles by itself and the error appears only where they meet, such as a
+context without a field that its provider reads. They are UI fixtures in
 [`cargo-cgp`](https://github.com/contextgeneric/cargo-cgp/blob/main/tests/README.md),
-so each is pinned as the readable error the tool renders for it.
-[Adding a failure case](#adding-a-failure-case) says which of the three a new case
-belongs in.
+so each is pinned as the readable error the tool renders for it. Any other input that
+a macro accepts and whose expansion fails to compile is documented with its macro,
+without a fixture. [Adding a failure case](#adding-a-failure-case) says where a new
+case belongs.
 
 ## How the tests are laid out
 
@@ -69,6 +71,8 @@ per part of the macros it checks:
   function's return shape, `#[builder]`, the `#[use_builder]` chains with the predicates and
   shared-type bounds they give a composite, and the trait declaration of a method with `mut`
   patterns.
+- `derived_names` for the names that the macros derive from the names in their input, over raw and
+  non-ASCII names.
 - `span_helpers` for the helpers that re-span generated tokens.
 - `error_handling_desugar` for how `#[handle_error]` rewrites each magic method, collects the
   bounds, adds the error import, and picks a provider's context type.
@@ -97,6 +101,8 @@ per part of the macros it checks:
   marked input's walk takes, where a signature names the dispatched type, the trait's bounds
   rewritten for a variant's payload, the rejections of `validate_dispatch` in each dispatch
   macro's wording, and a plain trait's records, specification, walks, and blanket impl.
+- `replace_self` for the visitor that writes the context in place of `Self`, over a context of each
+  kind of type.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.
@@ -143,7 +149,6 @@ reader can find the coverage of a concept in one place:
 - Put each unit test in its own file under the concept directory, self-contained at module scope.
 - Open every test file with a brief comment on the behavior it exercises, and link the owning
   implementation document.
-- Update the implementation document's Tests or Snapshots section in the same change as a test move.
 - Run the suite with the commands above, and review every `insta` diff before accepting it.
 
 ### Snapshots
@@ -156,12 +161,19 @@ A macro's expansion is pinned once, in the target that owns its feature:
 
 ### Adding a failure case
 
-A failure case goes where the failure happens, in one of three places:
+The kind of failure decides where a new case goes:
 
 - Put an input the macro rejects in `cgp-macro-tests` with `assert_macro_rejects`.
-- Put an accepted input whose expansion fails to compile in a `cargo-cgp` UI fixture, filed under its
-  error class, and catalog the class in the knowledge base's
+- Put a semantic error in a `cargo-cgp` UI fixture, filed under its error class, and catalog the
+  class in the knowledge base's
   [error catalog](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/errors/README.md).
+  [What the tool is for](https://github.com/contextgeneric/cargo-cgp/blob/main/AGENTS.md#what-the-tool-is-for)
+  has the question that decides it.
+- Document any other accepted input whose expansion fails to compile with its macro, in the
+  knowledge base's
+  [construct reference](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/reference/README.md),
+  and add no fixture for it. The macro gets a check only within
+  [the limit on checks](../macros/README.md#keep-the-macros-simple).
 - Put a pin on the exact invalid tokens in the `invalid_expansion` target of `cgp-macro-tests`.
 - Check the post-codegen behavior in `cargo-cgp`'s UI suite when a construct change alters an accepted
   input or an expansion.

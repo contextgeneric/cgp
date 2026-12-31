@@ -28,6 +28,7 @@ pub mod redirect_lookup;
 // block, and a nested `UseDelegate` table lifted out of a `cgp_namespace!` body.
 pub mod combined_forms;
 pub mod for_loop_nested_table;
+pub mod for_loop_wrapped_value;
 pub mod namespace_nested_table;
 pub mod redirect_mapping;
 

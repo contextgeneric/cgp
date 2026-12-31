@@ -21,3 +21,6 @@ pub mod component_type_param;
 // `delegate_components!` wiring, which needs the table's forwarding impl to accept
 // an unsized params tuple.
 pub mod unsized_parameter;
+
+// Generic parameters of a component's methods that no argument gives.
+pub mod method_generic_arguments;

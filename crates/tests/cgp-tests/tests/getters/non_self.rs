@@ -39,7 +39,7 @@ snapshot_cgp_getter! {
             __Context__: FooBarGetter<__Context__>,
         {
             fn foo_bar(foo: &Self::Foo) -> &Self::Bar {
-                __Context__::foo_bar(foo)
+                <__Context__ as FooBarGetter<__Context__>>::foo_bar(foo)
             }
         }
         ///Provider trait for [`HasFooBar`]. A provider imports this trait's component key, [`FooBarGetterComponent`], beside it.
@@ -61,9 +61,9 @@ snapshot_cgp_getter! {
             >>::Delegate: FooBarGetter<__Context__>,
         {
             fn foo_bar(foo: &__Context__::Foo) -> &__Context__::Bar {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     FooBarGetterComponent,
-                >>::Delegate::foo_bar(foo)
+                >>::Delegate as FooBarGetter<__Context__>>::foo_bar(foo)
             }
         }
         ///Component marker for [`HasFooBar`].
@@ -74,7 +74,7 @@ snapshot_cgp_getter! {
             __Context__: HasFooBar,
         {
             fn foo_bar(foo: &__Context__::Foo) -> &__Context__::Bar {
-                __Context__::foo_bar(foo)
+                <__Context__ as HasFooBar>::foo_bar(foo)
             }
         }
         impl<__Context__> IsProviderFor<FooBarGetterComponent, __Context__, ()> for UseContext
@@ -90,7 +90,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: FooBarGetter<__Context__>,
         {
             fn foo_bar(foo: &__Context__::Foo) -> &__Context__::Bar {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::foo_bar(foo)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as FooBarGetter<__Context__>>::foo_bar(foo)
             }
         }
         impl<

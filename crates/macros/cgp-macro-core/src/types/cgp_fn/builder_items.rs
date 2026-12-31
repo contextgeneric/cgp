@@ -10,7 +10,7 @@ use syn::{
 use crate::exports::{
     BuildField, CanBuildFrom, HasBuilder, IsFieldBuilderStep, IsRecordBuilderStep,
 };
-use crate::functions::to_camel_case_str;
+use crate::names::pascal_case_ident;
 use crate::parse_internal;
 use crate::types::attributes::{
     BuilderAttribute, BuilderTarget, FunctionAttributes, UseTypeAttributes,
@@ -178,7 +178,7 @@ pub struct BuilderStepSource<'a> {
 pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
     let builder = step.builder;
     let method = &builder.method;
-    let trait_ident = Ident::new(&to_camel_case_str(&method.to_string()), method.span());
+    let trait_ident = pascal_case_ident(method, "give the step's method another name")?;
 
     let shape = ReturnShape::parse(&step.source_sig.output)?;
     let success = shape.success();

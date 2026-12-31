@@ -2,7 +2,9 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
-use syn::{Expr, FnArg, ImplItemFn, Pat, Path, Signature, Type, Visibility};
+use syn::{
+    Expr, FnArg, GenericParam, Generics, Ident, ImplItemFn, Pat, Path, Signature, Type, Visibility,
+};
 
 use crate::functions::parse_internal;
 
@@ -10,9 +12,10 @@ use crate::functions::parse_internal;
 /// qualified by `trait_path`. The call passes `args`, and adds `.await` when the signature is
 /// `async`.
 ///
-/// Postcondition: the body is `<callee as trait_path>::name(args)`, so the call names one trait
-/// even when another trait in scope has a method of that name; each parameter pattern loses its
-/// `mut`, which only a default body could use.
+/// Postcondition: the body is `<callee as trait_path>::name::<T, N>(args)`, with the method's type
+/// and const parameters in their order, so the call names one trait even when another trait in
+/// scope has a method of that name, and it leaves no type or const to inference; each parameter
+/// pattern loses its `mut`, which only a default body could use.
 pub fn signature_to_qualified_call_impl_item_fn(
     signature: &Signature,
     callee: &Type,
@@ -27,8 +30,10 @@ pub fn signature_to_qualified_call_impl_item_fn(
         TokenStream::new()
     };
 
+    let generic_args = method_generic_args(&signature.generics);
+
     let body = parse_internal!({
-        < #callee as #trait_path > :: #fn_name ( #args ) #await_expr
+        < #callee as #trait_path > :: #fn_name #generic_args ( #args ) #await_expr
     });
 
     let mut sig = signature.clone();
@@ -41,6 +46,22 @@ pub fn signature_to_qualified_call_impl_item_fn(
         sig,
         block: body,
     })
+}
+
+/// The turbofish that passes a method's own type and const parameters on, or nothing without any.
+/// Lifetimes stay out, since Rust infers them, and refuses those that the call binds late.
+fn method_generic_args(generics: &Generics) -> Option<TokenStream> {
+    let args: Vec<&Ident> = generics
+        .params
+        .iter()
+        .filter_map(|param| match param {
+            GenericParam::Lifetime(_) => None,
+            GenericParam::Type(param) => Some(&param.ident),
+            GenericParam::Const(param) => Some(&param.ident),
+        })
+        .collect();
+
+    (!args.is_empty()).then(|| quote!( ::<#(#args),*> ))
 }
 
 /// Removes `mut` from each named parameter of `signature`, which a declaration without a body or

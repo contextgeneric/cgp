@@ -17,9 +17,8 @@ use crate::exports::{
     HasFields, Void,
 };
 use crate::functions::parse_internal;
-use crate::types::dispatch::{
-    DispatchEntryMethod, DispatchForm, DispatchMethodSpec, walk_trait_ident,
-};
+use crate::names::walk_trait_ident;
+use crate::types::dispatch::{DispatchEntryMethod, DispatchForm, DispatchMethodSpec};
 
 impl DispatchForm {
     pub(super) fn extractor_trait(&self) -> Type {

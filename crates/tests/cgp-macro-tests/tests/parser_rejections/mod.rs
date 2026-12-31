@@ -68,6 +68,7 @@ pub mod derive_cgp_data;
 pub mod derive_dispatch;
 pub mod derive_dyn;
 pub mod derive_from_variant;
+pub mod derived_names;
 pub mod enum_macro;
 pub mod getters;
 pub mod handle_error;

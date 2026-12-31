@@ -33,7 +33,7 @@ snapshot_cgp_getter! {
         {
             type Scalar = <__Context__ as ScalarGetter<__Context__>>::Scalar;
             fn scalar(&self) -> &Self::Scalar {
-                __Context__::scalar(self)
+                <__Context__ as ScalarGetter<__Context__>>::scalar(self)
             }
         }
         ///Provider trait for [`HasScalar`]. A provider imports this trait's component key, [`ScalarGetterComponent`], beside it.
@@ -55,9 +55,9 @@ snapshot_cgp_getter! {
                 ScalarGetterComponent,
             >>::Delegate as ScalarGetter<__Context__>>::Scalar;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     ScalarGetterComponent,
-                >>::Delegate::scalar(__context__)
+                >>::Delegate as ScalarGetter<__Context__>>::scalar(__context__)
             }
         }
         ///Component marker for [`HasScalar`].
@@ -68,7 +68,7 @@ snapshot_cgp_getter! {
         {
             type Scalar = <__Context__ as HasScalar>::Scalar;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
-                __Context__::scalar(__context__)
+                <__Context__ as HasScalar>::scalar(__context__)
             }
         }
         impl<__Context__> IsProviderFor<ScalarGetterComponent, __Context__, ()> for UseContext
@@ -85,7 +85,9 @@ snapshot_cgp_getter! {
                 __Path__,
             >>::Delegate as ScalarGetter<__Context__>>::Scalar;
             fn scalar(__context__: &__Context__) -> &Self::Scalar {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::scalar(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as ScalarGetter<__Context__>>::scalar(__context__)
             }
         }
         impl<

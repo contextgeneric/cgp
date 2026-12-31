@@ -1,6 +1,7 @@
+use cgp_macro_core::names::pascal_case_ident;
 use syn::{Error, Ident, ItemFn};
 
-use crate::functions::{derive_provider_ident, return_type};
+use crate::functions::return_type;
 use crate::types::cgp_producer::PreprocessedCgpProducer;
 use crate::visitors::find_impl_trait;
 
@@ -25,7 +26,10 @@ impl ItemCgpProducer {
 
         let provider_ident = match &self.ident {
             Some(ident) => ident.clone(),
-            None => derive_provider_ident(&sig.ident),
+            None => pascal_case_ident(
+                &sig.ident,
+                "name the provider in the attribute, as `#[cgp_producer(Name)]`",
+            )?,
         };
 
         let output = return_type(&sig.output)?;

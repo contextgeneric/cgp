@@ -4,7 +4,7 @@ use super::shape::*;
 use super::walk::*;
 use crate::exports::HasFields;
 use crate::functions::parse_internal;
-use crate::types::dispatch::assoc_helper_ident;
+use crate::names::assoc_helper_ident;
 
 /// What the impl that starts the walk needs, apart from its header: its generics with their
 /// `where` predicates, its associated types, and its methods, each of which calls its walk.

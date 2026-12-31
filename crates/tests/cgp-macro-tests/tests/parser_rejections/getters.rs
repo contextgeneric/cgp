@@ -15,6 +15,7 @@
 //! cgp-knowledge-base/cgp/reference/macros/cgp_auto_getter.md for the user-facing getter-method
 //! rules.
 
+use proc_macro2::{Delimiter, Group};
 use quote::quote;
 
 use super::{assert_macro_rejects, assert_macro_rejects_with};
@@ -124,6 +125,28 @@ fn rejects_optional_slice_return() {
                 quote!(
                     pub trait HasItems {
                         fn items(&self) -> Option<&[u8]>;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+#[test]
+fn rejects_optional_slice_return_from_a_macro_fragment() {
+    // Concern: a `$t:ty` fragment of a `macro_rules!` macro arrives in an invisible group, and
+    // `Option<&$t>` for a `[u8]` would pass as a reference to a sized type.
+    let fragment = Group::new(Delimiter::None, quote!([u8]));
+
+    assert_macro_rejects_with(
+        "cgp_auto_getter returning `Option<&$t>` for a slice",
+        "`Option<&[u8]>` would read an `Option<[u8]>` field, which cannot exist because a slice is unsized; read an `Option<Vec<u8>>` field as `Option<&Vec<u8>>` instead",
+        || {
+            cgp_macro_lib::cgp_auto_getter(
+                quote!(),
+                quote!(
+                    pub trait HasItems {
+                        fn items(&self) -> Option<&#fragment>;
                     }
                 ),
             )

@@ -96,29 +96,30 @@ snapshot_cgp_type! {
             >>::Delegate: IsProviderFor<ProvideFooTypeComponent, __Context__, (T)>
                 + ProvideFooType<__Context__, T>,
         {}
-        impl<Foo, __Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseType<Foo> {
-            type Foo = Foo;
+        impl<__Type__, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
+        for UseType<__Type__> {
+            type Foo = __Type__;
         }
         impl<
-            Foo,
+            __Type__,
             __Context__,
             T: ?Sized,
-        > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for UseType<Foo> {}
-        impl<__Provider__, Foo, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
+        > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for UseType<__Type__> {}
+        impl<__Provider__, __Type__, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = __Type__>,
         {
-            type Foo = Foo;
+            type Foo = __Type__;
         }
         impl<
             __Provider__,
-            Foo,
+            __Type__,
             __Context__,
             T: ?Sized,
         > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = __Type__>,
         {}
         ")
     }

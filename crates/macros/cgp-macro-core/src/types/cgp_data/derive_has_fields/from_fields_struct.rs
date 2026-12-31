@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream;
-use quote::quote;
+use quote::{format_ident, quote};
 use syn::spanned::Spanned;
-use syn::{Error, Fields, Ident, ItemImpl, ItemStruct};
+use syn::{Error, Fields, ItemImpl, ItemStruct};
 
 use crate::exports::{Cons, FromFields, Nil};
 use crate::parse_internal;
@@ -69,7 +69,7 @@ pub fn derive_from_field_params(fields: &Fields) -> syn::Result<(TokenStream, To
                 let mut constructor_args = quote! {};
 
                 for (i, field) in fields.unnamed.iter().enumerate() {
-                    let field_name: Ident = Ident::new(&format!("field_{i}"), field.span());
+                    let field_name = format_ident!("field_{}", i, span = field.span());
 
                     fields_arg = quote! {
                         #Cons( #field_name, #fields_arg )

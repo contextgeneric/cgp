@@ -31,7 +31,7 @@ snapshot_cgp_component! {
         {
             const LIMIT: u32 = <__Context__ as LimitProvider<__Context__>>::LIMIT;
             fn limit(&self) -> u32 {
-                __Context__::limit(self)
+                <__Context__ as LimitProvider<__Context__>>::limit(self)
             }
         }
         ///Provider trait for [`HasLimit`]. A provider imports this trait's component key, [`LimitProviderComponent`], beside it.
@@ -53,9 +53,9 @@ snapshot_cgp_component! {
                 LimitProviderComponent,
             >>::Delegate as LimitProvider<__Context__>>::LIMIT;
             fn limit(__context__: &__Context__) -> u32 {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     LimitProviderComponent,
-                >>::Delegate::limit(__context__)
+                >>::Delegate as LimitProvider<__Context__>>::limit(__context__)
             }
         }
         ///Component marker for [`HasLimit`].
@@ -66,7 +66,7 @@ snapshot_cgp_component! {
         {
             const LIMIT: u32 = <__Context__ as HasLimit>::LIMIT;
             fn limit(__context__: &__Context__) -> u32 {
-                __Context__::limit(__context__)
+                <__Context__ as HasLimit>::limit(__context__)
             }
         }
         impl<__Context__> IsProviderFor<LimitProviderComponent, __Context__, ()> for UseContext
@@ -85,7 +85,9 @@ snapshot_cgp_component! {
                 __Path__,
             >>::Delegate as LimitProvider<__Context__>>::LIMIT;
             fn limit(__context__: &__Context__) -> u32 {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::limit(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as LimitProvider<__Context__>>::limit(__context__)
             }
         }
         impl<

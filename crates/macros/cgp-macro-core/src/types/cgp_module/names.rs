@@ -138,11 +138,6 @@ impl ModuleTypeNames {
     pub fn get(&self, ident: &Ident) -> Option<&ModuleTypeName> {
         self.types.get(ident)
     }
-
-    /// The hidden item's name for `ident`, as `__Amount`, with `ident`'s span.
-    pub fn hidden_ident(ident: &Ident) -> Ident {
-        Ident::new(&format!("__{ident}"), ident.span())
-    }
 }
 
 impl ModuleTypeName {

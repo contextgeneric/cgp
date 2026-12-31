@@ -9,6 +9,7 @@
 //!   than `Self: Sized`, and a supertrait's associated type projected on `Self`, including one
 //!   whose name the trait's own associated type shares.
 //! - **The trait's `where` clause:** a bound that names the trait's own associated type.
+//! - **Methods:** a trait without one, with or without associated types.
 //! - **Arguments:** any attribute argument.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md (Tests) for
@@ -265,6 +266,47 @@ fn rejects_supertrait_projection_named_as_an_own_type() {
                         type Unit;
 
                         fn other(&self) -> <Self as HasOtherUnit>::Unit;
+                    }
+                ),
+            )
+        },
+    );
+}
+
+/// What a trait without methods is rejected with.
+const NEEDS_A_METHOD: &str = "`#[cgp_auto_dispatch]` needs at least one method, since only a method makes it require the trait of each variant's payload";
+
+// Concern: the blanket impl takes its bounds on the payloads from the methods, so a marker trait
+// would hold for an enum whose payloads do not implement it.
+#[test]
+fn rejects_trait_without_items() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch on a marker trait",
+        NEEDS_A_METHOD,
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub unsafe trait Zeroable {}
+                ),
+            )
+        },
+    );
+}
+
+// Concern: the associated type of an enum comes from its first variant, and only a method's walk
+// compares the other payloads with it.
+#[test]
+fn rejects_trait_with_associated_types_alone() {
+    assert_macro_rejects_with(
+        "cgp_auto_dispatch on a trait with an associated type and no method",
+        NEEDS_A_METHOD,
+        || {
+            cgp_macro_lib::cgp_auto_dispatch(
+                quote!(),
+                quote!(
+                    pub trait HasUnit {
+                        type Unit;
                     }
                 ),
             )

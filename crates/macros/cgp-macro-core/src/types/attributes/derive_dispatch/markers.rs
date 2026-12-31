@@ -4,6 +4,7 @@ use syn::{
     TypeReference,
 };
 
+use crate::functions::ungrouped;
 use crate::types::dispatch::{
     DispatchForm, DispatchMacro, DispatchMethodRecord, DispatchPosition, DispatchRecords,
     DispatchTarget, associated_const_error, validate_dispatch,
@@ -310,7 +311,7 @@ fn classify_argument(
     method_type_params: &[Ident],
 ) -> Option<(DispatchForm, Ident)> {
     let is_param = |ty: &Type| -> Option<Ident> {
-        let Type::Path(type_path) = without_groups(ty) else {
+        let Type::Path(type_path) = ungrouped(ty) else {
             return None;
         };
         let ident = type_path.path.get_ident()?;
@@ -320,7 +321,7 @@ fn classify_argument(
         .then(|| ident.clone())
     };
 
-    match ty {
+    match ungrouped(ty) {
         Type::Reference(TypeReference {
             lifetime,
             mutability,
@@ -335,18 +336,6 @@ fn classify_argument(
             };
             Some((form, param))
         }
-        Type::Paren(paren) => classify_argument(&paren.elem, trait_type_params, method_type_params),
-        // A `$t:ty` fragment of a `macro_rules!` macro arrives in an invisible group.
-        Type::Group(group) => classify_argument(&group.elem, trait_type_params, method_type_params),
-        _ => Some((DispatchForm::Owned, is_param(ty)?)),
-    }
-}
-
-/// `ty` without the parentheses and invisible groups around it.
-fn without_groups(ty: &Type) -> &Type {
-    match ty {
-        Type::Paren(paren) => without_groups(&paren.elem),
-        Type::Group(group) => without_groups(&group.elem),
-        _ => ty,
+        ty => Some((DispatchForm::Owned, is_param(ty)?)),
     }
 }

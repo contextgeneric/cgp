@@ -7,6 +7,7 @@ use syn::{Attribute, Ident, Item, ItemImpl, ItemTrait, Type, WhereClause, braced
 
 use crate::exports::{CanUseComponent, IsProviderFor};
 use crate::functions::{merge_generics, override_span};
+use crate::names::check_trait_ident;
 use crate::parse_internal;
 use crate::types::check_components::{CheckEntries, EvaluatedCheckEntry, TypeWithGenerics};
 use crate::types::generics::ImplGenerics;
@@ -210,5 +211,5 @@ pub fn derive_check_trait_ident(context_type: &Type, prefix: &str) -> syn::Resul
     let context_path: PathWithTypeArgs = parse2(context_type.to_token_stream())?;
     let ident = context_path.ident();
 
-    Ok(Ident::new(&format!("{prefix}{ident}"), ident.span()))
+    Ok(check_trait_ident(prefix, ident))
 }

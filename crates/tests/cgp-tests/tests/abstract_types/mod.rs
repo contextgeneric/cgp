@@ -5,11 +5,19 @@
 // Canonical `#[cgp_type]` macro-expansion snapshots (this concept owns them): the
 // full expansion plus its genuinely distinct variants — a self-referential
 // associated-type bound, an unsized generic parameter with a custom provider
-// name, and an associated type bounded by another abstract-type component.
+// name, an associated type bounded by another abstract-type component, and a bound that
+// names an imported type.
 pub mod cgp_type_bounded;
+pub mod cgp_type_imported_bound;
 pub mod cgp_type_macro;
 pub mod cgp_type_self_referential;
 pub mod cgp_type_unsized;
+
+// What the bound of an abstract type may name.
+pub mod cgp_type_bound_names;
+
+// The providers that answer an abstract type without being written for its component.
+pub mod generic_type_providers;
 
 // The `#[use_type]` attribute (and the `#[extend]` alternative) importing an
 // abstract type into a `#[cgp_component]`/`#[cgp_impl]`/`#[cgp_auto_getter]`.

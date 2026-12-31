@@ -35,7 +35,7 @@ snapshot_cgp_component! {
             __Context__: ShowImpl<__Context__, T>,
         {
             fn show(&self, value: &T) -> String {
-                __Context__::show(self, value)
+                <__Context__ as ShowImpl<__Context__, T>>::show(self, value)
             }
         }
         ///Provider trait for [`Show`]. A provider imports this trait's component key, [`ShowImplComponent`], beside it.
@@ -51,9 +51,9 @@ snapshot_cgp_component! {
             >>::Delegate: ShowImpl<__Context__, T>,
         {
             fn show(__context__: &__Context__, value: &T) -> String {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     ShowImplComponent,
-                >>::Delegate::show(__context__, value)
+                >>::Delegate as ShowImpl<__Context__, T>>::show(__context__, value)
             }
         }
         ///Component marker for [`Show`].
@@ -63,7 +63,7 @@ snapshot_cgp_component! {
             __Context__: Show<T>,
         {
             fn show(__context__: &__Context__, value: &T) -> String {
-                __Context__::show(__context__, value)
+                <__Context__ as Show<T>>::show(__context__, value)
             }
         }
         impl<__Context__, T> IsProviderFor<ShowImplComponent, __Context__, (T)> for UseContext
@@ -82,9 +82,9 @@ snapshot_cgp_component! {
             >>::Delegate: ShowImpl<__Context__, T>,
         {
             fn show(__context__: &__Context__, value: &T) -> String {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     <__Path__ as ConcatPath<PathCons<T, Nil>>>::Output,
-                >>::Delegate::show(__context__, value)
+                >>::Delegate as ShowImpl<__Context__, T>>::show(__context__, value)
             }
         }
         impl<
