@@ -28,9 +28,9 @@ pub fn enum_shape(
     })))
 }
 
-/// The entry of a shape that holds `value`. The place where it stands gives its tag.
+/// The entry of a shape that holds `value`. rustc infers its tag from the type of the shape.
 ///
-/// Postcondition: the result names no trait, so no bound of the author can take part in it.
+/// Postcondition: the result does not name a trait, so a bound of the author cannot change it.
 pub fn entry_expr(value: TokenStream) -> TokenStream {
     quote!(#Field { value: #value, phantom: ::core::marker::PhantomData })
 }

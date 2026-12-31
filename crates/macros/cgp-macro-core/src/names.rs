@@ -45,8 +45,9 @@ pub fn type_provider_ident(assoc_type: &Ident) -> Ident {
     format_ident!("{}TypeProvider", assoc_type)
 }
 
-/// The name of a getter's provider trait: `NameGetter` for the trait `HasName`, and `None` for a
-/// trait whose name is not the word `Has` and a name, as `Hashes` and `Has2dView`.
+/// The name of a getter's provider trait: `NameGetter` for the trait `HasName`. The result is
+/// `None` unless `Has` is a word of its own before an identifier, which rules out `Hashes` and
+/// `Has2dView`.
 pub fn getter_provider_ident(consumer_trait: &Ident) -> Option<Ident> {
     let name = consumer_trait.unraw().to_string();
     let rest = name.strip_prefix("Has")?;

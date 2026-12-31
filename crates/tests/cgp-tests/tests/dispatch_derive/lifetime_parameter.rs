@@ -1,5 +1,5 @@
-//! Dispatch on a trait with lifetime parameters, which the walk must declare before its type
-//! parameters, with the bounds that they have.
+//! Dispatch on a trait with lifetime parameters. The walk must declare them before its type
+//! parameters, and keep their bounds.
 
 use cgp::core::component::UseDispatch;
 use cgp::prelude::*;

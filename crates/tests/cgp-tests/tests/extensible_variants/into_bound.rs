@@ -1,7 +1,7 @@
 //! `#[derive(HasFields)]` on an enum whose type parameter has an `Into` bound of the author's.
 //!
 //! The conversions write the `Field` of each variant and of each field in it themselves, so the
-//! bound takes no part in them.
+//! bound does not take part in them.
 //!
 //! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 

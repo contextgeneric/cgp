@@ -1,7 +1,7 @@
 //! `#[derive(HasFields)]` on structs whose type parameter has an `Into` bound of the author's.
 //!
-//! The conversions write each `Field` themselves, so the bound takes no part in them, wherever the
-//! author writes it and whichever type it is on.
+//! The conversions write each `Field` themselves, so the bound does not take part in them. This
+//! holds for a bound that is inline, in the `where` clause, or on a borrow of the parameter.
 //!
 //! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
