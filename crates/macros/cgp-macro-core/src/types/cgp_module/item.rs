@@ -88,6 +88,8 @@ impl ItemCgpModule {
         reject_conflicting_implicit_fields(&implicit_bounds)?;
 
         let names = module_type_names(&mod_ident, &items.types, &attributes);
+        rewrite_attribute_types(&mut attributes, &names);
+
         let context_specs = attributes
             .function
             .use_type
@@ -206,6 +208,50 @@ fn module_type_names(
         capture_module_generics(infer_module_type_params(&mentions, &order), &type_generics);
 
     ModuleTypeNames::new(module, types, &inferred, &attributes.generics)
+}
+
+/// Completes each module type that the author names in an attribute of the module, as
+/// `Amount<Self>` for `Amount`. The imports are completed before anything resolves them, and the
+/// errors of `#[handle_error]` before the functions turn them into bounds.
+///
+/// Postcondition: no attribute names a module type with parameters bare, apart from `#[extend]`,
+/// `#[extend_where]`, and `#[uses]`, which `trait_attributes` and `impl_attributes` rewrite, since
+/// the first two take one form on the traits and another on the impls.
+fn rewrite_attribute_types(attributes: &mut ModuleAttributes, names: &ModuleTypeNames) {
+    let mut rewrite = RewriteModuleTypes::in_impl_bounds(names);
+    let function = &mut attributes.function;
+
+    if let Some(handle_error) = &mut function.handle_error {
+        for source_error in &mut handle_error.source_errors {
+            rewrite.visit_type_mut(source_error);
+        }
+    }
+
+    for provider in &mut function.use_provider.attributes {
+        rewrite.visit_type_mut(&mut provider.provider_type);
+        for bound in &mut provider.bounds {
+            rewrite.visit_type_param_bound_mut(bound);
+        }
+    }
+
+    for param in function
+        .impl_generics
+        .iter_mut()
+        .chain(&mut attributes.generics)
+    {
+        rewrite.visit_generic_param_mut(param);
+    }
+
+    for spec in &mut function.use_type.attributes {
+        for ty in spec.groundable_types_mut() {
+            rewrite.visit_type_mut(ty);
+        }
+        for type_ident in &mut spec.type_idents {
+            if let Some(equals) = &mut type_ident.equals {
+                rewrite.visit_type_mut(equals);
+            }
+        }
+    }
 }
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`

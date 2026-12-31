@@ -96,10 +96,9 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Bare, NameForm::Projection)
     }
 
-    /// The rewrite of a bound that the author writes for the impls, such as in `#[uses]`,
-    /// `#[extend]`, or `#[extend_where]`: a module type with parameters becomes its alias over
-    /// `Self`, never `Self::Amount`, which makes the impl depend on itself and overflows
-    /// (`E0275`).
+    /// The rewrite of a type or a bound that the author writes in an attribute of the module, for
+    /// the impls: a module type with parameters becomes its alias over `Self`, never
+    /// `Self::Amount`, which makes the impl depend on itself and overflows (`E0275`).
     ///
     /// Postcondition: no bare module type with parameters remains.
     pub fn in_impl_bounds(names: &'a ModuleTypeNames) -> Self {
