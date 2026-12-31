@@ -11,7 +11,8 @@ The macros are split into a shared core, the implementation of each macro, and t
 export them:
 
 - **`cgp-macro-core`:** the AST types, parsers, visitors, and code-generation helpers the macro
-  crates build on. It has no `#[proc_macro]` entrypoints and does not depend on `proc-macro`.
+  crates build on. It has no `#[proc_macro]` entrypoints, and it also works outside of a macro, as
+  in the unit tests.
 - **`cgp-macro-lib`** and **`cgp-macro`:** the implementation of CGP's macros, one module per macro,
   and the crate that exports them. `#[cgp_auto_dispatch]` is among them, since its expansion names
   only `cgp-core`'s items.

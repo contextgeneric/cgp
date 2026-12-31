@@ -1,0 +1,191 @@
+//! Each kind of key that a `type Key = Type;` statement accepts.
+//!
+//! Every test reads the type through the consumer trait, and states the expected type itself.
+//!
+//! See cgp-knowledge-base/cgp/reference/macros/delegate_components.md.
+
+use cgp::prelude::*;
+
+#[cgp_type]
+pub trait HasWidthType {
+    type Width;
+}
+
+#[cgp_type]
+pub trait HasHeightType {
+    type Height;
+}
+
+#[cgp_type { name: ValueTypeAtProviderComponent<Tag>, provider: ValueTypeAtProvider }]
+pub trait HasValueTypeAt<Tag> {
+    type Value;
+}
+
+// Its key has no parameter, so a table opens it to choose a type for each `Tag`.
+#[cgp_type]
+pub trait HasLabelType<Tag> {
+    type Label;
+}
+
+#[cgp_type]
+#[prefix(@app.size in DefaultNamespace)]
+pub trait HasDepthType {
+    type Depth;
+}
+
+#[cgp_type]
+#[prefix(@app.size in DefaultNamespace)]
+pub trait HasAreaType {
+    type Area;
+}
+
+pub struct NameTag;
+
+// Property: G1 for a key by its short name, its full name, and the path of its module:
+//   `type K = T;` binds what the entry `K: UseType<T>` binds.
+#[test]
+fn a_statement_binds_a_type_by_each_name_of_a_key() {
+    use width_type_provider::Width;
+
+    pub struct App;
+
+    delegate_components! {
+        App {
+            type Width = u32;
+            type HeightTypeProviderComponent = u64;
+            type value_type_at_provider::Value<NameTag> = String;
+        }
+    }
+
+    pub fn has_types<C>()
+    where
+        C: HasWidthType<Width = u32>
+            + HasHeightType<Height = u64>
+            + HasValueTypeAt<NameTag, Value = String>,
+    {
+    }
+
+    has_types::<App>();
+}
+
+// Property: G1 for a key with arguments, and for one with parameters that the type uses.
+#[test]
+fn a_statement_binds_a_type_by_a_key_with_arguments_or_parameters() {
+    use value_type_at_provider::Value;
+
+    pub struct OneApp;
+
+    pub struct EveryApp;
+
+    delegate_components! {
+        OneApp {
+            type Value<NameTag> = String;
+            type Value<u8> = u16;
+        }
+    }
+
+    delegate_components! {
+        EveryApp {
+            type <Tag> Value<Tag> = Vec<Tag>;
+        }
+    }
+
+    pub fn has_types<C>()
+    where
+        C: HasValueTypeAt<NameTag, Value = String> + HasValueTypeAt<u8, Value = u16>,
+    {
+    }
+
+    pub fn has_every_type<C, Tag>()
+    where
+        C: HasValueTypeAt<Tag, Value = Vec<Tag>>,
+    {
+    }
+
+    has_types::<OneApp>();
+    has_every_type::<EveryApp, NameTag>();
+}
+
+// Property: G1 for a list, whose elements all get the type.
+#[test]
+fn a_statement_binds_one_type_to_a_list_of_keys() {
+    use height_type_provider::Height;
+    use width_type_provider::Width;
+
+    pub struct App;
+
+    delegate_components! {
+        App {
+            type [Width, Height] = u32;
+        }
+    }
+
+    pub fn has_types<C>()
+    where
+        C: HasWidthType<Width = u32> + HasHeightType<Height = u32>,
+    {
+    }
+
+    has_types::<App>();
+}
+
+// Property: G1 for a namespace path, and for a path with a group of keys.
+#[test]
+fn a_statement_binds_a_type_by_a_namespace_path() {
+    use area_type_provider::Area;
+
+    pub struct App;
+
+    pub struct GroupApp;
+
+    delegate_components! {
+        App {
+            namespace DefaultNamespace;
+
+            type @app.size.depth_type_provider::Depth = u8;
+            type @app.size.Area = u16;
+        }
+    }
+
+    delegate_components! {
+        GroupApp {
+            namespace DefaultNamespace;
+
+            type @app.size.{DepthTypeProviderComponent, Area} = u32;
+        }
+    }
+
+    pub fn has_types<C, Depth, Area>()
+    where
+        C: HasDepthType<Depth = Depth> + HasAreaType<Area = Area>,
+    {
+    }
+
+    has_types::<App, u8, u16>();
+    has_types::<GroupApp, u32, u32>();
+}
+
+// Property: G1 for a path under `open`, whose last segment is an argument of the trait.
+#[test]
+fn a_statement_binds_a_type_for_one_argument_under_open() {
+    use label_type_provider::Label;
+
+    pub struct App;
+
+    delegate_components! {
+        App {
+            open Label;
+
+            type @Label.u32 = String;
+            type @Label.<T> Vec<T> = T;
+        }
+    }
+
+    pub fn has_types<C>()
+    where
+        C: HasLabelType<u32, Label = String> + HasLabelType<Vec<u8>, Label = u8>,
+    {
+    }
+
+    has_types::<App>();
+}

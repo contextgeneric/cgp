@@ -19,6 +19,13 @@ pub mod cgp_type_in_function;
 pub mod cgp_type_key_params;
 pub mod cgp_type_same_name;
 
+// The `type Key = Type;` statement of a wiring table: its expansion, each kind of key, the kinds of
+// table, and the key of `HasType`.
+pub mod type_statement_expansion;
+pub mod type_statement_has_type;
+pub mod type_statement_keys;
+pub mod type_statement_tables;
+
 // What the bound of an abstract type may name.
 pub mod cgp_type_bound_names;
 

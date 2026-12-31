@@ -24,7 +24,8 @@ pub struct EvaluatedDelegateEntry {
     /// Where the synthesized tokens of the `type Delegate = …;` item and of the
     /// `IsProviderFor` impl's bound on the value go, when the value mixes them with the
     /// user's: a `->` entry's projection, whose errors (the table lacking the key) would
-    /// otherwise span the whole block. `None` leaves them as built.
+    /// otherwise span the whole block, and the `UseType` of a `type` statement. `None` leaves
+    /// them as built.
     pub delegate_span: Option<Span>,
     /// Where the `IsProviderFor` impl's `__Context__` and `__Params__: ?Sized` parameters go
     /// for a `->` entry. rustc reports a false global bound at the first `where` predicate

@@ -75,5 +75,6 @@ pub mod getters;
 pub mod handle_error;
 pub mod handle_log;
 pub mod struct_macro;
+pub mod type_statement;
 pub mod use_provider;
 pub mod use_type;

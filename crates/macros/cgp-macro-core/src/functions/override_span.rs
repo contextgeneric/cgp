@@ -129,6 +129,18 @@ where
     }))
 }
 
+/// The empty place right after `tokens`, for generated tokens that follow them. An error on both
+/// then marks `tokens` alone, and an editor finds no word at the place.
+///
+/// Outside a procedural macro, as in the unit tests of the macros, the result is `fallback`, and so
+/// it is for no tokens.
+pub fn place_after(tokens: &impl ToTokens, fallback: Span) -> Span {
+    match tokens.to_token_stream().into_iter().last() {
+        Some(last) if proc_macro::is_available() => last.span().unwrap().end().into(),
+        _ => fallback,
+    }
+}
+
 /// Rebuild `tokens` with each token tree, at every depth, given the span `choose` returns for it,
 /// or its own span when `choose` returns `None`. A group's span is that of its delimiters; its
 /// contents are chosen separately.

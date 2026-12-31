@@ -104,14 +104,15 @@ impl ValidateAttributes for DelegateStatement {
             // `namespace` and `open` statements carry no keys that can hold attributes.
             DelegateStatement::Namespace(_) | DelegateStatement::Open(_) => Ok(()),
             DelegateStatement::For(statement) => statement.validate_attributes(),
+            DelegateStatement::Type(statement) => statement.key.validate_attributes(),
         }
     }
 }
 
 impl ValidateAttributes for DelegateEntries {
     fn validate_attributes(&self) -> syn::Result<()> {
-        // Keys nested inside statement forms (`for`/`namespace`/`open`) do not
-        // support attributes, so reject any rather than silently discarding them.
+        // No key of a statement supports attributes, so reject any rather than silently
+        // discarding them.
         for statement in &self.statements {
             statement.validate_attributes()?;
         }

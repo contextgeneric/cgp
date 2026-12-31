@@ -19,6 +19,18 @@ pub enum DelegateKey {
     Path(PathDelegateKey),
 }
 
+impl DelegateKey {
+    /// The attributes in front of the key. Those of the elements of an array key are not among
+    /// them.
+    pub fn attributes_mut(&mut self) -> &mut Vec<Attribute> {
+        match self {
+            Self::Single(key) => &mut key.attributes,
+            Self::Multi(key) => &mut key.attributes,
+            Self::Path(key) => &mut key.attributes,
+        }
+    }
+}
+
 impl Parse for DelegateKey {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let fork = input.fork();
