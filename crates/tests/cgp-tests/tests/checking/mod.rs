@@ -13,6 +13,10 @@ pub mod delegate_and_check_generic_key;
 pub mod delegate_and_check_params;
 pub mod delegate_and_check_skip;
 
+// The checks of a `type Key = Type;` statement in `delegate_and_check_components!`.
+pub mod delegate_and_check_type;
+pub mod delegate_and_check_type_skip;
+
 // `check_components!` snapshots (this concept owns the macro's expansion): the
 // standalone check with `#[check_trait(...)]` overrides and per-entry parameter
 // lists, the `#[check_providers(...)]` form, the generic-context/lifetime form, and

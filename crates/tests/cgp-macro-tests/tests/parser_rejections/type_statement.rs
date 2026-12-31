@@ -55,6 +55,27 @@ fn rejects_an_attribute_that_the_table_does_not_support() {
     );
 }
 
+// Property: a check attribute in front of `type` and another one after it are two attributes on one
+//   key, as on an entry.
+// Concern: the two lists join, and one of them could replace the other.
+#[test]
+fn rejects_a_check_attribute_on_each_side_of_the_keyword() {
+    let message = "Expected at most one `#[check_params]` or `#[skip_check]` attribute";
+
+    for table in [
+        quote!(App { #[skip_check] type #[check_params(u8)] Label = T; }),
+        quote!(App {
+            #[skip_check]
+            #[check_params(u8)]
+            Label: T
+        }),
+    ] {
+        assert_macro_rejects_with(&table.to_string(), message, || {
+            cgp_macro_lib::delegate_and_check_components(table.clone())
+        });
+    }
+}
+
 // Property: an attribute in front of another statement is refused, since `type` alone takes one
 //   there. The parser then reads an entry, whose key would be `open`.
 #[test]
