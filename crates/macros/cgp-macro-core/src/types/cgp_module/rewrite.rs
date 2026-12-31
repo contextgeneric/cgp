@@ -5,9 +5,10 @@ use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
     Expr, ExprPath, ExprStruct, GenericArgument, GenericParam, Ident, Item, Lifetime, PatStruct,
-    PatTupleStruct, Path, PathArguments, QSelf, Type, TypePath, parse_quote,
+    PatTupleStruct, Path, PathArguments, QSelf, Token, Type, TypePath, parse_quote,
 };
 
+use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{CONTEXT_MENTION, ModuleTypeKind, ModuleTypeNames};
 
 /// The references to a module type that a rewrite reads.
@@ -80,7 +81,7 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Bare, writes)
     }
 
-    /// The rewrite of a function, and of a bound on the traits:
+    /// The rewrite of a function, and of a type or a bound in an attribute on the traits:
     ///
     /// - in a type position, a `pub` type becomes `Self::Amount`, a private type with parameters
     ///   its alias over `Self`, as `Mismatch<Self>` or `Mismatch<Self, T>`, and a private type
@@ -96,30 +97,30 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Bare, NameForm::Projection)
     }
 
-    /// The rewrite of a bound that the author writes for the impls, such as in `#[uses]`,
-    /// `#[extend]`, or `#[extend_where]`: a module type with parameters becomes its alias over
-    /// `Self`, never `Self::Amount`, which makes the impl depend on itself and overflows
-    /// (`E0275`).
+    /// The rewrite of a type or a bound that the author writes in an attribute of the module, for
+    /// the impls: a module type with parameters becomes its alias over `Self`, never
+    /// `Self::Amount`, which makes the impl depend on itself and overflows (`E0275`).
     ///
     /// Postcondition: no bare module type with parameters remains.
     pub fn in_impl_bounds(names: &'a ModuleTypeNames) -> Self {
         Self::new(names, Reference::Bare, NameForm::Alias)
     }
 
-    /// The rewrite of the impls' predicates after the functions are lowered. An implicit
-    /// argument's `HasField` bound comes from the argument's type after [`Self::in_functions`], so
-    /// it names `Self::Amount`, which overflows (`E0275`) there and becomes `Amount<Self>`. A
-    /// private type already reads `Mismatch<Self>` and stays.
+    /// The rewrite of the impls' predicates after the functions are lowered, and of the parameters
+    /// of the impls' associated types, which come in the traits' form. An implicit argument's
+    /// `HasField` bound comes from the argument's type after [`Self::in_functions`], so it names
+    /// `Self::Amount`, which overflows (`E0275`) there and becomes `Amount<Self>`. A private type
+    /// already reads `Mismatch<Self>` and stays.
     ///
     /// Postcondition: no projection `Self::T` of a `pub` module type remains.
     pub fn in_lowered_impl_bounds(names: &'a ModuleTypeNames) -> Self {
         Self::new(names, Reference::Projection, NameForm::Alias)
     }
 
-    /// The rewrite of a builder step's signature, which [`Self::in_functions`] has rewritten
-    /// before. The step's trait declares only its own `Output`, so `Self::Amount` would name a
-    /// missing item there, and becomes `<Self as Transfers>::Amount` for the `module_trait`
-    /// `Transfers`.
+    /// The rewrite of a builder step's signature, imports, parameters, and predicates, which
+    /// [`Self::in_functions`] has rewritten before. The step's trait declares only its own
+    /// `Output`, so `Self::Amount` would name a missing item there, and becomes
+    /// `<Self as Transfers>::Amount` for the `module_trait` `Transfers`.
     ///
     /// Postcondition: no projection `Self::T` of a `pub` module type remains.
     pub fn in_step_signatures(names: &'a ModuleTypeNames, module_trait: &'a Type) -> Self {
@@ -128,6 +129,21 @@ impl<'a> RewriteModuleTypes<'a> {
             Reference::Projection,
             NameForm::QualifiedProjection(module_trait),
         )
+    }
+
+    /// Rewrites the types that the imports name: the arguments of each import's trait, its context,
+    /// an open type's own arguments, and the type of an equality.
+    pub fn visit_imports_mut(&mut self, imports: &mut UseTypeAttributes) {
+        for spec in &mut imports.attributes {
+            for ty in spec.groundable_types_mut() {
+                self.visit_type_mut(ty);
+            }
+            for type_ident in &mut spec.type_idents {
+                if let Some(equals) = &mut type_ident.equals {
+                    self.visit_type_mut(equals);
+                }
+            }
+        }
     }
 
     /// The module type that `ty` refers to, with the reference's own arguments.
@@ -368,7 +384,7 @@ fn angle_bracketed(args: Vec<GenericArgument>) -> PathArguments {
     if args.is_empty() {
         return PathArguments::None;
     }
-    let args: Punctuated<GenericArgument, syn::Token![,]> = args.into_iter().collect();
+    let args: Punctuated<GenericArgument, Token![,]> = args.into_iter().collect();
     PathArguments::AngleBracketed(parse_quote!(<#args>))
 }
 
@@ -380,6 +396,9 @@ fn type_with_args(path: &impl ToTokens, args: Vec<GenericArgument>) -> Type {
 
 /// Puts the inner module before a path that starts with a struct or an enum with parameters, as
 /// `transfers_types::Mismatch::Pair` for `Mismatch::Pair`.
+///
+/// The added name and its `::` take the place of the written name. The nightly compiler joins the
+/// place of each `::`, so an error on the path would otherwise move to the macro.
 fn qualify_inner_item(path: &mut Path, names: &ModuleTypeNames) {
     if path.leading_colon.is_some() {
         return;
@@ -392,7 +411,12 @@ fn qualify_inner_item(path: &mut Path, names: &ModuleTypeNames) {
         .is_some_and(|name| name.has_inner_item())
     {
         let inner = names.inner_path(&first.ident);
-        path.segments.insert(0, inner.segments[0].clone());
+        let colons = Token![::](first.ident.span());
+        let written = core::mem::take(&mut path.segments).into_pairs();
+
+        path.segments.push_value(inner.segments[0].clone());
+        path.segments.push_punct(colons);
+        path.segments.extend(written);
     }
 }
 

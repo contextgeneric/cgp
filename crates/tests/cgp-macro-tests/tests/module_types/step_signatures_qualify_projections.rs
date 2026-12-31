@@ -1,9 +1,9 @@
-//! A builder step's signature names each module type through the module trait, since the step's
-//! trait declares only its own `Output`.
+//! A builder step names each module type through the module trait, in its signature and in the
+//! predicates that it repeats, since the step's trait declares only its own `Output`.
 
 use cgp_macro_core::types::cgp_module::RewriteModuleTypes;
 use syn::visit_mut::VisitMut;
-use syn::{Item, Signature, Type, parse_quote};
+use syn::{Item, Signature, Type, WherePredicate, parse_quote};
 
 use super::{module_names, text};
 
@@ -12,8 +12,9 @@ use super::{module_names, text};
 //   other type as written, and sets `rewritten` exactly when it rewrote a projection.
 // Inputs: the forms the function rewrite leaves in a step's signature: a `pub` type without its
 //   own parameters, a generic one nested in another, a private type's alias over `Self`, a
-//   projection that names no module type, and a signature without module types; the expected
-//   signature comes from the rule that a step names a module type through the module trait.
+//   projection that names no module type, a signature without module types, and a predicate with a
+//   module type as its subject and in its bound; the expected forms come from the rule that a step
+//   names a module type through the module trait.
 #[test]
 fn step_signatures_name_module_types_through_the_trait() {
     let items: Vec<Item> = vec![
@@ -69,6 +70,16 @@ fn step_signatures_name_module_types_through_the_trait() {
 
     assert_eq!(text(sig), text(expected));
     assert!(qualify.rewritten, "a rewritten projection sets `rewritten`");
+
+    let mut predicate: WherePredicate =
+        parse_quote!(Vec<Self::Amount>: PartialEq<Self::Tagged<u8>>);
+    RewriteModuleTypes::in_step_signatures(&names, &module_trait)
+        .visit_where_predicate_mut(&mut predicate);
+
+    let expected: WherePredicate = parse_quote! {
+        Vec<<Self as Transfers<T>>::Amount>: PartialEq<<Self as Transfers<T>>::Tagged<u8>>
+    };
+    assert_eq!(text(predicate), text(expected));
 
     let mut plain: Signature = parse_quote!(fn count(&self, mismatch: Mismatch<Self>) -> u32);
     let mut qualify = RewriteModuleTypes::in_step_signatures(&names, &module_trait);

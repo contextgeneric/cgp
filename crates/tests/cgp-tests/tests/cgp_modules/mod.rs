@@ -120,3 +120,6 @@ pub mod implicit_sources;
 
 // A module and a type named with raw identifiers.
 pub mod raw_module_name;
+
+// A module type named in each attribute of its module, and in the bound of a type's parameter.
+pub mod module_types_in_attributes;
