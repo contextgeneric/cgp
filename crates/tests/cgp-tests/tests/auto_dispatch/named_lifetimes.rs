@@ -6,8 +6,9 @@
 //! quantifies it; `borrowing_enum.rs` covers one on the receiver, the walk's fixed case.
 //! Each trait here needs one of those cases: a named receiver lifetime the return type
 //! does not mention, a named receiver beside an elided argument, a trait lifetime
-//! parameter named in an argument and the return, and a named receiver whose lifetime an
-//! elided return type takes.
+//! parameter named in an argument and the return, a trait lifetime parameter with a bound
+//! that its method's types need, and a named receiver whose lifetime an elided return type
+//! takes.
 //!
 //! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_auto_dispatch.md.
 
@@ -44,6 +45,11 @@ pub trait CanLookup {
 #[cgp_auto_dispatch]
 pub trait CanPrefix<'a> {
     fn prefix(&self, prefix: &'a str) -> &'a str;
+}
+
+#[cgp_auto_dispatch]
+pub trait CanJoin<'a, 'b: 'a> {
+    fn join(&self, text: &'a &'b str) -> &'a str;
 }
 
 #[cgp_auto_dispatch]
@@ -87,6 +93,18 @@ impl<'a> CanPrefix<'a> for Square {
     }
 }
 
+impl<'a, 'b: 'a> CanJoin<'a, 'b> for Circle {
+    fn join(&self, text: &'a &'b str) -> &'a str {
+        text
+    }
+}
+
+impl<'a, 'b: 'a> CanJoin<'a, 'b> for Square {
+    fn join(&self, _text: &'a &'b str) -> &'a str {
+        "square"
+    }
+}
+
 impl HasName for Circle {
     fn name<'a>(&'a self) -> &str {
         &self.name
@@ -104,6 +122,7 @@ impl HasName for Square {
 // Relies on: `#[derive(CgpData)]`'s extractors, which yield each variant's payload and rule it
 //   out of the remainder.
 // Reaches: `Square` is `Shape`'s second variant, so its calls miss the walk's first step.
+//   `&'a &'b str` in the walk's `join` is well formed only with the bound of `CanJoin`.
 #[test]
 fn named_lifetimes_dispatch_to_each_variant() {
     let circle = Shape::Circle(Circle {
@@ -119,6 +138,8 @@ fn named_lifetimes_dispatch_to_each_variant() {
     assert_eq!(square.lookup("key"), "square", "lookup on Square");
     assert_eq!(circle.prefix("a"), "a", "prefix on Circle");
     assert_eq!(square.prefix("a"), "square", "prefix on Square");
+    assert_eq!(circle.join(&"a"), "a", "join on Circle");
+    assert_eq!(square.join(&"a"), "square", "join on Square");
     assert_eq!(circle.name(), "circle", "name on Circle");
     assert_eq!(square.name(), "square", "name on Square");
 }

@@ -209,21 +209,30 @@ fn type_param(ident: &Ident, may_be_unsized: bool) -> GenericParam {
     }
 }
 
-/// The generics with each type parameter's inline bounds moved to the `where` clause, so every
-/// bound that mentions the dispatched type is a `where` predicate.
+/// The generics with each parameter's inline bounds moved to the `where` clause, so every bound is
+/// a `where` predicate.
+///
+/// Postcondition: no parameter has a bound, and the `where` clause has the bounds of each
+/// parameter, in order, before the author's predicates.
 pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
     let mut generics = generics.clone();
     let mut moved: Vec<WherePredicate> = Vec::new();
 
     for generic_param in &mut generics.params {
-        if let GenericParam::Type(type_param) = generic_param
-            && !type_param.bounds.is_empty()
-        {
-            let ident = &type_param.ident;
-            let bounds = &type_param.bounds;
-            moved.push(syn::parse_quote!(#ident: #bounds));
-            type_param.bounds = Punctuated::new();
-            type_param.colon_token = None;
+        match generic_param {
+            GenericParam::Type(param) if !param.bounds.is_empty() => {
+                let (ident, bounds) = (&param.ident, &param.bounds);
+                moved.push(syn::parse_quote!(#ident: #bounds));
+                param.bounds = Punctuated::new();
+                param.colon_token = None;
+            }
+            GenericParam::Lifetime(param) if !param.bounds.is_empty() => {
+                let (lifetime, bounds) = (&param.lifetime, &param.bounds);
+                moved.push(syn::parse_quote!(#lifetime: #bounds));
+                param.bounds = Punctuated::new();
+                param.colon_token = None;
+            }
+            _ => {}
         }
     }
 
