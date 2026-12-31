@@ -243,3 +243,22 @@ pub fn strip_bounds(param: &GenericParam) -> GenericParam {
         }),
     }
 }
+
+/// `generics` without the parameters' defaults, which Rust rejects on an impl.
+pub fn without_defaults(mut generics: Generics) -> Generics {
+    for param in &mut generics.params {
+        match param {
+            GenericParam::Type(param) => {
+                param.eq_token = None;
+                param.default = None;
+            }
+            GenericParam::Const(param) => {
+                param.eq_token = None;
+                param.default = None;
+            }
+            GenericParam::Lifetime(_) => {}
+        }
+    }
+
+    generics
+}

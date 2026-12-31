@@ -10,7 +10,7 @@ use crate::parse_internal;
 use crate::types::attributes::{BuilderAttribute, BuilderTarget, FunctionAttributes};
 use crate::types::blanket_trait::{AssocType, BlanketTraitBuilder, LoweredMethod};
 use crate::types::cgp_fn::{BuilderStepSource, to_builder_items};
-use crate::types::cgp_module::{ModuleTypeNames, RewriteModuleTypes};
+use crate::types::cgp_module::{ModuleTypeNames, RewriteModuleTypes, without_defaults};
 use crate::types::implicits::ImplicitBound;
 
 /// A `pub` module function's `#[builder]`, with what its step needs from the function.
@@ -37,7 +37,7 @@ pub struct PreprocessedItemCgpModule {
     pub mod_attrs: Vec<Attribute>,
     /// The attributes copied onto both traits and both impls, such as `#[async_trait]`.
     pub shared_attrs: Vec<Attribute>,
-    /// The companion attributes for the traits, with module types in their trait form.
+    /// The companion attributes for the traits, with module types as projections on `Self`.
     pub trait_attributes: FunctionAttributes,
     /// The companion attributes for the impls, with module types as their aliases over `Self`.
     pub impl_attributes: FunctionAttributes,
@@ -213,10 +213,10 @@ impl PreprocessedItemCgpModule {
     }
 
     /// One builder step's trait and impl, with the public trait as the source. The step calls the
-    /// function through the public trait, and a module type in its signature names that trait, as
-    /// `<Self as Transfers>::Amount`. When an argument names a module type, or a record step's
-    /// record is one, the step's trait takes the public trait as a supertrait. Its method or its
-    /// `IsRecordBuilderStep` marker then names the public trait's associated type.
+    /// function through the public trait, and a module type in its signature, its imports, or its
+    /// parameters names that trait, as `<Self as Transfers>::Amount`. When an argument, an import,
+    /// or a parameter names one, or a record step's record is one, the step's trait takes the
+    /// public trait as a supertrait, which declares the type.
     fn to_builder_step_items(&self, step: &ModuleBuilderStep) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let type_generics = self.impl_generics.split_for_impl().1;
@@ -224,6 +224,12 @@ impl PreprocessedItemCgpModule {
 
         let mut source_sig = step.source_sig.clone();
         let qualify = || RewriteModuleTypes::in_step_signatures(&self.names, &module_trait);
+
+        let mut use_type = self.trait_attributes.use_type.clone();
+        let mut generics = without_defaults(self.generics.clone());
+        let mut in_attributes = qualify();
+        in_attributes.visit_imports_mut(&mut use_type);
+        in_attributes.visit_generics_mut(&mut generics);
 
         // The step's trait declares `Self::Output` in place of the return type, so its signature
         // keeps only the arguments' module types. A record step's marker names the record, so a
@@ -238,7 +244,8 @@ impl PreprocessedItemCgpModule {
 
         let record_is_module_type =
             in_return.rewritten && matches!(step.builder.target, BuilderTarget::Record);
-        let names_module_type = in_arguments.rewritten || record_is_module_type;
+        let names_module_type =
+            in_arguments.rewritten || in_attributes.rewritten || record_is_module_type;
 
         let supertraits: Vec<TypeParamBound> = if names_module_type {
             vec![parse_internal!(#module_trait)]
@@ -253,9 +260,9 @@ impl PreprocessedItemCgpModule {
             builder: &step.builder,
             source_sig: &source_sig,
             source_trait: module_trait.clone(),
-            generics: &self.impl_generics,
+            generics: &generics,
             vis: &parse_quote!(pub),
-            use_type: &self.trait_attributes.use_type,
+            use_type: &use_type,
             passthrough_attrs,
             supertraits,
         })

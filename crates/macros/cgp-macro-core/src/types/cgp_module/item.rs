@@ -18,7 +18,7 @@ use crate::types::cgp_module::{
     inner_item, module_type_in_impls, parse_type_bounds, plain_item,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
     reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
-    reject_restricted_visibility,
+    reject_restricted_visibility, without_defaults,
 };
 use crate::types::implicits::{ImplicitBound, ImplicitRead};
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
@@ -88,7 +88,10 @@ impl ItemCgpModule {
         reject_conflicting_implicit_fields(&implicit_bounds)?;
 
         let names = module_type_names(&mod_ident, &items.types, &attributes);
-        rewrite_attribute_types(&mut attributes, &names);
+        let trait_attributes =
+            complete_attributes(&attributes, RewriteModuleTypes::in_functions(&names));
+        let attributes =
+            complete_attributes(&attributes, RewriteModuleTypes::in_impl_bounds(&names));
 
         let context_specs = attributes
             .function
@@ -124,29 +127,8 @@ impl ItemCgpModule {
             .cloned()
             .partition(|attr| attr.path().is_ident("async_trait"));
 
-        let trait_attributes = trait_attributes(&attributes.function, &names);
-        let impl_attributes = impl_attributes(&attributes.function, &names);
-
-        let generic_params = &attributes.generics;
-        let generics: Generics = if generic_params.is_empty() {
-            Generics::default()
-        } else {
-            parse_quote!(<#(#generic_params),*>)
-        };
-        let mut impl_generics = generics.clone();
-        for param in impl_generics.params.iter_mut() {
-            match param {
-                GenericParam::Type(param) => {
-                    param.eq_token = None;
-                    param.default = None;
-                }
-                GenericParam::Const(param) => {
-                    param.eq_token = None;
-                    param.default = None;
-                }
-                GenericParam::Lifetime(_) => {}
-            }
-        }
+        let generics = to_generics(&trait_attributes.generics);
+        let impl_generics = without_defaults(to_generics(&attributes.generics));
 
         Ok(PreprocessedItemCgpModule {
             ident,
@@ -154,8 +136,8 @@ impl ItemCgpModule {
             vis: self.item_mod.vis.clone(),
             mod_attrs,
             shared_attrs,
-            trait_attributes,
-            impl_attributes,
+            trait_attributes: trait_attributes.function,
+            impl_attributes: attributes.function,
             generics,
             impl_generics,
             uses: items.uses,
@@ -210,17 +192,24 @@ fn module_type_names(
     ModuleTypeNames::new(module, types, &inferred, &attributes.generics)
 }
 
-/// Completes each module type that the author names in an attribute of the module, as
-/// `Amount<Self>` for `Amount`. The imports are completed before anything resolves them, and the
-/// errors of `#[handle_error]` before the functions turn them into bounds.
+/// The module's attributes with each module type in them as `rewrite` writes it: `Self::Amount` for
+/// the traits, as in the functions' signatures, and `Amount<Self>` for the impls, whose bounds
+/// would depend on the impl itself through a projection (`E0275`).
 ///
-/// Postcondition: no attribute names a module type with parameters bare, apart from `#[extend]`,
-/// `#[extend_where]`, and `#[uses]`, which `trait_attributes` and `impl_attributes` rewrite, since
-/// the first two take one form on the traits and another on the impls.
-fn rewrite_attribute_types(attributes: &mut ModuleAttributes, names: &ModuleTypeNames) {
-    let mut rewrite = RewriteModuleTypes::in_impl_bounds(names);
+/// Postcondition: no attribute names a module type with parameters bare.
+fn complete_attributes(
+    attributes: &ModuleAttributes,
+    mut rewrite: RewriteModuleTypes,
+) -> ModuleAttributes {
+    let mut attributes = attributes.clone();
     let function = &mut attributes.function;
 
+    for bound in function.extend.iter_mut().chain(&mut function.uses) {
+        rewrite.visit_type_param_bound_mut(bound);
+    }
+    for predicate in &mut function.extend_where {
+        rewrite.visit_where_predicate_mut(predicate);
+    }
     if let Some(handle_error) = &mut function.handle_error {
         for source_error in &mut handle_error.source_errors {
             rewrite.visit_type_mut(source_error);
@@ -242,15 +231,17 @@ fn rewrite_attribute_types(attributes: &mut ModuleAttributes, names: &ModuleType
         rewrite.visit_generic_param_mut(param);
     }
 
-    for spec in &mut function.use_type.attributes {
-        for ty in spec.groundable_types_mut() {
-            rewrite.visit_type_mut(ty);
-        }
-        for type_ident in &mut spec.type_idents {
-            if let Some(equals) = &mut type_ident.equals {
-                rewrite.visit_type_mut(equals);
-            }
-        }
+    rewrite.visit_imports_mut(&mut function.use_type);
+
+    attributes
+}
+
+/// `<params>`, or no generics when `params` is empty.
+fn to_generics(params: &[GenericParam]) -> Generics {
+    if params.is_empty() {
+        Generics::default()
+    } else {
+        parse_quote!(<#(#params),*>)
     }
 }
 
@@ -459,45 +450,4 @@ fn push_unique(all: &mut Vec<TypeParamBound>, bounds: Vec<TypeParamBound>) {
             all.push(bound);
         }
     }
-}
-
-/// The companion attributes for the traits: a module type in an `#[extend]` supertrait or an
-/// `#[extend_where]` predicate takes the form it has in the traits' signatures, as
-/// `Self::Amount`.
-fn trait_attributes(
-    attributes: &FunctionAttributes,
-    names: &ModuleTypeNames,
-) -> FunctionAttributes {
-    let mut attributes = attributes.clone();
-    let mut rewrite = RewriteModuleTypes::in_functions(names);
-
-    for bound in attributes.extend.iter_mut() {
-        rewrite.visit_type_param_bound_mut(bound);
-    }
-    for predicate in attributes.extend_where.iter_mut() {
-        rewrite.visit_where_predicate_mut(predicate);
-    }
-
-    attributes
-}
-
-/// The companion attributes for the impls: a module type in an `#[extend]`, `#[uses]`, or
-/// `#[extend_where]` bound becomes its alias over `Self`, as `Amount<Self>`, since a projection
-/// `Self::Amount` there makes the impl depend on itself (`E0275`).
-fn impl_attributes(attributes: &FunctionAttributes, names: &ModuleTypeNames) -> FunctionAttributes {
-    let mut attributes = attributes.clone();
-    let mut rewrite = RewriteModuleTypes::in_impl_bounds(names);
-
-    for bound in attributes
-        .extend
-        .iter_mut()
-        .chain(attributes.uses.iter_mut())
-    {
-        rewrite.visit_type_param_bound_mut(bound);
-    }
-    for predicate in attributes.extend_where.iter_mut() {
-        rewrite.visit_where_predicate_mut(predicate);
-    }
-
-    attributes
 }

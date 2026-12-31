@@ -12,7 +12,7 @@ use core::marker::PhantomData;
 use cgp::core::error::{
     ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
 };
-use cgp::core::field::traits::{HasField, ValueGetter};
+use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder, HasField, ValueGetter};
 use cgp::extra::error::RaiseFrom;
 use cgp::prelude::*;
 
@@ -128,9 +128,20 @@ pub mod sales {
         pub currency: Currency,
     }
 
+    pub fn new_sale(currency: Currency) -> Sale {
+        Sale { currency }
+    }
+
     pub fn sell(currency: Currency) -> Receipt {
         Self::issue_receipt(Sale { currency })
     }
+}
+
+#[cgp_fn]
+#[use_type(HasCurrencyType.Currency, Sales.Sale, CanIssueReceipt<Sale>.Receipt)]
+pub fn sell_twice(&self, first: Currency, second: Currency) -> [Receipt; 2] {
+    let second = Self::new_sale(second);
+    [Self::sell(first), Self::issue_receipt(second)]
 }
 
 impl CanIssueReceipt<Sale<App>> for App {
@@ -141,11 +152,17 @@ impl CanIssueReceipt<Sale<App>> for App {
     }
 }
 
-// Property: for every module type `T`, an import from `Trait<T>` projects on the trait's instance
-//   for the context's `T`.
+// Concern: with `Sale<Self>` on the module's trait, a consumer that does not open `Sale` has
+//   another `Receipt` than the module's functions.
+// Handled: the trait names the projection, as `CanIssueReceipt<Self::Sale>`.
+// Property: for every module type `T`, an import from `Trait<T>` is one type in the module's
+//   functions and in a consumer that imports `T` plainly.
 #[test]
 fn an_import_takes_a_module_type_as_its_argument() {
-    assert_eq!(App::sell("EUR".to_owned()), "EUR");
+    assert_eq!(
+        app().sell_twice("EUR".to_owned(), "USD".to_owned()),
+        ["EUR", "USD"]
+    );
 }
 
 // The context of an import
@@ -311,11 +328,20 @@ impl From<&'static str> for fees_types::Fee<String, &'static str> {
     }
 }
 
-// Property: for every module type `T`, a bound of a module's parameter on `T` gives the functions
-//   the context's `T`.
+/// Calls the module for any context, with the bound stated over the opaque type.
+pub fn generic_fee<Context, Source>(source: Source) -> Context::Fee
+where
+    Context: Fees<Source>,
+    Source: Into<<Context as Fees<Source>>::Fee>,
+{
+    Context::fee_of(source)
+}
+
+// Property: for every module type `T`, a bound of a module's parameter on `T` holds for a generic
+//   caller that states it over the trait's `T`, and gives the functions the context's `T`.
 #[test]
 fn a_module_parameter_is_bounded_by_a_module_type() {
-    assert_eq!(<App as Fees<&'static str>>::fee_of("EUR").currency, "EUR");
+    assert_eq!(generic_fee::<App, _>("EUR").currency, "EUR");
 }
 
 // `#[bounds]`
@@ -454,4 +480,68 @@ impl From<RawBill> for tolls_types::Toll<String> {
 fn a_getter_takes_a_module_type() {
     let toll: Toll<App> = app().read_toll();
     assert_eq!(toll.currency, "EUR");
+}
+
+// An import's argument and the bound of a `#[generics]` parameter, in a builder step
+
+#[derive(CgpData)]
+pub struct Shop {
+    pub currency: String,
+    pub receipt: String,
+}
+
+delegate_components! {
+    Shop {
+        CurrencyTypeProviderComponent: UseType<String>,
+    }
+}
+
+impl<Context, Source> CanIssueReceipt<tickets_types::Ticket<String, Source>> for Context {
+    type Receipt = String;
+
+    fn issue_receipt(sold: tickets_types::Ticket<String, Source>) -> String {
+        sold.currency
+    }
+}
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency, CanIssueReceipt<Ticket>.Receipt)]
+#[generics(Source: Into<Ticket>)]
+pub mod tickets {
+    use core::marker::PhantomData;
+
+    use super::{CanIssueReceipt, HasCurrencyType};
+
+    pub struct Ticket {
+        pub currency: Currency,
+        pub source: PhantomData<Source>,
+    }
+
+    #[builder(receipt => build_receipt)]
+    pub fn renew(&self, source: Source, previous: Receipt) -> Receipt {
+        drop(previous);
+        Self::issue_receipt(source.into())
+    }
+}
+
+impl From<&'static str> for tickets_types::Ticket<String, &'static str> {
+    fn from(currency: &'static str) -> Self {
+        Self {
+            currency: currency.to_owned(),
+            source: PhantomData,
+        }
+    }
+}
+
+// Property: for every module type `T`, an import from `Trait<T>` and a parameter bounded by `T` are
+//   in a builder step what they are in its function.
+// Relies on: the step that inserts a function's value, which the `builder_functions` target tests.
+#[test]
+fn a_step_takes_what_its_function_names_over_a_module_type() {
+    let shop = Shop::builder()
+        .build_field(PhantomData::<Symbol!("currency")>, "GBP".to_owned())
+        .build_receipt("EUR", "USD".to_owned())
+        .finalize_build();
+
+    assert_eq!(shop.receipt, "EUR");
 }

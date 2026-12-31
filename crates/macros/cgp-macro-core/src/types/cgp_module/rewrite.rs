@@ -8,6 +8,7 @@ use syn::{
     PatTupleStruct, Path, PathArguments, QSelf, Type, TypePath, parse_quote,
 };
 
+use crate::types::attributes::UseTypeAttributes;
 use crate::types::cgp_module::{CONTEXT_MENTION, ModuleTypeKind, ModuleTypeNames};
 
 /// The references to a module type that a rewrite reads.
@@ -116,10 +117,10 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Projection, NameForm::Alias)
     }
 
-    /// The rewrite of a builder step's signature, which [`Self::in_functions`] has rewritten
-    /// before. The step's trait declares only its own `Output`, so `Self::Amount` would name a
-    /// missing item there, and becomes `<Self as Transfers>::Amount` for the `module_trait`
-    /// `Transfers`.
+    /// The rewrite of a builder step's signature, imports, and parameters, which
+    /// [`Self::in_functions`] has rewritten before. The step's trait declares only its own
+    /// `Output`, so `Self::Amount` would name a missing item there, and becomes
+    /// `<Self as Transfers>::Amount` for the `module_trait` `Transfers`.
     ///
     /// Postcondition: no projection `Self::T` of a `pub` module type remains.
     pub fn in_step_signatures(names: &'a ModuleTypeNames, module_trait: &'a Type) -> Self {
@@ -128,6 +129,21 @@ impl<'a> RewriteModuleTypes<'a> {
             Reference::Projection,
             NameForm::QualifiedProjection(module_trait),
         )
+    }
+
+    /// Rewrites the types that the imports name: the arguments of each import's trait, its context,
+    /// an open type's own arguments, and the type of an equality.
+    pub fn visit_imports_mut(&mut self, imports: &mut UseTypeAttributes) {
+        for spec in &mut imports.attributes {
+            for ty in spec.groundable_types_mut() {
+                self.visit_type_mut(ty);
+            }
+            for type_ident in &mut spec.type_idents {
+                if let Some(equals) = &mut type_ident.equals {
+                    self.visit_type_mut(equals);
+                }
+            }
+        }
     }
 
     /// The module type that `ty` refers to, with the reference's own arguments.

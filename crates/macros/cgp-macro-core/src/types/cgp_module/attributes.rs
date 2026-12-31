@@ -5,6 +5,7 @@ use syn::{Attribute, GenericParam, Ident, Lifetime, TypeParamBound};
 use crate::types::attributes::FunctionAttributes;
 
 /// The companion attributes on a `#[cgp_module]` module, which apply to every item in it.
+#[derive(Clone)]
 pub struct ModuleAttributes {
     /// The attributes `#[cgp_fn]` also takes, with the same meaning.
     pub function: FunctionAttributes,
