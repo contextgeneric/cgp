@@ -15,7 +15,7 @@ pub trait HasNameType {
 
 pub struct App;
 
-delegate_components! { App { NameTypeProviderComponent: UseType<String> } }
+delegate_components! { App { type name_type_provider::Name = String; } }
 
 fn main() {
     let name: <App as HasNameType>::Name = String::from("app");
