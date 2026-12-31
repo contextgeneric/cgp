@@ -383,3 +383,92 @@ pub mod error_and_cfg {
         assert_eq!(error, Some("an empty cache".to_owned()));
     }
 }
+
+// Modules with `#[extend_where]`, whose predicate names a parameter of the module or a module type.
+pub mod predicates {
+    use super::*;
+
+    #[cgp_module]
+    #[generics(Size)]
+    #[extend_where(Size: Clone + Into<u32>)]
+    pub mod sized_setup {
+        use super::Config;
+
+        #[builder(config => build_sized)]
+        pub fn sized_config(&self, size: &Size) -> Config {
+            Config {
+                size: size.clone().into(),
+            }
+        }
+    }
+
+    #[cgp_type]
+    pub trait HasUnitType {
+        type Unit;
+    }
+
+    #[cgp_module]
+    #[use_type(HasUnitType.Unit)]
+    #[generics(Source)]
+    #[extend_where(Source: Into<Amount>)]
+    pub mod amount_setup {
+        use core::marker::PhantomData;
+
+        use super::{Cache, HasUnitType};
+
+        pub struct Amount {
+            pub unit: Unit,
+            pub capacity: u32,
+            pub source: PhantomData<Source>,
+        }
+
+        #[builder(cache => build_measured)]
+        pub fn measured_cache(&self, source: Source) -> Cache {
+            let amount: Amount = source.into();
+            Cache {
+                capacity: amount.capacity,
+            }
+        }
+    }
+
+    impl From<u32> for amount_setup_types::Amount<String, u32> {
+        fn from(capacity: u32) -> Self {
+            Self {
+                unit: "MB".to_owned(),
+                capacity,
+                source: PhantomData,
+            }
+        }
+    }
+
+    #[derive(Debug, PartialEq, CgpData)]
+    pub struct Machine {
+        pub config: Config,
+        pub cache: Cache,
+    }
+
+    delegate_components! {
+        Machine {
+            UnitTypeProviderComponent: UseType<String>,
+        }
+    }
+
+    // Property: for every predicate of a module, on a parameter or over a module type, the step
+    //   takes what its function takes and inserts the function's value.
+    // Reaches: `u32` converts into the `Amount` of the partial record, whose `Unit` is Machine's.
+    #[test]
+    fn a_module_step_repeats_the_predicates_of_its_module() {
+        let machine = Machine::builder()
+            .build_sized(&3_u16)
+            .build_measured(4)
+            .finalize_build();
+
+        assert_eq!(
+            machine,
+            Machine {
+                config: Config { size: 3 },
+                cache: Cache { capacity: 4 },
+            },
+        );
+    }
+}

@@ -213,10 +213,11 @@ impl PreprocessedItemCgpModule {
     }
 
     /// One builder step's trait and impl, with the public trait as the source. The step calls the
-    /// function through the public trait, and a module type in its signature, its imports, or its
-    /// parameters names that trait, as `<Self as Transfers>::Amount`. When an argument, an import,
-    /// or a parameter names one, or a record step's record is one, the step's trait takes the
-    /// public trait as a supertrait, which declares the type.
+    /// function through the public trait, and a module type in its signature, or in the imports,
+    /// parameters, and predicates that it repeats, names that trait, as
+    /// `<Self as Transfers>::Amount`. When one of these other than the return type names a module
+    /// type, or a record step's record is one, the step's trait takes the public trait as a
+    /// supertrait, which declares the type.
     fn to_builder_step_items(&self, step: &ModuleBuilderStep) -> syn::Result<Vec<Item>> {
         let public_ident = &self.ident;
         let type_generics = self.impl_generics.split_for_impl().1;
@@ -230,6 +231,10 @@ impl PreprocessedItemCgpModule {
         let mut in_attributes = qualify();
         in_attributes.visit_imports_mut(&mut use_type);
         in_attributes.visit_generics_mut(&mut generics);
+        let mut extend_where = self.trait_attributes.extend_where.clone();
+        for predicate in &mut extend_where {
+            in_attributes.visit_where_predicate_mut(predicate);
+        }
 
         // The step's trait declares `Self::Output` in place of the return type, so its signature
         // keeps only the arguments' module types. A record step's marker names the record, so a
@@ -263,7 +268,7 @@ impl PreprocessedItemCgpModule {
             generics: &generics,
             vis: &parse_quote!(pub),
             use_type: &use_type,
-            extend_where: &[],
+            extend_where: &extend_where,
             passthrough_attrs,
             supertraits,
         })

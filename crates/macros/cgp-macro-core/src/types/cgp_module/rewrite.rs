@@ -117,7 +117,7 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Projection, NameForm::Alias)
     }
 
-    /// The rewrite of a builder step's signature, imports, and parameters, which
+    /// The rewrite of a builder step's signature, imports, parameters, and predicates, which
     /// [`Self::in_functions`] has rewritten before. The step's trait declares only its own
     /// `Output`, so `Self::Amount` would name a missing item there, and becomes
     /// `<Self as Transfers>::Amount` for the `module_trait` `Transfers`.
