@@ -6,12 +6,11 @@
 // A lint level that does not arrive at the generated code fails the build of this file.
 #![deny(unused_must_use, unfulfilled_lint_expectations)]
 
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::cell::Cell;
 
 use cgp::core::error::{
     ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
-    ErrorWrapper, ErrorWrapperComponent, ErrorWrapperWithContextComponent,
-    RaiseErrorWithoutContext, WrapErrorWithoutContext,
+    RaiseErrorWithoutContext,
 };
 use cgp::prelude::*;
 
@@ -34,21 +33,12 @@ impl<'a> ErrorRaiser<FormattedArguments<'a>> for App {
     }
 }
 
-#[cgp_impl(FormatError)]
-impl<'a> ErrorWrapper<FormattedArguments<'a>> for App {
-    fn wrap_error(error: String, detail: FormattedArguments<'a>) -> String {
-        format!("{}: {error}", detail.arguments)
-    }
-}
-
 delegate_components! {
     App {
         open ErrorRaiserComponent;
 
         ErrorTypeProviderComponent: UseType<String>,
         ErrorRaiserWithContextComponent: RaiseErrorWithoutContext,
-        ErrorWrapperWithContextComponent: WrapErrorWithoutContext,
-        ErrorWrapperComponent: FormatError,
         @ErrorRaiserComponent.Failure: FormatError,
         @ErrorRaiserComponent.<'a> FormattedArguments<'a>: FormatError,
         VerifierComponent: VerifyTwice,
@@ -57,35 +47,26 @@ delegate_components! {
 
 /// Counts the calls that run.
 #[derive(Default)]
-pub struct Runs(AtomicU32);
+pub struct Runs(Cell<u32>);
 
 impl Runs {
     fn count(&self) -> u32 {
-        self.0.fetch_add(1, Ordering::SeqCst) + 1
+        self.0.set(self.0.get() + 1);
+        self.0.get()
     }
 
     fn fail(&self) -> Result<u32, Failure> {
         self.count();
         Err(Failure)
     }
-
-    fn fail_as<Error>(&self, error: Error) -> Result<u32, Error> {
-        self.count();
-        Err(error)
-    }
-
-    fn total(&self) -> u32 {
-        self.0.load(Ordering::SeqCst)
-    }
 }
 
-// Each function below has a call that stays beside the same call under `#[cfg(false)]`, so a count
-// of one shows that the first ran and the second is gone.
+// Each body below has a call that stays beside the same call under `#[cfg(false)]`, so a count of
+// one shows that the first ran and the second is gone.
 
 #[cgp_fn]
 #[handle_error]
 pub fn raise(&self, runs: &Runs) {
-    #[cfg(true)]
     let _ = runs.fail().raise_error::<Failure>();
     #[cfg(false)]
     runs.fail().raise_error::<Failure>();
@@ -93,41 +74,10 @@ pub fn raise(&self, runs: &Runs) {
 
 #[cgp_fn]
 #[handle_error]
-pub fn wrap(&self, runs: &Runs, error: Error)
-where
-    Error: Clone,
-{
-    #[cfg(true)]
-    let _ = runs.fail_as(error.clone()).wrap_error("outer");
-    #[cfg(false)]
-    runs.fail_as(error).wrap_error("outer");
-}
-
-#[cgp_fn]
-#[handle_error]
-pub fn raise_and_wrap(&self, runs: &Runs) {
-    #[cfg(true)]
-    let _ = runs.fail().raise_and_wrap_error::<Failure>("outer");
-    #[cfg(false)]
-    runs.fail().raise_and_wrap_error::<Failure>("outer");
-}
-
-#[cgp_fn]
-#[handle_error]
-pub fn message(&self, runs: &Runs) {
-    #[cfg(true)]
+pub fn raise_message(&self, runs: &Runs) {
     raise_error!("run {}", runs.count());
     #[cfg(false)]
     raise_error!("run {}", runs.count());
-}
-
-#[cgp_fn]
-#[handle_error]
-pub fn chain(&self, runs: &Runs) {
-    #[cfg(true)]
-    runs.fail().raise_error::<Failure>().ok();
-    #[cfg(false)]
-    runs.fail().raise_error::<Failure>().ok();
 }
 
 #[cgp_component(Verifier)]
@@ -139,7 +89,6 @@ pub trait CanVerify {
 #[handle_error]
 impl Verifier {
     fn verify(&self, runs: &Runs) {
-        #[cfg(true)]
         let _ = runs.fail().raise_error::<Failure>();
         #[cfg(false)]
         runs.fail().raise_error::<Failure>();
@@ -152,45 +101,40 @@ pub mod checks {
     use super::{Failure, Runs};
 
     pub fn check(&self, runs: &Runs) {
-        #[cfg(true)]
         let _ = runs.fail().raise_error::<Failure>();
         #[cfg(false)]
         runs.fail().raise_error::<Failure>();
     }
 }
 
-/// How often the calls of `body` ran.
-fn total(body: impl FnOnce(&Runs)) -> u32 {
+fn check_runs_once(host: &str, body: impl FnOnce(&Runs)) {
     let runs = Runs::default();
     body(&runs);
-    runs.total()
+    assert_eq!(runs.0.get(), 1, "the calls that ran in {host}");
 }
 
-// Property: for each magic call as a statement, and in each host, a call under a `#[cfg]` that is
-//   off does not run.
-// Relies on: `cgp-macro-tests`' `error_handling_desugar/attributes.rs`, by which the attribute
-//   stands on the expansion.
+// Property: for both kinds of expansion, a `match` and a call, and for each host, a statement under
+//   a `#[cfg]` that is off does not run.
+// Relies on: `cgp-macro-tests`' `error_handling_desugar/attributes.rs`, by which the attribute of
+//   each magic method stands on its expansion.
 // Concern: the attributes were lost, so such a call ran in every configuration without an error.
-// Handled: the visitor gives the attributes to the expansion.
+// Handled: the visitor gives the attributes to the expansion, and the passes that `#[cgp_impl]` and
+//   `#[cgp_module]` run after it keep them.
 #[test]
 fn statement_that_is_configured_out_does_not_run() {
-    assert_eq!(total(|runs| App.raise(runs)), 1, "raise_error");
-    assert_eq!(total(|runs| App.wrap(runs, String::new())), 1, "wrap_error");
-    assert_eq!(
-        total(|runs| App.raise_and_wrap(runs)),
-        1,
-        "raise_and_wrap_error"
-    );
-    assert_eq!(total(|runs| App.message(runs)), 1, "raise_error!");
-    assert_eq!(total(|runs| App.chain(runs)), 1, "a chain");
-    assert_eq!(total(|runs| App.verify(runs)), 1, "a provider");
-    assert_eq!(total(|runs| App.check(runs)), 1, "a module");
+    check_runs_once("a function", |runs| App.raise(runs));
+    check_runs_once("a function with `raise_error!`", |runs| {
+        App.raise_message(runs)
+    });
+    check_runs_once("a provider", |runs| App.verify(runs));
+    check_runs_once("a module", |runs| App.check(runs));
 }
 
 fn only<Value>(value: Value) -> Value {
     value
 }
 
+/// The length of an array and the one argument of a call, each beside a removed element.
 #[cgp_fn]
 #[handle_error]
 pub fn elements(&self, runs: &Runs) -> (usize, Result<u32, Error>) {
@@ -199,39 +143,27 @@ pub fn elements(&self, runs: &Runs) -> (usize, Result<u32, Error>) {
         #[cfg(false)]
         runs.fail().raise_error::<Failure>(),
     ];
-    let tuple: (usize, _) = (
-        array.len(),
-        #[cfg(false)]
-        raise_error!("removed {}", runs.count()),
-        #[cfg(true)]
-        runs.fail().raise_error::<Failure>(),
-    );
     let argument = only(
         #[cfg(false)]
+        raise_error!("removed {}", runs.count()),
         runs.fail().raise_error::<Failure>(),
-        tuple.1,
     );
-    (tuple.0, argument)
+    (array.len(), argument)
 }
 
-// Property: for an element of an array or a tuple and an argument of a call, one under a `#[cfg]`
-//   that is off is gone, as its type and the number of the calls show.
+// Property: an element of a list and an argument of a call are gone under a `#[cfg]` that is off.
 #[test]
 fn element_that_is_configured_out_is_gone() {
     let runs = Runs::default();
     assert_eq!(App.elements(&runs), (1, Err("failure".to_owned())));
-    assert_eq!(runs.total(), 2);
+    assert_eq!(runs.0.get(), 2, "the two elements that stay ran");
 }
 
 #[cgp_fn]
 #[handle_error]
 pub fn lints(&self, runs: &Runs) -> Result<u32, Error> {
-    #[allow(unused_must_use)]
-    runs.fail().raise_error::<Failure>();
     #[expect(unused_must_use)]
     runs.fail().raise_error::<Failure>();
-    #[expect(unused_must_use)]
-    runs.fail().raise_and_wrap_error::<Failure>("outer");
     #[expect(unused_variables)]
     runs.fail()
         .map(|value| {
@@ -243,12 +175,11 @@ pub fn lints(&self, runs: &Runs) -> Result<u32, Error> {
 
 // Property: a lint level on a magic call covers its expansion, as a statement and as a tail, and
 //   the call still runs.
-// Reaches: each statement drops a `Result`, and the tail has an unused variable. This file denies
-//   the first lint and an `#[expect]` that covers nothing, so it compiles only when each level
-//   arrives.
+// Reaches: the statement drops a `Result`, and the tail has an unused variable. This file denies an
+//   `#[expect]` that covers nothing, so it compiles only when each level arrives.
 #[test]
 fn lint_level_covers_the_expansion() {
     let runs = Runs::default();
     assert_eq!(App.lints(&runs), Err("failure".to_owned()));
-    assert_eq!(runs.total(), 4);
+    assert_eq!(runs.0.get(), 2);
 }

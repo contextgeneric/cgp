@@ -20,9 +20,8 @@ const RECEIVERS: [&str; 8] = [
     "",
 ];
 
-/// The forms of a magic method.
 #[derive(Clone, Copy, Debug)]
-pub enum Form {
+enum Form {
     RaiseMacro,
     RaiseMacroInExpr,
     Raise,
@@ -32,8 +31,7 @@ pub enum Form {
     RaiseAndWrapTyped,
 }
 
-/// Every form.
-pub const FORMS: [Form; 7] = [
+const FORMS: [Form; 7] = [
     Form::RaiseMacro,
     Form::RaiseMacroInExpr,
     Form::Raise,
@@ -55,8 +53,7 @@ fn contexts() -> Vec<(QualifiedSelf, TokenStream)> {
     ]
 }
 
-/// `form` as an author writes it.
-pub fn written(form: Form) -> TokenStream {
+fn written(form: Form) -> TokenStream {
     match form {
         Form::RaiseMacro => quote!(raise_error!("failed: {}", code)),
         Form::RaiseMacroInExpr => quote!(Err(raise_error!("failed: {}", code))),
@@ -121,7 +118,7 @@ fn on_error(receiver: TokenStream, on_error: TokenStream) -> TokenStream {
 }
 
 /// The expression the table gives for `form`.
-pub fn expected(form: Form, context: &TokenStream, has_receiver: bool) -> TokenStream {
+fn expected(form: Form, context: &TokenStream, has_receiver: bool) -> TokenStream {
     let raise_message = || {
         raise(
             context,
@@ -171,7 +168,7 @@ pub fn expected(form: Form, context: &TokenStream, has_receiver: bool) -> TokenS
 }
 
 /// The bounds the table gives for `form`, in order.
-pub fn expected_bounds(form: Form, has_receiver: bool) -> Vec<String> {
+fn expected_bounds(form: Form, has_receiver: bool) -> Vec<String> {
     let wrap = || message_bound("CanWrapError", has_receiver);
     match form {
         Form::RaiseMacro | Form::RaiseMacroInExpr => {

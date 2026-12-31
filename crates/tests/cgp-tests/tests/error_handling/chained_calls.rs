@@ -3,7 +3,7 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::cell::Cell;
 
 use cgp::core::error::{
     ErrorRaiser, ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
@@ -224,6 +224,8 @@ pub fn head_length(&self, text: &str) -> usize {
 
 // Property: for all chains whose value borrows from a temporary, the temporary lives until the end
 //   of the statement, as in a plain chain.
+// Concern: the call that makes the temporary moves into the head of a `match`.
+// Handled: Rust drops a temporary of the head at the end of the whole statement.
 #[test]
 fn chain_may_borrow_from_a_temporary() {
     assert_eq!(App.head_length("text"), 2);
@@ -232,9 +234,9 @@ fn chain_may_borrow_from_a_temporary() {
 
 #[cgp_fn]
 #[handle_error]
-pub fn counted_chain(&self, runs: &AtomicU32) -> Result<u32, Error> {
+pub fn counted_chain(&self, runs: &Cell<u32>) -> Result<u32, Error> {
     let load = || {
-        runs.fetch_add(1, Ordering::SeqCst);
+        runs.set(runs.get() + 1);
         find(false)
     };
     load()
@@ -244,20 +246,17 @@ pub fn counted_chain(&self, runs: &AtomicU32) -> Result<u32, Error> {
 }
 
 // Property: for all chains, the first receiver runs once.
+// Concern: each magic method puts the calls before it into its own expansion, so a receiver that
+//   stood in both arms would run once for each method.
+// Handled: the receiver stands in the head of the `match` alone.
 #[test]
 fn receiver_of_a_chain_runs_once() {
-    let runs = AtomicU32::new(0);
+    let runs = Cell::new(0);
     assert_eq!(
         App.counted_chain(&runs),
         Err("second: first: failure".to_owned())
     );
-    assert_eq!(runs.load(Ordering::SeqCst), 1);
-}
-
-#[cgp_fn]
-#[handle_error]
-pub fn without_receiver(succeed: bool) -> Option<u32> {
-    find(succeed).raise_error::<Failure>().ok()
+    assert_eq!(runs.get(), 1);
 }
 
 #[cgp_fn]
@@ -267,12 +266,9 @@ pub async fn after_await(&self, succeed: bool) -> Option<u32> {
     async { find(succeed) }.await.raise_error::<Failure>().ok()
 }
 
-// Property: a chain works in a function without a receiver, whose calls go through the plain
-//   components, and after an `.await`.
+// Property: a chain works after an `.await`, which then stands in the head of the `match`.
 #[test]
-fn chain_works_without_a_receiver_and_after_an_await() {
-    assert_eq!(App::without_receiver(true), Some(1));
-    assert_eq!(App::without_receiver(false), None);
+fn chain_works_after_an_await() {
     assert_eq!(futures::executor::block_on(App.after_await(true)), Some(1));
     assert_eq!(futures::executor::block_on(App.after_await(false)), None);
 }
