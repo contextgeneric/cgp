@@ -1,4 +1,4 @@
-//! `#[cfg]` on a module type reaches its hidden item, its alias, its associated type, and the
+//! `#[cfg]` on a module type reaches its inner item, its alias, its associated type, and the
 //! type's value on the impl, and `#[cfg]` on a function without predicates reaches its method in
 //! the trait and the impl, so an item behind a configuration that is off disappears whole.
 //!

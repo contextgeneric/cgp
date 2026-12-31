@@ -1,8 +1,8 @@
 //! A `&str` implicit argument reads any `AsRef<str>` field.
 //!
-//! The argument lowers to a `HasField<Tag, Value: AsRef<str> + 'static>` bound and
-//! reads the field with `.as_ref()`, so a `String`, a `&str`, or a `Cow<str>` field
-//! all work, and none of them needs an allocator.
+//! The argument lowers to a `HasField<Tag, Value: AsRef<str>>` bound and reads the
+//! field with `.as_ref()`, so a `String`, a `&str`, or a `Cow<str>` field all work, and
+//! none of them needs an allocator.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/implicit.md.
 

@@ -113,7 +113,7 @@ impl HasQuantityType for App {
 
 // Concern: a bound on the module type `Self::Amount` in the impl that defines it overflows
 //   (`E0275`).
-// Handled: rewrite_self_projections turns the owner of the bound into the type's alias.
+// Handled: the rewrite of the impls' predicates turns the owner of the bound into the type's alias.
 // Property: a public and a private module type give their own field.
 // Reaches: the context has a `quantity` of its own.
 #[test]

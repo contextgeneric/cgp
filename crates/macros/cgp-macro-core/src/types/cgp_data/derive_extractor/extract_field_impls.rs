@@ -7,7 +7,7 @@ use crate::types::cgp_data::{get_variant_type, index_to_generic_ident, to_generi
 use crate::types::field::Symbol;
 
 /// Emit one `ExtractField` impl per variant on the partial enum, in scope only
-/// when that variant's marker is `IsPresent`: it returns `Ok(value)` on a match
+/// when that variant's marker is `IsPresent`: it returns `Ok` with the payload on a match
 /// and `Err(remainder)` — the same partial enum with that variant flipped to
 /// `IsVoid` — on a miss. `is_ref` selects the borrowed partial enum.
 pub fn derive_extract_field_impls(
@@ -62,8 +62,8 @@ pub fn derive_extract_field_impls(
                 output_generic_args.push(generic_arg);
 
                 match_arms.push(parse_internal! {
-                    #extractor_ident :: #variant_ident ( value ) => {
-                        Err(#extractor_ident :: #variant_ident ( value ))
+                    #extractor_ident :: #variant_ident ( __value__ ) => {
+                        ::core::result::Result::Err(#extractor_ident :: #variant_ident ( __value__ ))
                     }
                 });
             } else {
@@ -71,8 +71,8 @@ pub fn derive_extract_field_impls(
                 output_generic_args.push(parse_internal! { #IsVoid });
 
                 match_arms.push(parse_internal! {
-                    #extractor_ident :: #variant_ident ( value ) => {
-                        Ok( value )
+                    #extractor_ident :: #variant_ident ( __value__ ) => {
+                        ::core::result::Result::Ok( __value__ )
                     }
                 });
             }
@@ -109,7 +109,7 @@ pub fn derive_extract_field_impls(
 
                 type Remainder = #output_type;
 
-                fn extract_field(self, _tag: ::core::marker::PhantomData< #tag_type >) -> Result<
+                fn extract_field(self, _tag: ::core::marker::PhantomData< #tag_type >) -> ::core::result::Result<
                     <Self as #ExtractField< #tag_type >>::Value,
                     <Self as #ExtractField< #tag_type >>::Remainder,
                 > {

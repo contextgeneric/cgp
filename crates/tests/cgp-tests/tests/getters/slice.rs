@@ -1,5 +1,5 @@
 //! `#[cgp_getter]` returning `&[u8]`: the getter reads any field whose type is
-//! `AsRef<[u8]> + 'static` (e.g. `Vec<u8>`) and calls `.as_ref()`, so an owned
+//! `AsRef<[u8]>` (e.g. `Vec<u8>`) and calls `.as_ref()`, so an owned
 //! byte buffer is exposed as a slice. The context binds the source field via
 //! `UseField`.
 //!
@@ -90,7 +90,7 @@ snapshot_cgp_getter! {
         where
             __Context__: HasField<
                 Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
-                Value: ::core::convert::AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
         {
             fn foo(__context__: &__Context__) -> &[u8] {
@@ -108,12 +108,13 @@ snapshot_cgp_getter! {
         where
             __Context__: HasField<
                 Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
-                Value: ::core::convert::AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
         {}
         impl<__Context__, __Tag__> FooGetter<__Context__> for UseField<__Tag__>
         where
-            __Context__: HasField<__Tag__, Value: ::core::convert::AsRef<[u8]> + 'static>,
+            __Context__: HasField<__Tag__, Value: ::core::convert::AsRef<[u8]>>,
+            __Tag__: 'static,
         {
             fn foo(__context__: &__Context__) -> &[u8] {
                 ::core::convert::AsRef::as_ref(
@@ -124,15 +125,17 @@ snapshot_cgp_getter! {
         impl<__Context__, __Tag__> IsProviderFor<FooGetterComponent, __Context__, ()>
         for UseField<__Tag__>
         where
-            __Context__: HasField<__Tag__, Value: ::core::convert::AsRef<[u8]> + 'static>,
+            __Context__: HasField<__Tag__, Value: ::core::convert::AsRef<[u8]>>,
+            __Tag__: 'static,
         {}
         impl<__Context__, __Provider__> FooGetter<__Context__> for WithProvider<__Provider__>
         where
             __Provider__: FieldGetter<
                 __Context__,
                 FooGetterComponent,
-                Value: AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
+            __Provider__: 'static,
         {
             fn foo(__context__: &__Context__) -> &[u8] {
                 ::core::convert::AsRef::as_ref(
@@ -149,8 +152,9 @@ snapshot_cgp_getter! {
             __Provider__: FieldGetter<
                 __Context__,
                 FooGetterComponent,
-                Value: AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
+            __Provider__: 'static,
         {}
         ")
     }

@@ -227,8 +227,8 @@ pub mod module_types {
 
     // Concern: the step's trait declares the argument as the module trait's projection, which
     //   the trait could not name without the module trait as its supertrait.
-    // Handled: QualifyModuleProjections writes `<Self as Reports>::Report` and the step's trait
-    //   takes `Reports` as its supertrait.
+    // Handled: the rewrite of a step's signature writes `<Self as Reports>::Report` and the step's
+    //   trait takes `Reports` as its supertrait.
     // Property: a step's argument of a module type takes the target's value of that type, which
     //   the step inserts unchanged.
     #[test]

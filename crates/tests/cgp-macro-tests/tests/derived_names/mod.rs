@@ -2,7 +2,7 @@
 
 use cgp_macro_core::names::{
     assoc_helper_ident, check_trait_ident, component_ident, dyn_trait_ident, getter_provider_ident,
-    hidden_type_ident, namespace_table_ident, partial_ident, partial_ref_ident, pascal_case_ident,
+    inner_module_ident, namespace_table_ident, partial_ident, partial_ref_ident, pascal_case_ident,
     private_trait_ident, type_provider_ident, walk_trait_ident,
 };
 use syn::{Ident, parse_str};
@@ -79,7 +79,7 @@ fn a_name_built_around_another_drops_its_raw_prefix() {
             (namespace_table_ident(&name), format!("__{plain}Components")),
             (partial_ident(&name), format!("__Partial{plain}")),
             (partial_ref_ident(&name), format!("__PartialRef{plain}")),
-            (hidden_type_ident(&name), format!("__{plain}")),
+            (inner_module_ident(&name), format!("{plain}_types")),
             (private_trait_ident(&name), format!("__{plain}Private")),
             (
                 walk_trait_ident(&name, &method),

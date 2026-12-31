@@ -83,7 +83,7 @@ pub fn greet_nickname(&self, #[implicit] nickname: Option<&str>) -> Option<&str>
     nickname
 }
 
-/// A module, so the build exercises `#[cgp_module]`'s hidden items, aliases, and traits.
+/// A module, so the build exercises `#[cgp_module]`'s inner items, aliases, and traits.
 #[cgp_module]
 #[use_type(HasErrorType.Error)]
 pub mod counts {

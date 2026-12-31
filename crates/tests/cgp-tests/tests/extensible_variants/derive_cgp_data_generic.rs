@@ -120,11 +120,11 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >>::Value,
             ) -> Self {
-                Self::Foo(value)
+                Self::Foo(__value__)
             }
         }
         impl<Foo, Bar, Baz> FromVariant<Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>>
@@ -134,11 +134,11 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >>::Value,
             ) -> Self {
-                Self::Bar(value)
+                Self::Bar(__value__)
             }
         }
         impl<Foo, Bar, Baz> FromVariant<Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>>
@@ -148,11 +148,11 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >>::Value,
             ) -> Self {
-                Self::Baz(value)
+                Self::Baz(__value__)
             }
         }
         ///The partial extractor for [`FooBarBazGeneric`].
@@ -211,16 +211,16 @@ snapshot_derive_cgp_data! {
             >;
             fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                 match self {
-                    Self::Foo(value) => __PartialFooBarBazGeneric::Foo(value),
-                    Self::Bar(value) => __PartialFooBarBazGeneric::Bar(value),
-                    Self::Baz(value) => __PartialFooBarBazGeneric::Baz(value),
+                    Self::Foo(__value__) => __PartialFooBarBazGeneric::Foo(__value__),
+                    Self::Bar(__value__) => __PartialFooBarBazGeneric::Bar(__value__),
+                    Self::Baz(__value__) => __PartialFooBarBazGeneric::Baz(__value__),
                 }
             }
-            fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                match extractor {
-                    __PartialFooBarBazGeneric::Foo(value) => Self::Foo(value),
-                    __PartialFooBarBazGeneric::Bar(value) => Self::Bar(value),
-                    __PartialFooBarBazGeneric::Baz(value) => Self::Baz(value),
+            fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
+                    __PartialFooBarBazGeneric::Foo(__value__) => Self::Foo(__value__),
+                    __PartialFooBarBazGeneric::Bar(__value__) => Self::Bar(__value__),
+                    __PartialFooBarBazGeneric::Baz(__value__) => Self::Baz(__value__),
                 }
             }
         }
@@ -241,9 +241,9 @@ snapshot_derive_cgp_data! {
                 &'__a__ self,
             ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                 match self {
-                    Self::Foo(value) => __PartialRefFooBarBazGeneric::Foo(value),
-                    Self::Bar(value) => __PartialRefFooBarBazGeneric::Bar(value),
-                    Self::Baz(value) => __PartialRefFooBarBazGeneric::Baz(value),
+                    Self::Foo(__value__) => __PartialRefFooBarBazGeneric::Foo(__value__),
+                    Self::Bar(__value__) => __PartialRefFooBarBazGeneric::Bar(__value__),
+                    Self::Baz(__value__) => __PartialRefFooBarBazGeneric::Baz(__value__),
                 }
             }
         }
@@ -264,9 +264,9 @@ snapshot_derive_cgp_data! {
                 &'__a__ mut self,
             ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                 match self {
-                    Self::Foo(value) => __PartialRefFooBarBazGeneric::Foo(value),
-                    Self::Bar(value) => __PartialRefFooBarBazGeneric::Bar(value),
-                    Self::Baz(value) => __PartialRefFooBarBazGeneric::Baz(value),
+                    Self::Foo(__value__) => __PartialRefFooBarBazGeneric::Foo(__value__),
+                    Self::Bar(__value__) => __PartialRefFooBarBazGeneric::Bar(__value__),
+                    Self::Baz(__value__) => __PartialRefFooBarBazGeneric::Baz(__value__),
                 }
             }
         }
@@ -297,7 +297,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >>::Value,
@@ -306,12 +306,14 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialFooBarBazGeneric::Foo(value) => Ok(value),
-                    __PartialFooBarBazGeneric::Bar(value) => {
-                        Err(__PartialFooBarBazGeneric::Bar(value))
+                    __PartialFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Ok(__value__)
                     }
-                    __PartialFooBarBazGeneric::Baz(value) => {
-                        Err(__PartialFooBarBazGeneric::Baz(value))
+                    __PartialFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Bar(__value__))
+                    }
+                    __PartialFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Baz(__value__))
                     }
                 }
             }
@@ -331,7 +333,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >>::Value,
@@ -340,12 +342,14 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialFooBarBazGeneric::Foo(value) => {
-                        Err(__PartialFooBarBazGeneric::Foo(value))
+                    __PartialFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Foo(__value__))
                     }
-                    __PartialFooBarBazGeneric::Bar(value) => Ok(value),
-                    __PartialFooBarBazGeneric::Baz(value) => {
-                        Err(__PartialFooBarBazGeneric::Baz(value))
+                    __PartialFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Baz(__value__))
                     }
                 }
             }
@@ -365,7 +369,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >>::Value,
@@ -374,13 +378,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialFooBarBazGeneric::Foo(value) => {
-                        Err(__PartialFooBarBazGeneric::Foo(value))
+                    __PartialFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Foo(__value__))
                     }
-                    __PartialFooBarBazGeneric::Bar(value) => {
-                        Err(__PartialFooBarBazGeneric::Bar(value))
+                    __PartialFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Err(__PartialFooBarBazGeneric::Bar(__value__))
                     }
-                    __PartialFooBarBazGeneric::Baz(value) => Ok(value),
+                    __PartialFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }
@@ -419,7 +425,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'F', Chars<'o', Chars<'o', Nil>>>>,
                 >>::Value,
@@ -428,12 +434,14 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefFooBarBazGeneric::Foo(value) => Ok(value),
-                    __PartialRefFooBarBazGeneric::Bar(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Bar(value))
+                    __PartialRefFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Ok(__value__)
                     }
-                    __PartialRefFooBarBazGeneric::Baz(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Baz(value))
+                    __PartialRefFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Bar(__value__))
+                    }
+                    __PartialRefFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Baz(__value__))
                     }
                 }
             }
@@ -473,7 +481,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'r', Nil>>>>,
                 >>::Value,
@@ -482,12 +490,14 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefFooBarBazGeneric::Foo(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Foo(value))
+                    __PartialRefFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Foo(__value__))
                     }
-                    __PartialRefFooBarBazGeneric::Bar(value) => Ok(value),
-                    __PartialRefFooBarBazGeneric::Baz(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Baz(value))
+                    __PartialRefFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialRefFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Baz(__value__))
                     }
                 }
             }
@@ -527,7 +537,7 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<3, Chars<'B', Chars<'a', Chars<'z', Nil>>>>,
                 >>::Value,
@@ -536,13 +546,15 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefFooBarBazGeneric::Foo(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Foo(value))
+                    __PartialRefFooBarBazGeneric::Foo(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Foo(__value__))
                     }
-                    __PartialRefFooBarBazGeneric::Bar(value) => {
-                        Err(__PartialRefFooBarBazGeneric::Bar(value))
+                    __PartialRefFooBarBazGeneric::Bar(__value__) => {
+                        ::core::result::Result::Err(__PartialRefFooBarBazGeneric::Bar(__value__))
                     }
-                    __PartialRefFooBarBazGeneric::Baz(value) => Ok(value),
+                    __PartialRefFooBarBazGeneric::Baz(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }

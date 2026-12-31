@@ -57,7 +57,7 @@ snapshot_derive_from_variant! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         6,
                         Chars<
@@ -67,7 +67,7 @@ snapshot_derive_from_variant! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Circle(value)
+                Self::Circle(__value__)
             }
         }
         impl FromVariant<
@@ -111,7 +111,7 @@ snapshot_derive_from_variant! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         9,
                         Chars<
@@ -133,7 +133,7 @@ snapshot_derive_from_variant! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Rectangle(value)
+                Self::Rectangle(__value__)
             }
         }
         ")

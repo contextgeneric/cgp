@@ -510,12 +510,12 @@ fn rejects_each_name_collision() {
     // Inputs: one case per collision that the design's *Implementation* lists, and these:
     // - type parameters named `Context` or like a module type, which expand into `E0403` or into
     //   a body that reads the parameter as the module type;
-    // - a type's own lifetime or const named like a `#[generics]` one, which the hidden item and
+    // - a type's own lifetime or const named like a `#[generics]` one, which the inner item and
     //   the alias would declare twice (`E0403`, p51);
     // - a `#[generics]` parameter named like an imported alias, plain, renamed, open, `in` another
     //   context, or `#[handle_error]`'s `Error`, which the expansion reads as the import and
     //   leaves unused (`E0091`, `E0207`);
-    // - the names `__Context__`, the hidden items' context parameter.
+    // - the names `__Context__`, the inner items' context parameter.
     // Each case sits in its smallest module, which no earlier check rejects, and the pinned
     // message names the check that fires.
     // The near-miss test beside it covers the accepted neighbours.
@@ -704,7 +704,7 @@ fn rejects_each_name_collision() {
                 }
             ),
             "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
-             `__Context__`, which names the context parameter of the module's hidden items; \
+             `__Context__`, which names the context parameter of the module's types; \
              rename it",
         ),
         (
@@ -718,7 +718,7 @@ fn rejects_each_name_collision() {
                 }
             ),
             "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
-             `__Context__`, which names the context parameter of the module's hidden items; \
+             `__Context__`, which names the context parameter of the module's types; \
              rename it",
         ),
         (
@@ -730,7 +730,7 @@ fn rejects_each_name_collision() {
                 }
             ),
             "a module type, a `#[generics]` parameter, or an imported alias cannot be named \
-             `__Context__`, which names the context parameter of the module's hidden items; \
+             `__Context__`, which names the context parameter of the module's types; \
              rename it",
         ),
         (
@@ -779,17 +779,6 @@ fn rejects_each_name_collision() {
             ),
             "a module type cannot be named `Context`, which names the context parameter of \
              the module's type aliases",
-        ),
-        (
-            "`__Amount` beside `Amount`",
-            quote!(),
-            quote!(
-                pub mod transfers {
-                    pub struct Amount;
-                    pub struct __Amount;
-                }
-            ),
-            "`__Amount` is the hidden name the module gives the type `Amount`; rename it",
         ),
         (
             "a method generic named like a module type",

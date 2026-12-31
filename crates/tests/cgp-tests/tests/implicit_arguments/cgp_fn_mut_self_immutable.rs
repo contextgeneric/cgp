@@ -37,7 +37,7 @@ snapshot_cgp_fn! {
                             Chars<'r', Chars<'e', Chars<'f', Chars<'i', Chars<'x', Nil>>>>>,
                         >,
                     >,
-                    Value: ::core::convert::AsRef<str> + 'static,
+                    Value: ::core::convert::AsRef<str>,
                 >
                 + HasField<
                     Symbol<
@@ -47,7 +47,7 @@ snapshot_cgp_fn! {
                             Chars<'u', Chars<'f', Chars<'f', Chars<'i', Chars<'x', Nil>>>>>,
                         >,
                     >,
-                    Value: ::core::convert::AsRef<str> + 'static,
+                    Value: ::core::convert::AsRef<str>,
                 >,
         {
             fn format_label(&mut self) -> String {

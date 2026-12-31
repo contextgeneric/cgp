@@ -68,14 +68,14 @@ snapshot_derive_extract_field! {
             type Extractor = __PartialShape<IsPresent, IsPresent>;
             fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                 match self {
-                    Self::Circle(value) => __PartialShape::Circle(value),
-                    Self::Rectangle(value) => __PartialShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialShape::Rectangle(__value__),
                 }
             }
-            fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                match extractor {
-                    __PartialShape::Circle(value) => Self::Circle(value),
-                    __PartialShape::Rectangle(value) => Self::Rectangle(value),
+            fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
+                    __PartialShape::Circle(__value__) => Self::Circle(__value__),
+                    __PartialShape::Rectangle(__value__) => Self::Rectangle(__value__),
                 }
             }
         }
@@ -87,8 +87,8 @@ snapshot_derive_extract_field! {
                 &'__a__ self,
             ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                 match self {
-                    Self::Circle(value) => __PartialRefShape::Circle(value),
-                    Self::Rectangle(value) => __PartialRefShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialRefShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialRefShape::Rectangle(__value__),
                 }
             }
         }
@@ -100,8 +100,8 @@ snapshot_derive_extract_field! {
                 &'__a__ mut self,
             ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                 match self {
-                    Self::Circle(value) => __PartialRefShape::Circle(value),
-                    Self::Rectangle(value) => __PartialRefShape::Rectangle(value),
+                    Self::Circle(__value__) => __PartialRefShape::Circle(__value__),
+                    Self::Rectangle(__value__) => __PartialRefShape::Rectangle(__value__),
                 }
             }
         }
@@ -137,7 +137,7 @@ snapshot_derive_extract_field! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -158,8 +158,10 @@ snapshot_derive_extract_field! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => Ok(value),
-                    __PartialShape::Rectangle(value) => Err(__PartialShape::Rectangle(value)),
+                    __PartialShape::Circle(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialShape::Rectangle(__value__) => {
+                        ::core::result::Result::Err(__PartialShape::Rectangle(__value__))
+                    }
                 }
             }
         }
@@ -208,7 +210,7 @@ snapshot_derive_extract_field! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         9,
@@ -253,8 +255,10 @@ snapshot_derive_extract_field! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialShape::Circle(value) => Err(__PartialShape::Circle(value)),
-                    __PartialShape::Rectangle(value) => Ok(value),
+                    __PartialShape::Circle(__value__) => {
+                        ::core::result::Result::Err(__PartialShape::Circle(__value__))
+                    }
+                    __PartialShape::Rectangle(__value__) => ::core::result::Result::Ok(__value__),
                 }
             }
         }
@@ -281,7 +285,7 @@ snapshot_derive_extract_field! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -302,9 +306,9 @@ snapshot_derive_extract_field! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => Ok(value),
-                    __PartialRefShape::Rectangle(value) => {
-                        Err(__PartialRefShape::Rectangle(value))
+                    __PartialRefShape::Circle(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialRefShape::Rectangle(__value__) => {
+                        ::core::result::Result::Err(__PartialRefShape::Rectangle(__value__))
                     }
                 }
             }
@@ -356,7 +360,7 @@ snapshot_derive_extract_field! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         9,
@@ -401,8 +405,12 @@ snapshot_derive_extract_field! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefShape::Circle(value) => Err(__PartialRefShape::Circle(value)),
-                    __PartialRefShape::Rectangle(value) => Ok(value),
+                    __PartialRefShape::Circle(__value__) => {
+                        ::core::result::Result::Err(__PartialRefShape::Circle(__value__))
+                    }
+                    __PartialRefShape::Rectangle(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }

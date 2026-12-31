@@ -1,17 +1,18 @@
 //! Each module type in a function takes the form its position and its kind need.
 
-use cgp_macro_core::types::cgp_module::RewriteInFunctions;
+use cgp_macro_core::types::cgp_module::RewriteModuleTypes;
 use syn::visit_mut::VisitMut;
 use syn::{Item, ItemFn, parse_quote};
 
 use super::{module_names, text};
 
-// Property: the postcondition of `RewriteInFunctions`, in a module without `#[generics]`, for each
-//   position of the design report's "Rewriting module types" and each kind of module type:
+// Property: the postcondition of `RewriteModuleTypes::in_functions`, in a module without
+//   `#[generics]`, for each position of the design report's "Rewriting module types" and each kind
+//   of module type:
 //   - in a signature, a `where` clause, a `let`, a closure, or a turbofish: `Self::T` for a `pub`
 //     type, `T<Self>` for a private type with parameters, and `T` for a private type without;
-//   - in an expression or a pattern path: `__T` for a struct or an enum with parameters, and `T`
-//     for a type without.
+//   - in an expression or a pattern path: `transfers_types::T` for a struct or an enum with
+//     parameters, and `T` for a type without.
 // Inputs: `Amount` (`pub`, parameters), `Mismatch` (private enum, parameters), `Marker` (`pub`,
 //   none), and `Note` (private, none), each in every position the table lists, with a generic
 //   module type's arguments; the expected function is written from the table.
@@ -76,25 +77,25 @@ fn module_types_take_the_form_of_their_position_and_kind() {
         }
     };
 
-    RewriteInFunctions { names: &names }.visit_item_fn_mut(&mut function);
+    RewriteModuleTypes::in_functions(&names).visit_item_fn_mut(&mut function);
 
     let expected: ItemFn = parse_quote! {
         fn check<T>(&self, amount: Self::Amount, mismatch: &Mismatch<Self>, marker: Self::Marker, note: Note) -> Vec<Self::Tagged<Self::Amount>>
         where
             T: Into<Self::Amount> + From<Mismatch<Self> > + From<Self::Marker> + From<Note>,
         {
-            let built: Self::Amount = __Amount { currency: amount.currency };
-            let pair = __Mismatch::Pair(built.currency, built.currency);
-            let empty = __Mismatch::Empty;
+            let built: Self::Amount = transfers_types::Amount { currency: amount.currency };
+            let pair = transfers_types::Mismatch::Pair(built.currency, built.currency);
+            let empty = transfers_types::Mismatch::Empty;
             let marker: Self::Marker = Marker;
             let note: Note = Note;
             let tagged = Vec::<Self::Tagged<Mismatch<Self> > >::new();
             let make = |marker: Self::Marker| -> Note { note };
             match mismatch {
-                __Mismatch::Pair(a, b) => {}
-                __Mismatch::Empty => {}
+                transfers_types::Mismatch::Pair(a, b) => {}
+                transfers_types::Mismatch::Empty => {}
             }
-            let __Amount { currency } = built;
+            let transfers_types::Amount { currency } = built;
             let Marker = marker;
             Vec::new()
         }

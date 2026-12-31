@@ -13,9 +13,9 @@ use crate::types::attributes::{BuilderAttribute, FunctionAttributes, add_error_i
 use crate::types::blanket_trait::{AssocType, LoweredMethod};
 use crate::types::cgp_module::{
     CONTEXT_MENTION, ModuleAttributes, ModuleBuilderStep, ModuleItems, ModuleTypeItem,
-    ModuleTypeNames, PreprocessedItemCgpModule, ReservedNames, RewriteInFunctions,
-    RewriteInImplPredicates, capture_module_generics, collect_type_mentions, context_alias,
-    hidden_item, infer_module_type_params, module_type_in_impls, parse_type_bounds,
+    ModuleTypeNames, PreprocessedItemCgpModule, ReservedNames, RewriteModuleTypes,
+    capture_module_generics, collect_type_mentions, context_alias, infer_module_type_params,
+    inner_item, module_type_in_impls, parse_type_bounds, plain_item,
     reject_conflicting_implicit_fields, reject_implicit_method_generics, reject_item_attributes,
     reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
     reject_restricted_visibility,
@@ -87,18 +87,20 @@ impl ItemCgpModule {
         }
         reject_conflicting_implicit_fields(&implicit_bounds)?;
 
-        let names = module_type_names(&items.types, &attributes);
+        let names = module_type_names(&mod_ident, &items.types, &attributes);
         let context_specs = attributes
             .function
             .use_type
             .resolved_specs_for(&parse_quote!(Context))?;
 
+        let mut inner_items = Vec::new();
         let mut type_items = Vec::new();
         let mut assoc_types = Vec::new();
         let mut bounds_predicates = Vec::new();
 
         for item in &items.types {
-            type_items.extend(hidden_item(item, &names));
+            inner_items.extend(inner_item(item, &names));
+            type_items.extend(plain_item(item, &names));
             type_items.extend(context_alias(item, &context_specs, &names).map(Into::into));
 
             if item.is_public() {
@@ -155,6 +157,7 @@ impl ItemCgpModule {
             generics,
             impl_generics,
             uses: items.uses,
+            inner_items,
             type_items,
             assoc_types,
             bounds_predicates,
@@ -169,10 +172,14 @@ impl ItemCgpModule {
     }
 }
 
-/// The module types' names, with the parameters inferred from what each one mentions: `Self`, the
-/// imported aliases, and the type and const `#[generics]` parameters, whose capture follows; the
-/// module's lifetimes reach every type through `ModuleTypeNames::new`.
-fn module_type_names(types: &[ModuleTypeItem], attributes: &ModuleAttributes) -> ModuleTypeNames {
+/// The names of the types of the module `module`, with the parameters inferred from what each one
+/// mentions: `Self`, the imported aliases, and the type and const `#[generics]` parameters, whose
+/// capture follows; the module's lifetimes reach every type through `ModuleTypeNames::new`.
+fn module_type_names(
+    module: &Ident,
+    types: &[ModuleTypeItem],
+    attributes: &ModuleAttributes,
+) -> ModuleTypeNames {
     let aliases = attributes
         .function
         .use_type
@@ -198,7 +205,7 @@ fn module_type_names(types: &[ModuleTypeItem], attributes: &ModuleAttributes) ->
     let inferred =
         capture_module_generics(infer_module_type_params(&mentions, &order), &type_generics);
 
-    ModuleTypeNames::new(types, &inferred, &attributes.generics)
+    ModuleTypeNames::new(module, types, &inferred, &attributes.generics)
 }
 
 /// A `pub` module type's associated type, with its value on the impls, and its `#[bounds]`
@@ -276,7 +283,7 @@ impl LoweredFunctions {
     ) -> syn::Result<()> {
         let mut item_fn = item_fn.clone();
         let builder = take_builder_attribute(&mut item_fn.attrs)?;
-        RewriteInFunctions { names }.visit_item_fn_mut(&mut item_fn);
+        RewriteModuleTypes::in_functions(names).visit_item_fn_mut(&mut item_fn);
 
         let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
         implicit_args.prepend_to_block(&mut item_fn.block)?;
@@ -394,7 +401,7 @@ fn trait_attributes(
     names: &ModuleTypeNames,
 ) -> FunctionAttributes {
     let mut attributes = attributes.clone();
-    let mut rewrite = RewriteInFunctions { names };
+    let mut rewrite = RewriteModuleTypes::in_functions(names);
 
     for bound in attributes.extend.iter_mut() {
         rewrite.visit_type_param_bound_mut(bound);
@@ -411,7 +418,7 @@ fn trait_attributes(
 /// `Self::Amount` there makes the impl depend on itself (`E0275`).
 fn impl_attributes(attributes: &FunctionAttributes, names: &ModuleTypeNames) -> FunctionAttributes {
     let mut attributes = attributes.clone();
-    let mut rewrite = RewriteInImplPredicates { names };
+    let mut rewrite = RewriteModuleTypes::in_impl_bounds(names);
 
     for bound in attributes
         .extend

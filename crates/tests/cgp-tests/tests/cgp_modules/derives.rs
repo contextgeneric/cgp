@@ -1,4 +1,4 @@
-//! Derives on a module type bound its abstract types, not the context: the hidden item takes the
+//! Derives on a module type bound its abstract types, not the context: the struct takes the
 //! abstract types as its parameters, so a context that implements neither `Clone` nor `Debug`
 //! still holds, clones, and prints a module type whose abstract types do.
 //!
@@ -37,7 +37,7 @@ delegate_components! {
 //   whatever C implements.
 // Concern: a module type parameterized by the context, as `Price<C>`, would take the derives'
 //   bounds on C itself.
-// Handled: the hidden item is `__Price<Currency>`, so the derives bound only `Currency`.
+// Handled: the struct is `prices_types::Price<Currency>`, so the derives bound only `Currency`.
 // Relies on: the inference of module-type parameters, which `cgp-macro-tests`' `module_types`
 //   target checks.
 // Reaches: `App` implements neither `Clone` nor `Debug`, so a derive that bounded the context would
@@ -50,5 +50,17 @@ fn derives_bound_the_abstract_types_not_the_context() {
     };
     let copy = price.clone();
     assert_eq!(copy, price);
-    assert!(format!("{price:?}").contains("EUR"));
+}
+
+// Property: for all module types `T`, a derived `Debug` prints the name that the author gave `T`.
+#[test]
+fn a_derived_debug_prints_the_written_name() {
+    let price = Price::<App> {
+        currency: "EUR".into(),
+        cents: 250,
+    };
+    assert_eq!(
+        format!("{price:?}"),
+        r#"Price { currency: "EUR", cents: 250 }"#
+    );
 }

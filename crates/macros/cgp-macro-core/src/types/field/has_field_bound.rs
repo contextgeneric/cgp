@@ -7,6 +7,11 @@ use crate::exports::{HasField, HasFieldMut, OptionAsRef};
 use crate::types::getter::FieldMode;
 
 /// The `HasField` or `HasFieldMut` bound a field read requires.
+///
+/// A bound that lends part of the field, as `Value: AsRef<[T]>` does, names a type that the
+/// compiler knows only by the context and the tag. Lending from `&Context` needs that type to
+/// outlive the borrow, which holds for a concrete tag. An impl over a generic tag has to bound the
+/// tag by `'static`, and never the field, which may hold a borrow.
 pub struct HasFieldBound {
     /// The field's type.
     pub field_type: Type,
@@ -30,12 +35,12 @@ impl ToTokens for HasFieldBound {
         let output = if field_mut.is_none() {
             if let FieldMode::Slice = field_mode {
                 quote! {
-                    #HasField< #tag_type, Value: ::core::convert::AsRef< [ #field_type ] > + 'static >
+                    #HasField< #tag_type, Value: ::core::convert::AsRef< [ #field_type ] > >
                 }
             } else if let FieldMode::OptionStr = field_mode {
                 if field_type.to_token_stream().to_string() == "str" {
                     quote! {
-                        #HasField< #tag_type, Value: #OptionAsRef< str > + 'static >
+                        #HasField< #tag_type, Value: #OptionAsRef< str > >
                     }
                 } else {
                     quote! {
@@ -45,12 +50,9 @@ impl ToTokens for HasFieldBound {
             } else if let FieldMode::Str = field_mode {
                 if field_type.to_token_stream().to_string() == "str" {
                     // An `#[implicit]` argument borrows any `AsRef<str>` field, so a
-                    // `String`, a `Cow<str>`, or a `Box<str>` field all work. The
-                    // `'static` bound mirrors the slice case: the generated impl
-                    // names the associated type in a `where` clause, which needs it
-                    // to outlive the impl.
+                    // `String`, a `Cow<str>`, or a `Box<str>` field all work.
                     quote! {
-                        #HasField< #tag_type, Value: ::core::convert::AsRef< str > + 'static >
+                        #HasField< #tag_type, Value: ::core::convert::AsRef< str > >
                     }
                 } else {
                     // A getter keeps the field type itself, because its bound is also
@@ -67,7 +69,7 @@ impl ToTokens for HasFieldBound {
         } else if let FieldMode::Str = field_mode {
             if field_type.to_token_stream().to_string() == "str" {
                 quote! {
-                    #HasFieldMut< #tag_type, Value: ::core::convert::AsMut< str > + 'static >
+                    #HasFieldMut< #tag_type, Value: ::core::convert::AsMut< str > >
                 }
             } else {
                 quote! {
@@ -79,7 +81,7 @@ impl ToTokens for HasFieldBound {
             // implement `AsMut<[T]>` — the mutable mirror of the shared slice's
             // `AsRef<[T]>` bound.
             quote! {
-                #HasFieldMut< #tag_type, Value: ::core::convert::AsMut< [ #field_type ] > + 'static >
+                #HasFieldMut< #tag_type, Value: ::core::convert::AsMut< [ #field_type ] > >
             }
         } else {
             quote! {

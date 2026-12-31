@@ -2,10 +2,10 @@ pub mod capture_takes_every_module_generic;
 pub mod context_aliases;
 pub mod function_rewrite_by_position;
 pub mod generic_aliases_take_their_arguments;
-pub mod hidden_items;
 pub mod impl_predicates_name_aliases;
 pub mod inference_matches_reachability;
 pub mod inference_orders_generics_after_aliases;
+pub mod inner_items;
 pub mod lifetime_and_const_generics;
 pub mod mentions_by_position;
 pub mod mentions_of_generic_module_types;
@@ -43,8 +43,8 @@ pub fn mentions(name: &str, params: &[&str], module_types: &[&str]) -> TypeMenti
     }
 }
 
-/// The module types of `items`, and their names with the parameters `params` gives each, so a
-/// rewrite's test fixes the parameters without running the inference.
+/// The module types of `items` in a module `transfers`, and their names with the parameters
+/// `params` gives each, so a rewrite's test fixes the parameters without running the inference.
 pub fn module_names(
     items: &[Item],
     params: &[(&str, &[&str])],
@@ -76,7 +76,7 @@ pub fn module_names_with_generics(
         .iter()
         .map(|param| syn::parse_str(param).expect("a generic parameter"))
         .collect();
-    let names = ModuleTypeNames::new(&types, &params, &module_generics);
+    let names = ModuleTypeNames::new(&ident("transfers"), &types, &params, &module_generics);
     (types, names)
 }
 

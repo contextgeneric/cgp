@@ -58,7 +58,7 @@ pub fn derive_update_field_impls(
                     __M2__: #MapType
                 });
 
-                builder_fields.push(field_value_expr(field_member, quote! { value })?);
+                builder_fields.push(field_value_expr(field_member, quote! { __value__ })?);
             }
         }
 
@@ -90,7 +90,7 @@ pub fn derive_update_field_impls(
                 fn update_field(
                     self,
                     _tag: ::core::marker::PhantomData< #tag_type >,
-                    value: __M2__::Map<Self::Value>,
+                    __value__: __M2__::Map<Self::Value>,
                 ) -> (__M1__::Map<Self::Value>, Self::Output) {
                     (
                         self. #member,

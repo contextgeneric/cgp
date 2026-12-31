@@ -34,7 +34,7 @@ snapshot_cgp_fn! {
                 + for<'__log> CanLogWithContext<AnyLogLevel, LogEvent<'__log>>,
             Self: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {
             fn report(&self, level: AnyLogLevel, peer: (u8, u8)) {

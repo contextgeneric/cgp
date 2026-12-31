@@ -71,17 +71,17 @@ fn aliases_project_the_abstract_types_on_context() {
         Some(parse_quote! {
             /// An amount.
             #[cfg(feature = "money")]
-            pub type Amount<Context> = __Amount<
+            pub type Amount<Context> = transfers_types::Amount<
                 <Context as HasCurrencyType>::Currency,
                 <Context as HasQuantityType>::Quantity
             >;
         }),
         Some(parse_quote! {
-            pub type Tagged<Context, T> = __Tagged<<Context as HasQuantityType>::Quantity, T>;
+            pub type Tagged<Context, T> = transfers_types::Tagged<<Context as HasQuantityType>::Quantity, T>;
         }),
         Some(parse_quote! {
             #[allow(dead_code)]
-            type Ledger<'a, Context> = __Ledger<
+            type Ledger<'a, Context> = transfers_types::Ledger<
                 'a,
                 <Context as HasCurrencyType>::Currency,
                 <Context as HasQuantityType>::Quantity
@@ -90,13 +90,13 @@ fn aliases_project_the_abstract_types_on_context() {
         Some(parse_quote! {
             pub type Limit<Context> = (
                 <Context as HasCurrencyType>::Currency,
-                __Amount<<Context as HasCurrencyType>::Currency, <Context as HasQuantityType>::Quantity>
+                transfers_types::Amount<<Context as HasCurrencyType>::Currency, <Context as HasQuantityType>::Quantity>
             );
         }),
         Some(parse_quote! {
             pub type Window<Context> = Option<(
                 <Context as HasCurrencyType>::Currency,
-                __Amount<<Context as HasCurrencyType>::Currency, <Context as HasQuantityType>::Quantity>
+                transfers_types::Amount<<Context as HasCurrencyType>::Currency, <Context as HasQuantityType>::Quantity>
             )>;
         }),
         None,

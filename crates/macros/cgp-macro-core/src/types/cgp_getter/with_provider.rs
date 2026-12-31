@@ -84,7 +84,7 @@ impl ItemCgpGetter {
         let provider_constraint = if field.receiver_mut.is_none() {
             if let FieldMode::Slice = field.field_mode {
                 quote! {
-                    #FieldGetter< #receiver_type, #component_name, Value: AsRef< [ #field_type ] > + 'static >
+                    #FieldGetter< #receiver_type, #component_name, Value: ::core::convert::AsRef< [ #field_type ] > >
                 }
             } else {
                 quote! {
@@ -93,7 +93,7 @@ impl ItemCgpGetter {
             }
         } else if let FieldMode::Slice = field.field_mode {
             quote! {
-                #MutFieldGetter< #receiver_type, #component_name, Value: AsMut< [ #field_type ] > + 'static >
+                #MutFieldGetter< #receiver_type, #component_name, Value: ::core::convert::AsMut< [ #field_type ] > >
             }
         } else {
             quote! {
@@ -114,6 +114,14 @@ impl ItemCgpGetter {
         where_clause.predicates.push(parse_internal! {
             #provider_ident : #provider_constraint
         });
+
+        // The slice lent from the provider's `Value` has to outlive the borrow of the context,
+        // which the compiler concludes only from a provider that outlives it too.
+        if let FieldMode::Slice = field.field_mode {
+            where_clause.predicates.push(parse_internal! {
+                #provider_ident : 'static
+            });
+        }
 
         let (_, type_generics, _) = provider_trait.generics.split_for_impl();
         let (impl_generics, _, _) = provider_generics.split_for_impl();

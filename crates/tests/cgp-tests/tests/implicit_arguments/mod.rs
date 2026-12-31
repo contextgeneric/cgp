@@ -2,6 +2,7 @@
 
 // `#[cgp_fn]` expansion snapshots (this concept owns them): how `#[implicit]`
 // arguments become `HasField` or getter bounds and field reads.
+pub mod borrowed_context_fields;
 pub mod cgp_fn_calling_fn;
 pub mod cgp_fn_custom_trait_name;
 pub mod cgp_fn_greet;

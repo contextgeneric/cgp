@@ -60,8 +60,8 @@ pub fn derive_has_extractor_impl(
                 }
             }
 
-            fn from_extractor(extractor: <Self as #HasExtractor>::Extractor) -> Self {
-                match extractor {
+            fn from_extractor(__extractor__: <Self as #HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
                     #(#from_match_arms)*
                 }
             }

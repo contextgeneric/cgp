@@ -75,7 +75,7 @@ delegate_components! {
 // Concern: the alias `Price<Context>` would ignore `Context`, since its body projects on `Bank`
 //   (`E0091`).
 // Handled: every capturing type takes `Context`, and `Price` names it as `PhantomData<Self>`, which
-//   its hidden item takes as `__Context__`, as the module-generics design leaves to the user.
+//   its inner item takes as `__Context__`, as the module-generics design leaves to the user.
 // Property: a context without the abstract type builds a price in the bank's currency.
 // Relies on: `UseTypeAttributes::resolved_specs_for`, which keeps the `in Bank` projection.
 // Reaches: `App` declares no currency type, so only the projection on `Bank` types `Price<App>`,

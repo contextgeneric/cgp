@@ -24,6 +24,7 @@ pub mod string_auto;
 // getter component, its return-type shapes, and its `provider`/`name` overrides.
 pub mod assoc_type_getter;
 pub mod assoc_type_self_referential;
+pub mod borrowed_context_fields;
 pub mod copy;
 pub mod copy_concern;
 pub mod mref;

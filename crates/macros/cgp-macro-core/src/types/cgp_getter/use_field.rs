@@ -8,7 +8,7 @@ use crate::exports::UseField;
 use crate::functions::parse_internal;
 use crate::types::cgp_getter::{GetterField, ItemCgpGetter, ReceiverMode};
 use crate::types::field::HasFieldBound;
-use crate::types::getter::{ContextArg, derive_getter_method};
+use crate::types::getter::{ContextArg, FieldMode, derive_getter_method};
 use crate::types::provider_impl::ItemProviderImpl;
 use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
@@ -103,6 +103,13 @@ impl ItemCgpGetter {
         where_clause.predicates.push(parse_internal! {
             #receiver_type: #field_constraints
         });
+
+        // A lent slice needs the generic tag to outlive the borrow, as `HasFieldBound` explains.
+        if let FieldMode::Slice = field.field_mode {
+            where_clause.predicates.push(parse_internal! {
+                #tag_type: 'static
+            });
+        }
 
         let (_, type_generics, _) = provider_trait.generics.split_for_impl();
         let (impl_generics, _, _) = provider_generics.split_for_impl();
