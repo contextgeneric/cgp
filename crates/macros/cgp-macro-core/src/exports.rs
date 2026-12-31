@@ -14,6 +14,7 @@ export_constructs! {
     RedirectLookup,
     DelegateComponent,
     IsProviderFor,
+    IsTypeComponent,
     CanUseComponent,
     UseContext,
     UseType,

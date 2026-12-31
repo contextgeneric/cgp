@@ -1,7 +1,7 @@
 pub use cgp_base::macro_prelude::{ConcatPath, FormattedArguments, PathCons};
 pub use cgp_component::{
-    AsDyn, CanUseComponent, DelegateComponent, IsProviderFor, RedirectLookup, UseContext,
-    UseDispatch, UseDyn, UseFields, WithProvider,
+    AsDyn, CanUseComponent, DelegateComponent, IsProviderFor, IsTypeComponent, RedirectLookup,
+    UseContext, UseDispatch, UseDyn, UseFields, WithProvider,
 };
 pub use cgp_error::{
     CanRaiseError, CanRaiseErrorWithContext, CanWrapError, CanWrapErrorWithContext, HasErrorType,
