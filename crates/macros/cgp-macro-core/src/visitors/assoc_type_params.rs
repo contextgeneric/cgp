@@ -1,13 +1,16 @@
 use syn::visit_mut::{VisitMut, visit_type_mut};
 use syn::{Ident, PathArguments, Type, TypePath};
 
-/// Removes a `Self::` prefix from the associated items the block declares.
-pub struct RemoveSelfPathVisitor<'a> {
-    /// The associated items to strip the prefix from.
+use crate::names::assoc_type_param_ident;
+
+/// Writes the parameter of an associated type in place of its `Self::` path, for the types that the
+/// block declares: `__ErrorType__` for `Self::Error`.
+pub struct AssocTypeParamsVisitor<'a> {
+    /// The associated types that have a parameter.
     pub assoc_idents: &'a [Ident],
 }
 
-impl VisitMut for RemoveSelfPathVisitor<'_> {
+impl VisitMut for AssocTypeParamsVisitor<'_> {
     fn visit_type_mut(&mut self, node: &mut Type) {
         if let Type::Path(TypePath { qself: None, path }) = node
             && path.leading_colon.is_none()
@@ -18,6 +21,7 @@ impl VisitMut for RemoveSelfPathVisitor<'_> {
         {
             let segments = std::mem::take(&mut path.segments);
             path.segments = segments.into_iter().skip(1).collect();
+            path.segments[0].ident = assoc_type_param_ident(&path.segments[0].ident);
         }
 
         visit_type_mut(self, node);

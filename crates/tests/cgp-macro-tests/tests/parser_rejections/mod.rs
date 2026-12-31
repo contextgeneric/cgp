@@ -70,6 +70,7 @@ pub mod derive_dyn;
 pub mod derive_from_variant;
 pub mod derived_names;
 pub mod enum_macro;
+pub mod field_derives;
 pub mod getters;
 pub mod handle_error;
 pub mod handle_log;

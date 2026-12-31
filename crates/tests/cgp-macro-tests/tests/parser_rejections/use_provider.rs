@@ -1,34 +1,28 @@
-//! `#[use_provider]` binds exactly one inner provider per attribute, so a
-//! comma-separated list of provider-and-trait pairs does not parse.
+//! `#[use_provider]` takes a comma-separated list, as `#[uses]` and
+//! `#[use_type]` do, and `+` continues the bounds of one provider.
 //!
-//! The attribute's own argument ends in a `+`-separated bound list, which is
-//! consumed to the end of the input. A comma after the first pair therefore lands
-//! where the bound parser expects a `+`, and the whole attribute is rejected —
-//! which makes this attribute the exception to the one-attribute-comma-separated
-//! convention `#[uses]` and `#[use_type]` follow. Binding several inner providers
-//! means stacking one attribute per provider.
+//! A provider without a colon is rejected, since the attribute has no trait to
+//! require of it. The expansion of an accepted list is pinned in the
+//! `higher_order_providers` target of `cgp-tests`.
 //!
-//! Both hosts that collect the attribute are covered, since the rejection comes
-//! from the shared argument parser rather than from either host.
-//!
-//! See cgp-knowledge-base/cgp/reference/attributes/use_provider.md for the
-//! user-facing rule and cgp-knowledge-base/cgp/implementation/asts/attributes/use_provider.md
-//! for the parser.
+//! See cgp-knowledge-base/cgp/reference/attributes/use_provider.md.
 
 use quote::quote;
 
-use super::assert_macro_rejects;
+use super::assert_macro_rejects_with;
+
+const MISSING_BOUND: &str = "expected `:`";
 
 #[test]
-fn rejects_comma_separated_pairs_on_impl() {
-    assert_macro_rejects("use_provider with a comma-separated pair list", || {
+fn rejects_provider_without_bound() {
+    assert_macro_rejects_with("use_provider without a bound", MISSING_BOUND, || {
         cgp_macro_lib::cgp_impl(
-            quote!(new ScaledAreaCalculator<InnerA, InnerB>),
+            quote!(new Outer<Inner>),
             quote!(
-                #[use_provider(InnerA: AreaCalculator, InnerB: AreaCalculator)]
-                impl<InnerA, InnerB> AreaCalculator {
+                #[use_provider(Inner)]
+                impl<Inner> AreaCalculator {
                     fn area(&self) -> f64 {
-                        InnerA::area(self) + InnerB::area(self)
+                        Inner::area(self)
                     }
                 }
             ),
@@ -36,43 +30,19 @@ fn rejects_comma_separated_pairs_on_impl() {
     });
 }
 
+/// A comma ends the bounds of a provider, so what follows it is read as the next
+/// provider and not as another bound.
 #[test]
-fn rejects_comma_separated_pairs_on_fn() {
-    assert_macro_rejects(
-        "use_provider with a comma-separated pair list on a fn",
-        || {
-            cgp_macro_lib::cgp_fn(
-                quote!(),
-                quote!(
-                    #[use_provider(InnerA: AreaCalculator, InnerB: AreaCalculator)]
-                    pub fn total_area(&self) -> f64 {
-                        todo!()
-                    }
-                ),
-            )
-        },
-    );
-}
-
-#[test]
-fn accepts_plus_separated_bounds_on_one_provider() {
-    // The counterpart the rejection above is easy to confuse with: `+` continues
-    // *one* provider's bound list and is accepted, so the comma is what fails
-    // rather than the presence of two bounds.
-    let result = cgp_macro_lib::cgp_impl(
-        quote!(new BothCalculator<Inner>),
-        quote!(
-            #[use_provider(Inner: AreaCalculator + PerimeterCalculator)]
-            impl<Inner> AreaCalculator {
-                fn area(&self) -> f64 {
-                    Inner::area(self)
+fn rejects_bound_after_a_comma() {
+    assert_macro_rejects_with("use_provider with `,` for `+`", MISSING_BOUND, || {
+        cgp_macro_lib::cgp_fn(
+            quote!(),
+            quote!(
+                #[use_provider(Inner: AreaCalculator, PerimeterCalculator)]
+                pub fn total<Inner>(&self) -> f64 {
+                    todo!()
                 }
-            }
-        ),
-    );
-
-    assert!(
-        result.is_ok(),
-        "expected `+`-separated bounds on one provider to be accepted",
-    );
+            ),
+        )
+    });
 }

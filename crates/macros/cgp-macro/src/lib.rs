@@ -1012,7 +1012,8 @@ pub fn derive_has_fields(item: TokenStream) -> TokenStream {
 
 /// Generate a builder that tracks in its own type which fields of a struct have been supplied, so an incomplete record cannot be finalized.
 ///
-/// See [`derive_build_field`](https://contextgeneric.dev/docs/reference/derives/derive_build_field).
+/// See
+/// [`derive_build_field`](https://contextgeneric.dev/docs/reference/derives/derive_build_field).
 #[proc_macro_derive(BuildField)]
 pub fn derive_builder(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_build_field(item.into())
@@ -1022,7 +1023,8 @@ pub fn derive_builder(item: TokenStream) -> TokenStream {
 
 /// Generate an extractor that tracks in its own type which variants of an enum remain, so exhaustiveness is checked without a wildcard arm.
 ///
-/// See [`derive_extract_field`](https://contextgeneric.dev/docs/reference/derives/derive_extract_field).
+/// See
+/// [`derive_extract_field`](https://contextgeneric.dev/docs/reference/derives/derive_extract_field).
 #[proc_macro_derive(ExtractField)]
 pub fn derive_extractor(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_extract_field(item.into())
@@ -1032,7 +1034,8 @@ pub fn derive_extractor(item: TokenStream) -> TokenStream {
 
 /// Let generic code construct an enum variant selected by a type-level tag, without naming the variant or the enum.
 ///
-/// See [`derive_from_variant`](https://contextgeneric.dev/docs/reference/derives/derive_from_variant).
+/// See
+/// [`derive_from_variant`](https://contextgeneric.dev/docs/reference/derives/derive_from_variant).
 #[proc_macro_derive(FromVariant)]
 pub fn derive_from_variant(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_from_variant(item.into())
@@ -1043,7 +1046,8 @@ pub fn derive_from_variant(item: TokenStream) -> TokenStream {
 /// Generate a structural representation, constructors, and an extractor for an enum, whose
 /// extractors use the enum's wiring, as the variant half of the extensible-data derives.
 ///
-/// See [`derive_cgp_variant`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant).
+/// See
+/// [`derive_cgp_variant`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant).
 #[proc_macro_derive(CgpVariant)]
 pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_cgp_variant(item.into())

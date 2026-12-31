@@ -8,8 +8,8 @@ use crate::UseInputDelegate;
 /// The handler-family component for a synchronous computation that can fail, returning a Result in
 /// the context's abstract error type.
 ///
-/// See [`CanTryCompute`](https://contextgeneric.dev/docs/reference/components/handler/try_computer)
-/// .
+/// See
+/// [`CanTryCompute`](https://contextgeneric.dev/docs/reference/components/handler/try_computer).
 #[cgp_component(TryComputer)]
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
@@ -32,8 +32,7 @@ pub trait CanTryCompute<Code, Input> {
 /// input, returning a Result in the context's error type.
 ///
 /// See
-/// [`CanTryComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/try_computer_ref)
-/// .
+/// [`CanTryComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/try_computer_ref).
 #[cgp_component(TryComputerRef)]
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]

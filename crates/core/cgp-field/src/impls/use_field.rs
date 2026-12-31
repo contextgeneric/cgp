@@ -11,7 +11,7 @@ use crate::traits::{FieldGetter, HasField, HasFieldMut, MutFieldGetter};
 /// See [`UseField`](https://contextgeneric.dev/docs/reference/providers/use_field).
 pub struct UseField<Tag>(pub PhantomData<Tag>);
 
-/// The alias WithProvider`<UseField<Tag>`>: a single-method getter reads the field Tag names, and a
+/// The alias `WithProvider<UseField<Tag>>`: a single-method getter reads the field Tag names, and a
 /// `#[cgp_type]` component takes that field's type.
 ///
 /// See [`WithField`](https://contextgeneric.dev/docs/reference/providers/with_field).

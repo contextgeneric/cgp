@@ -11,8 +11,7 @@ use crate::UseInputDelegate;
 /// returns the Output directly rather than a Result.
 ///
 /// See
-/// [`CanComputeAsync`](https://contextgeneric.dev/docs/reference/components/handler/async_computer)
-/// .
+/// [`CanComputeAsync`](https://contextgeneric.dev/docs/reference/components/handler/async_computer).
 #[async_trait]
 #[cgp_component(AsyncComputer)]
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
@@ -35,8 +34,7 @@ pub trait CanComputeAsync<Code, Input> {
 /// input, which its async method takes as &Input.
 ///
 /// See
-/// [`CanComputeAsyncRef`](https://contextgeneric.dev/docs/reference/components/handler/async_computer_ref)
-/// .
+/// [`CanComputeAsyncRef`](https://contextgeneric.dev/docs/reference/components/handler/async_computer_ref).
 #[async_trait]
 #[cgp_component(AsyncComputerRef)]
 #[prefix(@cgp.extra.handler in DefaultNamespace)]

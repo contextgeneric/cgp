@@ -145,11 +145,13 @@ snapshot_derive_cgp_data! {
         where
             Foo: Clone,
         {
-            fn from_fields(Cons(foo, Cons(bar, Cons(baz, Nil))): Self::Fields) -> Self {
+            fn from_fields(
+                Cons(__field_0__, Cons(__field_1__, Cons(__field_2__, Nil))): Self::Fields,
+            ) -> Self {
                 Self {
-                    foo: foo.value,
-                    bar: bar.value,
-                    baz: baz.value,
+                    foo: __field_0__.value,
+                    bar: __field_1__.value,
+                    baz: __field_2__.value,
                 }
             }
         }

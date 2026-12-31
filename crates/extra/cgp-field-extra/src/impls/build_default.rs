@@ -5,8 +5,7 @@ use cgp_field::traits::{FinalizeBuild, HasBuilder, TransformMap, TransformMapFie
 /// filling the rest from Default.
 ///
 /// See
-/// [`CanBuildWithDefault`](https://contextgeneric.dev/docs/reference/traits/optional/can_build_with_default)
-/// .
+/// [`CanBuildWithDefault`](https://contextgeneric.dev/docs/reference/traits/optional/can_build_with_default).
 pub trait CanBuildWithDefault<Source> {
     /// Builds the value.
     fn build_with_default(source: Source) -> Self;
@@ -16,8 +15,7 @@ pub trait CanBuildWithDefault<Source> {
 /// then finalizing through the strict impl.
 ///
 /// See
-/// [`CanFinalizeWithDefault`](https://contextgeneric.dev/docs/reference/traits/optional/can_finalize_with_default)
-/// .
+/// [`CanFinalizeWithDefault`](https://contextgeneric.dev/docs/reference/traits/optional/can_finalize_with_default).
 pub trait CanFinalizeWithDefault {
     /// The finalized value.
     type Output;
@@ -53,8 +51,7 @@ where
 /// every field present, filling gaps from Default.
 ///
 /// See
-/// [`TransformMapDefault`](https://contextgeneric.dev/docs/reference/traits/optional/transform_map_default)
-/// .
+/// [`TransformMapDefault`](https://contextgeneric.dev/docs/reference/traits/optional/transform_map_default).
 pub struct TransformMapDefault;
 
 impl<T> TransformMap<IsPresent, IsPresent, T> for TransformMapDefault {

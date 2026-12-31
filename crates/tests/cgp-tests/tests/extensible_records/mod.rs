@@ -11,6 +11,7 @@ pub mod point_cast;
 pub mod record_derive;
 pub mod record_empty;
 pub mod record_lifetime;
+pub mod transform_map_fields;
 pub mod tuple_record;
 
 // The individual record derives, each on its own: `#[derive(BuildField)]` for

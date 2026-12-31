@@ -23,18 +23,18 @@ snapshot_cgp_auto_getter! {
             type Scalar: Mul<Output = Self::Scalar> + Clone;
             fn scalar(&self) -> &Self::Scalar;
         }
-        impl<__Context__, Scalar> HasScalarType for __Context__
+        impl<__Context__, __Type__> HasScalarType for __Context__
         where
-            Scalar: Mul<Output = Scalar> + Clone,
+            __Type__: Mul<Output = __Type__> + Clone,
             __Context__: HasField<
                 Symbol<
                     6,
                     Chars<'s', Chars<'c', Chars<'a', Chars<'l', Chars<'a', Chars<'r', Nil>>>>>>,
                 >,
-                Value = Scalar,
+                Value = __Type__,
             >,
         {
-            type Scalar = Scalar;
+            type Scalar = __Type__;
             fn scalar(&self) -> &Self::Scalar {
                 HasField::get_field(
                     self,

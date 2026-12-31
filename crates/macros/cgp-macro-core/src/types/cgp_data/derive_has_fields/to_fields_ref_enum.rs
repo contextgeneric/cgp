@@ -19,7 +19,7 @@ pub fn derive_to_fields_ref_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemIm
     let body = if item_enum.variants.is_empty() {
         quote! { match *self {} }
     } else {
-        let match_arms = derive_to_fields_match_arms(&item_enum.variants)?;
+        let match_arms = derive_to_fields_match_arms(&item_enum.variants);
         quote! { match self { #match_arms } }
     };
 

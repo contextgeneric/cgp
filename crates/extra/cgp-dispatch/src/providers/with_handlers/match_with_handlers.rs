@@ -10,8 +10,7 @@ use crate::DispatchMatchers;
 /// first match and needing no wildcard arm.
 ///
 /// See
-/// [`MatchWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_handlers)
-/// .
+/// [`MatchWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_handlers).
 pub struct MatchWithHandlers<Handlers>(pub PhantomData<Handlers>);
 
 #[cgp_provider]

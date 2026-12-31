@@ -22,8 +22,7 @@ pub trait HasExtractor {
 /// as shared references and the value left intact.
 ///
 /// See
-/// [`HasExtractorRef`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_ref)
-/// .
+/// [`HasExtractorRef`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_ref).
 pub trait HasExtractorRef {
     /// The borrowed extractor type.
     type ExtractorRef<'a>
@@ -38,8 +37,7 @@ pub trait HasExtractorRef {
 /// place without consuming or rebuilding the value.
 ///
 /// See
-/// [`HasExtractorMut`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_mut)
-/// .
+/// [`HasExtractorMut`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_mut).
 pub trait HasExtractorMut {
     /// The mutably borrowed extractor type.
     type ExtractorMut<'a>
@@ -69,7 +67,7 @@ pub trait ExtractField<Tag> {
 /// returns any type and closes the match without a wildcard.
 ///
 /// See
-/// [`FinalizeExtract`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract) .
+/// [`FinalizeExtract`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract).
 pub trait FinalizeExtract {
     /// Finalizes the extraction.
     fn finalize_extract<T>(self) -> T;
@@ -91,8 +89,7 @@ impl FinalizeExtract for Infallible {
 /// discharging the uninhabited remainder at the type level.
 ///
 /// See
-/// [`FinalizeExtractResult`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract_result)
-/// .
+/// [`FinalizeExtractResult`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract_result).
 pub trait FinalizeExtractResult {
     /// The extracted value.
     type Output;

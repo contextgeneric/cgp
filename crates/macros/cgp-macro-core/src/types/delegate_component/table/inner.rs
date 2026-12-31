@@ -66,6 +66,7 @@ impl InnerDelegateTable {
             ident,
             generics,
             doc,
+            attributes: Vec::new(),
         }
     }
 

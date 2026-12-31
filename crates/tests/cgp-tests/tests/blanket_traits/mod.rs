@@ -17,5 +17,8 @@ pub mod associated_type;
 // Same, but the associated type carries a bound (`: Clone`).
 pub mod associated_type_bounded;
 
+// Associated types that share a name with a trait, a struct, or the macro's context parameter.
+pub mod associated_type_names;
+
 // Blanket trait forwarding an associated constant, under a custom context name.
 pub mod const_custom_context;

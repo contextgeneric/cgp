@@ -8,6 +8,7 @@
 // (whose `r#` prefix is stripped from the generated `Symbol!` tag).
 pub mod index;
 pub mod lifetime_field;
+pub mod pointer_read;
 pub mod raw_ident;
 
 // Nested/chained field access: composing per-field `HasField` impls with

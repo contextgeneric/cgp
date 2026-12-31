@@ -7,8 +7,8 @@ use crate::functions::override_item_span;
 use crate::parse_internal;
 use crate::types::cgp_data::{
     derive_from_fields_for_struct, derive_to_fields_for_struct, derive_to_fields_ref_for_struct,
-    item_fields_to_product_type,
 };
+use crate::types::shape::struct_shape;
 
 /// Derives the `HasFields` impls for a struct.
 pub fn derive_has_fields_impls_from_struct(item_struct: &ItemStruct) -> syn::Result<Vec<ItemImpl>> {
@@ -17,9 +17,9 @@ pub fn derive_has_fields_impls_from_struct(item_struct: &ItemStruct) -> syn::Res
 
     let life = quote! { '__a };
 
-    let fields_type = item_fields_to_product_type(&item_struct.fields, &TokenStream::new())?;
+    let fields_type = struct_shape(&item_struct.fields, &TokenStream::new())?;
 
-    let fields_ref_type = item_fields_to_product_type(&item_struct.fields, &quote! { & #life })?;
+    let fields_ref_type = struct_shape(&item_struct.fields, &quote! { & #life })?;
 
     let has_fields_impl: ItemImpl = parse_internal! {
         impl #impl_generics

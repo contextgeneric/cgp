@@ -56,10 +56,10 @@ snapshot_derive_has_fields! {
         where
             Name: Display,
         {
-            fn from_fields(Cons(name, Cons(age, Nil)): Self::Fields) -> Self {
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
                 Self {
-                    name: name.value,
-                    age: age.value,
+                    name: __field_0__.value,
+                    age: __field_1__.value,
                 }
             }
         }

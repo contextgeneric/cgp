@@ -8,13 +8,15 @@ use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
 /// `Result::or_else` does, for a fallback chain. PipeMonadic folds a pipeline under it with
 /// OrElse.
 ///
-/// See [`OrElseMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+/// See
+/// [`OrElseMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct OrElseMonadic;
 
 /// The `or_else` monad as a transformer over a base monad `M`, so monads stack over nested
 /// results.
 ///
-/// See [`OrElseMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+/// See
+/// [`OrElseMonadicTrans`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct OrElseMonadicTrans<M>(pub PhantomData<M>);
 
 /// The per-step provider of the `or_else` monad: run the continuation on a step's Err value and

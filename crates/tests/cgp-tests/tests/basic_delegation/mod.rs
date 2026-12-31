@@ -35,8 +35,9 @@ pub mod delegate_new_generic_struct;
 pub mod delegate_new_struct;
 
 // Where a user's doc comment lands: copied onto the derived items, with a generated
-// line on the marker struct.
+// line on the marker struct, or on the struct that a table declares.
 pub mod doc_comment_on_cgp_component;
+pub mod doc_comment_on_new_table;
 pub mod provider_trait_doc_hidden;
 
 // A context parameter whose name an argument or a variable has too.

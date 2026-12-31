@@ -84,6 +84,8 @@ per part of the macros it checks:
   impl predicates, and builder steps' signatures.
 - `use_type_desugar` for how `#[use_type]` parses an `open` import, adds its pin, and rewrites a
   consumer's struct expressions and patterns.
+- `field_type_spelling` for how a field type reads when it is in parentheses, in the invisible
+  group of a `macro_rules!` fragment, or named by a path.
 - `implicit_read` for the getter table that the `#[implicit]` read decision follows.
 - `implicit_source` for the decisions on what an `#[implicit]` argument reads from: the forms of
   the attribute, the argument that a source names, the type that has the field, which arguments may
@@ -105,6 +107,9 @@ per part of the macros it checks:
   walks, and blanket impl.
 - `replace_self` for the visitor that writes the context in place of `Self`, over a context of each
   kind of type.
+- `shape_entries` for the one description of a field that `#[derive(HasField)]`,
+  `#[derive(HasFields)]`, the builder, and the shape macros share: the order and the names of the
+  entries, the payload of a variant, and the patterns that a conversion binds.
 - `snapshot_views` for the snapshot macros' `only: [...]` view, which selects by name prefix the
   items of an expansion that a snapshot pins.
 - `parser_rejections` and `invalid_expansion` for the failure cases.

@@ -12,8 +12,7 @@ use crate::{HandleFieldValue, MatchWithHandlers, MatchWithHandlersMut, MatchWith
 /// passes each payload as a Field tagged with its variant name.
 ///
 /// See
-/// [`MatchWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_field_handlers)
-/// .
+/// [`MatchWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_field_handlers).
 pub type MatchWithFieldHandlers<Provider = UseContext> =
     UseInputDelegate<MatchWithFieldHandlersInputs<Provider>>;
 
@@ -21,8 +20,7 @@ pub type MatchWithFieldHandlers<Provider = UseContext> =
 /// passes each payload to one provider as a bare value.
 ///
 /// See
-/// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers)
-/// .
+/// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers).
 pub type MatchWithValueHandlers<Provider = UseContext> =
     UseInputDelegate<MatchWithFieldHandlersInputs<HandleFieldValue<Provider>>>;
 

@@ -7,8 +7,7 @@ use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerCompo
 /// an inner provider, so an ordinary computer can handle it.
 ///
 /// See
-/// [`HandleFieldValue`](https://contextgeneric.dev/docs/reference/providers/dispatch/handle_field_value)
-/// .
+/// [`HandleFieldValue`](https://contextgeneric.dev/docs/reference/providers/dispatch/handle_field_value).
 pub struct HandleFieldValue<Provider = UseContext>(pub PhantomData<Provider>);
 
 #[cgp_provider]

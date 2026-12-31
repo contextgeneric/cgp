@@ -9,8 +9,7 @@ use cgp_handler::{
 /// the target's partial record at once.
 ///
 /// See
-/// [`BuildAndMerge`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_and_merge)
-/// .
+/// [`BuildAndMerge`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_and_merge).
 pub struct BuildAndMerge<Provider = UseContext>(pub PhantomData<Provider>);
 
 #[cgp_provider]

@@ -1,3 +1,5 @@
+use core::slice::from_ref;
+
 use crate::functions::reject_non_empty_attributes;
 use crate::types::delegate_component::{
     DelegateEntries, DelegateKey, DelegateMapping, DelegateStatement, DelegateTable, DelegateValue,
@@ -5,12 +7,9 @@ use crate::types::delegate_component::{
     SingleDelegateKey,
 };
 
-/**
-    Validate that the attributes in the delegate table constructs are valid.
-
-    At the moment, no attribute is supported, so all attributes are rejected.
-*/
-/// Rejects attributes a construct does not support.
+/// Rejects the attributes that a part of a wiring table does not support.
+///
+/// A table that `new` declares takes a doc comment for its struct. Nothing else takes an attribute.
 pub trait ValidateAttributes {
     /// Rejects the unsupported attributes.
     fn validate_attributes(&self) -> syn::Result<()>;
@@ -127,7 +126,12 @@ impl ValidateAttributes for DelegateEntries {
 
 impl ValidateAttributes for DelegateTable {
     fn validate_attributes(&self) -> syn::Result<()> {
-        reject_non_empty_attributes(&self.attributes)?;
+        for attribute in &self.attributes {
+            if !self.documents_struct(attribute) {
+                reject_non_empty_attributes(from_ref(attribute))?;
+            }
+        }
+
         self.entries.validate_attributes()?;
 
         Ok(())

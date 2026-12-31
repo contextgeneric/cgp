@@ -5,6 +5,7 @@
 // `#[cgp_auto_getter]` snapshots (this concept owns the macro's expansion): the
 // distinct return-type shapes and trait shapes the auto getter supports.
 pub mod assoc_type_auto_getter;
+pub mod assoc_type_bounds_auto;
 pub mod assoc_type_self_referential_auto;
 pub mod auto_getter_generic;
 pub mod copy_auto;
@@ -22,6 +23,7 @@ pub mod string_auto;
 
 // `#[cgp_getter]` snapshots (this concept owns the macro's expansion): the full
 // getter component, its return-type shapes, and its `provider`/`name` overrides.
+pub mod assoc_type_bounds;
 pub mod assoc_type_getter;
 pub mod assoc_type_self_referential;
 pub mod borrowed_context_fields;
@@ -41,3 +43,6 @@ pub mod string_custom_spec;
 // `#[extend(...)]` + `Self::Scalar` or `#[use_type(...)]` + bare `Scalar`.
 pub mod abstract_type_extend;
 pub mod abstract_type_use_type;
+
+// Return types written through a fragment, in parentheses, or by a path.
+pub mod type_spelling;

@@ -1,5 +1,5 @@
 use proc_macro2::Span;
-use syn::{Ident, ImplItemType, TraitItemType, WherePredicate};
+use syn::{Generics, Ident, ImplItemType, ItemTrait, TraitItem, TraitItemType, WherePredicate};
 
 use crate::functions::parse_internal;
 use crate::visitors::replace_self_assoc_type_in_bounds;
@@ -18,9 +18,10 @@ pub struct AssocTypeParam {
 impl AssocTypeParam {
     /// Builds the parameter for `item`.
     ///
-    /// Precondition: apart from the type's own `Self::Name`, no bound of `item` names `Self`, which
-    /// would be the generated impl's own type. The item of a provider trait meets this, since the
-    /// context has taken the place of `Self` there.
+    /// Precondition: apart from the type's own `Self::Name`, a `Self` in a bound of `item` means
+    /// the `Self` of the generated impl. For an impl on a provider, take the item of the provider
+    /// trait, where the context has taken the place of `Self`. For an impl on the context, take
+    /// the item of the consumer trait.
     pub fn new(item: &TraitItemType) -> syn::Result<Self> {
         let type_name = &item.ident;
         let ident = Ident::new("__Type__", Span::call_site());
@@ -37,5 +38,33 @@ impl AssocTypeParam {
             ident,
             predicate,
         })
+    }
+
+    /// Builds the parameter for the associated type that `item_trait` declares, if it has one,
+    /// under the precondition of [`new`](Self::new).
+    pub fn from_trait(item_trait: &ItemTrait) -> syn::Result<Option<Self>> {
+        item_trait
+            .items
+            .iter()
+            .find_map(|item| match item {
+                TraitItem::Type(item_type) => Some(Self::new(item_type)),
+                _ => None,
+            })
+            .transpose()
+    }
+
+    /// Declares the parameter in an impl's `generics`, behind the present ones, with its bounds.
+    pub fn declare_in(&self, generics: &mut Generics) -> syn::Result<()> {
+        let ident = &self.ident;
+        generics.params.push(parse_internal!(#ident));
+
+        if let Some(predicate) = &self.predicate {
+            generics
+                .make_where_clause()
+                .predicates
+                .push(predicate.clone());
+        }
+
+        Ok(())
     }
 }

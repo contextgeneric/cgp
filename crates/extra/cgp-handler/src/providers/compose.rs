@@ -9,8 +9,7 @@ use crate::{
 /// TryComputer, AsyncComputer, or Handler.
 ///
 /// See
-/// [`ComposeHandlers`](https://contextgeneric.dev/docs/reference/providers/handler/compose_handlers)
-/// .
+/// [`ComposeHandlers`](https://contextgeneric.dev/docs/reference/providers/handler/compose_handlers).
 pub struct ComposeHandlers<ProviderA, ProviderB>(pub PhantomData<(ProviderA, ProviderB)>);
 
 #[cgp_provider]

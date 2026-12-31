@@ -23,8 +23,8 @@ snapshot_derive_has_fields! {
             type FieldsRef<'__a> = &'__a String where Self: '__a;
         }
         impl FromFields for Person {
-            fn from_fields(field: Self::Fields) -> Self {
-                Self(field)
+            fn from_fields(__field_0__: Self::Fields) -> Self {
+                Self(__field_0__)
             }
         }
         impl ToFields for Person {
