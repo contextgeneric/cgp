@@ -5,7 +5,7 @@ use syn::punctuated::Punctuated;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
     Expr, ExprPath, ExprStruct, GenericArgument, GenericParam, Ident, Item, Lifetime, PatStruct,
-    PatTupleStruct, Path, PathArguments, QSelf, Type, TypePath, parse_quote,
+    PatTupleStruct, Path, PathArguments, QSelf, Token, Type, TypePath, parse_quote,
 };
 
 use crate::types::attributes::UseTypeAttributes;
@@ -384,7 +384,7 @@ fn angle_bracketed(args: Vec<GenericArgument>) -> PathArguments {
     if args.is_empty() {
         return PathArguments::None;
     }
-    let args: Punctuated<GenericArgument, syn::Token![,]> = args.into_iter().collect();
+    let args: Punctuated<GenericArgument, Token![,]> = args.into_iter().collect();
     PathArguments::AngleBracketed(parse_quote!(<#args>))
 }
 
@@ -396,6 +396,9 @@ fn type_with_args(path: &impl ToTokens, args: Vec<GenericArgument>) -> Type {
 
 /// Puts the inner module before a path that starts with a struct or an enum with parameters, as
 /// `transfers_types::Mismatch::Pair` for `Mismatch::Pair`.
+///
+/// The added name and its `::` take the place of the written name. The nightly compiler joins the
+/// place of each `::`, so an error on the path would otherwise move to the macro.
 fn qualify_inner_item(path: &mut Path, names: &ModuleTypeNames) {
     if path.leading_colon.is_some() {
         return;
@@ -408,7 +411,12 @@ fn qualify_inner_item(path: &mut Path, names: &ModuleTypeNames) {
         .is_some_and(|name| name.has_inner_item())
     {
         let inner = names.inner_path(&first.ident);
-        path.segments.insert(0, inner.segments[0].clone());
+        let colons = Token![::](first.ident.span());
+        let written = core::mem::take(&mut path.segments).into_pairs();
+
+        path.segments.push_value(inner.segments[0].clone());
+        path.segments.push_punct(colons);
+        path.segments.extend(written);
     }
 }
 
