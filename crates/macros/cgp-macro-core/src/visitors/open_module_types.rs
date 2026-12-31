@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use proc_macro2::Span;
 use syn::punctuated::{Pair, Punctuated};
+use syn::spanned::Spanned;
 use syn::token::Brace;
 use syn::visit_mut::{self, VisitMut};
 use syn::{
@@ -42,7 +43,7 @@ use crate::types::attributes::UseTypeAttribute;
 /// more segments, tuple-struct call, and tuple-struct pattern whose first segment is an opened
 /// alias, outside macro invocations, names the module's alias with its arguments, except a tuple
 /// pattern with a `..` before another element, which stays as written. An error on the form stands
-/// at the written name.
+/// at the written name, or at the surplus argument or pattern of a tuple struct.
 pub struct OpenModuleTypes {
     /// For each opened alias as written, the module's alias path with its turbofish arguments.
     pub opened: BTreeMap<String, Path>,
@@ -141,6 +142,15 @@ fn place_at(alias: &mut Path, written: Span) {
     }
 }
 
+/// The field `index` of a tuple struct, at the place of the argument or the pattern `written` for
+/// it, so that an error on a surplus one stands there.
+fn member_at(index: usize, written: &impl Spanned) -> Member {
+    Member::Unnamed(Index {
+        index: index as u32,
+        span: written.span(),
+    })
+}
+
 impl VisitMut for OpenModuleTypes {
     // `Amount { .. }` -> `Amount::<Self> { .. }`, and `Outcome::Held { .. }` likewise.
     fn visit_expr_struct_mut(&mut self, expr: &mut ExprStruct) {
@@ -172,7 +182,7 @@ impl VisitMut for OpenModuleTypes {
                 .enumerate()
                 .map(|(index, arg)| FieldValue {
                     attrs: Vec::new(),
-                    member: Member::Unnamed(Index::from(index)),
+                    member: member_at(index, arg),
                     colon_token: Some(Default::default()),
                     expr: arg.clone(),
                 })
@@ -248,7 +258,7 @@ fn tuple_to_struct_pattern(tuple: &PatTupleStruct, path: Path) -> Option<PatStru
         .enumerate()
         .map(|(index, elem)| FieldPat {
             attrs: Vec::new(),
-            member: Member::Unnamed(Index::from(index)),
+            member: member_at(index, elem),
             colon_token: Some(Default::default()),
             pat: Box::new(elem.clone()),
         })
