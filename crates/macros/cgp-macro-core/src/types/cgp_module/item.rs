@@ -20,7 +20,7 @@ use crate::types::cgp_module::{
     reject_module_builder_attributes, reject_name_collisions, reject_public_lifetimes,
     reject_restricted_visibility,
 };
-use crate::types::implicits::ImplicitBound;
+use crate::types::implicits::{ImplicitBound, ImplicitRead};
 use crate::visitors::{QualifiedSelf, desugar_log_handlers};
 
 /// The parsed `#[cgp_module]` input.
@@ -346,7 +346,14 @@ impl LoweredFunctions {
         let builder = take_builder_attribute(&mut item_fn.attrs)?;
         RewriteModuleTypes::in_functions(names).visit_item_fn_mut(&mut item_fn);
 
-        let implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
+        let mut implicit_args = extract_and_parse_implicit_args(&mut item_fn.sig.inputs)?;
+        for arg in &mut implicit_args.fields {
+            // The getter stood in the attribute's tokens, which the rewrite above does not read.
+            if let ImplicitRead::Value(getter) | ImplicitRead::Borrow(getter) = &mut arg.field.read
+            {
+                RewriteModuleTypes::in_impl_bounds(names).visit_type_mut(getter);
+            }
+        }
         implicit_args.prepend_to_block(&mut item_fn.block)?;
         self.implicit_bounds.extend(implicit_args.bounds()?);
 

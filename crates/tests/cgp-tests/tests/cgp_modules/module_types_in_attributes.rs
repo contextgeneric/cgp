@@ -12,6 +12,7 @@ use core::marker::PhantomData;
 use cgp::core::error::{
     ErrorRaiserComponent, ErrorRaiserWithContextComponent, ErrorTypeProviderComponent,
 };
+use cgp::core::field::traits::{HasField, ValueGetter};
 use cgp::extra::error::RaiseFrom;
 use cgp::prelude::*;
 
@@ -409,4 +410,48 @@ fn a_type_parameter_is_bounded_by_a_module_type() {
     let pending: Pending<App, &'static str> = App::suspend("EUR", "USD".to_owned());
     assert_eq!(pending.previous, "USD");
     assert_eq!(App::resolve(pending).currency, "EUR");
+}
+
+// The getter of `#[implicit]`
+
+pub struct ReadAs<Value>(PhantomData<Value>);
+
+impl<Context, Tag, Value> ValueGetter<Context, Tag> for ReadAs<Value>
+where
+    Context: HasField<Tag, Value: Clone + Into<Value>>,
+{
+    type Value = Value;
+
+    fn get_value(context: &Context, tag: PhantomData<Tag>) -> Value {
+        context.get_field(tag).clone().into()
+    }
+}
+
+#[cgp_module]
+#[use_type(HasCurrencyType.Currency)]
+pub mod tolls {
+    use super::{HasCurrencyType, ReadAs};
+
+    pub struct Toll {
+        pub currency: Currency,
+    }
+
+    pub fn read_toll(&self, #[implicit(ReadAs<Toll>)] raw_bill: Toll) -> Toll {
+        raw_bill
+    }
+}
+
+impl From<RawBill> for tolls_types::Toll<String> {
+    fn from(raw: RawBill) -> Self {
+        Self {
+            currency: raw.0.to_owned(),
+        }
+    }
+}
+
+// Property: for every module type `T`, a getter `G<T>` reads the field for the context's `T`.
+#[test]
+fn a_getter_takes_a_module_type() {
+    let toll: Toll<App> = app().read_toll();
+    assert_eq!(toll.currency, "EUR");
 }
