@@ -263,6 +263,7 @@ impl PreprocessedItemCgpModule {
             generics: &generics,
             vis: &parse_quote!(pub),
             use_type: &use_type,
+            extend_where: &[],
             passthrough_attrs,
             supertraits,
         })

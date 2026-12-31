@@ -157,6 +157,9 @@ pub struct BuilderStepSource<'a> {
     pub vis: &'a Visibility,
     /// The source's `#[use_type]` imports, which the step's trait takes.
     pub use_type: &'a UseTypeAttributes,
+    /// The `#[extend_where]` predicates of the source's trait, which the step's trait and impl
+    /// repeat, since a bound on the source's trait implies none that is not on `Self`.
+    pub extend_where: &'a [WherePredicate],
     /// The source's attributes that pass through, such as `#[async_trait]` and `#[cfg]`, without
     /// its documentation.
     pub passthrough_attrs: Vec<Attribute>,
@@ -174,7 +177,8 @@ pub struct BuilderStepSource<'a> {
 /// the source trait and the insertion: for a field step
 /// `BuildField<field, Value = success, Output = __Output__>`, for a record step
 /// `CanBuildFrom<success, Output = __Output__>`, each on the context, or for an initializer on
-/// `<__Context__ as HasBuilder>::Builder` beside `__Context__: HasBuilder`.
+/// `<__Context__ as HasBuilder>::Builder` beside `__Context__: HasBuilder`. Both have the
+/// predicates of `step.extend_where`.
 pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
     let builder = step.builder;
     let method = &builder.method;
@@ -272,6 +276,7 @@ pub fn to_builder_items(step: &BuilderStepSource) -> syn::Result<Vec<Item>> {
 
     let mut attributes = FunctionAttributes {
         use_type: step.use_type.clone(),
+        extend_where: step.extend_where.to_vec(),
         ..FunctionAttributes::default()
     };
     attributes.impl_generics.push(parse_internal!(__Output__));

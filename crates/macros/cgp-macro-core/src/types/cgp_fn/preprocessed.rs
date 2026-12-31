@@ -55,6 +55,7 @@ impl PreprocessedItemCgpFn {
                 generics: &self.generics,
                 vis: &self.visibility,
                 use_type: &self.attributes.use_type,
+                extend_where: &self.attributes.extend_where,
                 passthrough_attrs,
                 supertraits: Vec::new(),
             })?);
