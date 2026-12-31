@@ -97,15 +97,24 @@ fn a_name_built_around_another_drops_its_raw_prefix() {
     }
 }
 
-// Property: for all traits `HasX`, `getter_provider_ident` gives `XGetter`, also for a raw name,
-//   and it gives nothing for any other name.
+// Property: for all `X` that do not start with a lowercase letter, `getter_provider_ident` gives
+//   `XGetter` for the trait `HasX`, also for a raw name, and it gives nothing for any other name.
+// Inputs: an `X` that starts with a capital letter, an underscore, and a letter without a case;
+//   then `Has` alone, an `X` that is no identifier, two words that begin with `Has`, and a name
+//   without it.
 #[test]
 fn a_getter_takes_its_name_from_a_has_trait_alone() {
-    for name in ["HasWidth", "r#HasWidth"] {
-        check_name(getter_provider_ident(&ident(name)).unwrap(), "WidthGetter");
+    for (name, expected) in [
+        ("HasWidth", "WidthGetter"),
+        ("r#HasWidth", "WidthGetter"),
+        ("HasÉté", "ÉtéGetter"),
+        ("Has_name", "_nameGetter"),
+        ("Has面积", "面积Getter"),
+    ] {
+        check_name(getter_provider_ident(&ident(name)).unwrap(), expected);
     }
 
-    for name in ["Has", "Has2dView", "CanGetWidth"] {
-        assert_eq!(getter_provider_ident(&ident(name)), None);
+    for name in ["Has", "Has2dView", "Hashes", "Hasélan", "CanGetWidth"] {
+        assert_eq!(getter_provider_ident(&ident(name)), None, "`{name}`");
     }
 }
