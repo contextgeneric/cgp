@@ -158,7 +158,7 @@ pub struct BuilderStepSource<'a> {
     /// The source's `#[use_type]` imports, which the step's trait takes.
     pub use_type: &'a UseTypeAttributes,
     /// The `#[extend_where]` predicates of the source's trait, which the step's trait and impl
-    /// repeat, since a bound on the source's trait implies none that is not on `Self`.
+    /// repeat. A bound on the source's trait implies only the predicates on `Self`.
     pub extend_where: &'a [WherePredicate],
     /// The source's attributes that pass through, such as `#[async_trait]` and `#[cfg]`, without
     /// its documentation.

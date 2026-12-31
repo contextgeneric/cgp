@@ -115,8 +115,8 @@ impl OpenModuleTypes {
 }
 
 /// Gives `alias` the place `written` of the name that it replaces, apart from what stands between
-/// `<` and `>`. rustc joins the places of a path's names, of each `::`, and of the `<` and the `>`,
-/// and an error on the path moves to the macro when one of them has the macro's place.
+/// `<` and `>`. rustc joins the places of a path's names, of each `::`, and of the `<` and the `>`.
+/// An error on the path moves to the macro when one of them has the macro's place.
 ///
 /// Postcondition: the path names the same item, since each name keeps the scope in which it
 /// resolves.

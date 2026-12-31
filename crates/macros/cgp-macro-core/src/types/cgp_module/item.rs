@@ -193,8 +193,8 @@ fn module_type_names(
 }
 
 /// The module's attributes with each module type in them as `rewrite` writes it: `Self::Amount` for
-/// the traits, as in the functions' signatures, and `Amount<Self>` for the impls, whose bounds
-/// would depend on the impl itself through a projection (`E0275`).
+/// the traits, as in the functions' signatures, and `Amount<Self>` for the impls. A projection in
+/// an impl's bounds would make the impl depend on itself (`E0275`).
 ///
 /// Postcondition: no attribute names a module type with parameters bare.
 fn complete_attributes(
@@ -249,8 +249,8 @@ fn to_generics(params: &[GenericParam]) -> Generics {
 /// predicate over that value, when it has bounds and no type parameters of its own.
 ///
 /// Postcondition: a module type in the bounds and in the generics is `Self::Amount`, as in the
-/// functions' signatures, since a consumer that does not open the type knows it by that name alone;
-/// in the predicate, it is `Amount<Self>`.
+/// functions' signatures. A consumer that does not open the type knows it by that name alone. In
+/// the predicate, a module type is `Amount<Self>`.
 fn assoc_type(
     item: &ModuleTypeItem,
     names: &ModuleTypeNames,
