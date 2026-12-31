@@ -275,7 +275,7 @@ fn test_optional_and_default_fields() {
 #[test]
 fn finalize_optional_names_the_first_missing_field() {
     let unset = Context::optional_builder;
-    let missing = |name| Some(MissingField { name });
+    let missing = |name| Some(MissingField::new(name));
 
     assert_eq!(unset().finalize_optional().err(), missing("foo"));
 
@@ -289,7 +289,7 @@ fn finalize_optional_names_the_first_missing_field() {
 // Shows: the message says what is wrong, and with which field.
 #[test]
 fn a_missing_field_is_a_standard_error_with_a_message() {
-    let error: Box<dyn core::error::Error> = Box::new(MissingField { name: "foo" });
+    let error: Box<dyn core::error::Error> = Box::new(MissingField::new("foo"));
 
     assert_eq!(error.to_string(), "missing field: foo");
 }

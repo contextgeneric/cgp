@@ -53,7 +53,7 @@ where
     fn finalize_optional(context: ContextA) -> Result<Self::Output, MissingField> {
         let (m_value, context) = context.update_field(PhantomData, ());
 
-        let value = m_value.ok_or(MissingField { name: Tag::VALUE })?;
+        let value = m_value.ok_or(MissingField::new(Tag::VALUE))?;
         let context = context.build_field(PhantomData, value);
 
         Rest::finalize_optional(context)
