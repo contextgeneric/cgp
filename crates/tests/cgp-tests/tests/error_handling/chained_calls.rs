@@ -1,5 +1,5 @@
-//! A method call after a magic call sees the value that the magic call gives: a `Result` with the
-//! abstract error after a magic method, and that error itself after `raise_error!`.
+//! A method after a magic call receives the value of that call. A magic method gives a `Result`
+//! with the abstract error, and `raise_error!` gives the error itself.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
@@ -98,8 +98,8 @@ pub fn message_then_shown(&self, code: u32) -> String {
     raise_error!("code {code}").shown()
 }
 
-// Property: for all magic methods and both outcomes, the next method in the chain sees the
-//   `Result` that the magic method gives, and the next method after `raise_error!` sees the error.
+// Property: for all magic methods and both outcomes, the next method receives the `Result` that the
+//   magic method gives. The next method after `raise_error!` receives the error.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn ordinary_method_sees_the_value_of_each_magic_call() {
@@ -146,8 +146,8 @@ pub fn nested_in_an_argument(&self, first: bool, second: bool) -> Result<u32, Er
         .or_else(|_| find(second).raise_and_wrap_error::<Failure>("second"))
 }
 
-// Property: for all chains of several magic methods, with an ordinary method, a `?`, or a closure
-//   between them, each call receives what the one before it gives.
+// Property: for all chains that continue after a magic method, with another one, an ordinary
+//   method, a `?`, or a closure, each call receives what the one before it gives.
 // Relies on: the desugaring's unit tests in `cgp-macro-tests`' `error_handling_desugar` target.
 #[test]
 fn several_magic_methods_run_in_the_order_of_the_chain() {
@@ -168,7 +168,7 @@ fn several_magic_methods_run_in_the_order_of_the_chain() {
     );
 }
 
-/// Which positions saw a chain that succeeds, one character for each.
+/// The positions where a chain succeeded, with one character for each.
 #[cgp_fn]
 #[handle_error]
 pub fn positions(&self, succeed: bool) -> String {
@@ -194,11 +194,11 @@ pub fn positions(&self, succeed: bool) -> String {
     seen
 }
 
-// Property: for all positions where a `match` could end a statement or an operand early, the
-//   chain is one expression.
-// Concern: a magic method becomes a `match`, and a statement that starts with a `match` ends at
-//   its closing brace, so `match … {}.ok();` could be read as two statements.
-// Handled: Rust reads a `.` after a `match` that starts a statement as a method call on it.
+// Property: the chain is one expression in all positions where a `match` could end a statement or
+//   an operand early.
+// Concern: a magic method becomes a `match`. A statement that starts with a `match` can end at its
+//   closing brace, so Rust could read `match … {}.ok();` as two statements.
+// Handled: Rust reads a `.` after such a `match` as a method call on it.
 #[test]
 fn chain_is_one_expression_in_each_position() {
     assert_eq!(App.positions(true), "cnsw");
@@ -224,8 +224,8 @@ pub fn head_length(&self, text: &str) -> usize {
 
 // Property: for all chains whose value borrows from a temporary, the temporary lives until the end
 //   of the statement, as in a plain chain.
-// Concern: the call that makes the temporary moves into the head of a `match`.
-// Handled: Rust drops a temporary of the head at the end of the whole statement.
+// Concern: the call that makes the temporary becomes part of the scrutinee of a `match`.
+// Handled: Rust drops a temporary of the scrutinee at the end of the whole statement.
 #[test]
 fn chain_may_borrow_from_a_temporary() {
     assert_eq!(App.head_length("text"), 2);
@@ -246,9 +246,9 @@ pub fn counted_chain(&self, runs: &Cell<u32>) -> Result<u32, Error> {
 }
 
 // Property: for all chains, the first receiver runs once.
-// Concern: each magic method puts the calls before it into its own expansion, so a receiver that
-//   stood in both arms would run once for each method.
-// Handled: the receiver stands in the head of the `match` alone.
+// Concern: the expansion of each magic method contains the calls before it, so an expansion that
+//   repeated its receiver would run those calls again.
+// Handled: the expansion has the receiver once, as the scrutinee of the `match`.
 #[test]
 fn receiver_of_a_chain_runs_once() {
     let runs = Cell::new(0);
@@ -266,7 +266,7 @@ pub async fn after_await(&self, succeed: bool) -> Option<u32> {
     async { find(succeed) }.await.raise_error::<Failure>().ok()
 }
 
-// Property: a chain works after an `.await`, which then stands in the head of the `match`.
+// Property: a chain works after an `.await`, which is then in the scrutinee of the `match`.
 #[test]
 fn chain_works_after_an_await() {
     assert_eq!(futures::executor::block_on(App.after_await(true)), Some(1));

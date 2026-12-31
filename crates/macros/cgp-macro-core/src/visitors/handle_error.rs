@@ -438,9 +438,9 @@ pub fn raise_bound(has_receiver: bool, source: &Type) -> syn::Result<TypeParamBo
     }
 }
 
-/// `match receiver { Ok(v) => Ok(v), Err(__error__) => Err(on_error) }`, which replaces `call`. The
-/// receiver is set on the parsed `match`, so printing it adds the parentheses a struct literal
-/// needs.
+/// The `match` that replaces `call`: `match receiver { Ok(v) => Ok(v), Err(__error__) =>
+/// Err(on_error) }`. The receiver is set on the parsed `match`, so printing it adds the
+/// parentheses a struct literal needs.
 ///
 /// Postcondition: the `match` has the attributes of `call`, and its synthesized tokens have the
 /// span of the `.`.

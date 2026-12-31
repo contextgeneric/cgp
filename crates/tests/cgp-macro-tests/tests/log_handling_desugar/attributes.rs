@@ -1,4 +1,4 @@
-//! An attribute on a magic macro moves to the block that replaces it.
+//! The block that replaces a magic macro takes its attributes.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
@@ -8,8 +8,8 @@ use quote::quote;
 
 use super::desugar;
 
-/// Checks that attributes written behind the text `before` stand there after the rewrite, once and
-/// in their order, and that they change nothing else.
+/// Checks that the rewrite keeps attributes in their place, directly after the text `before`, and
+/// that they change nothing else in the body or the bounds.
 #[track_caller]
 fn check_attributes_stay_behind(before: &str, body: impl Fn(TokenStream) -> TokenStream) {
     let attributes = quote!(#[allow(unused)] #[cfg(feature = "strict")]);
@@ -29,12 +29,12 @@ fn check_attributes_stay_behind(before: &str, body: impl Fn(TokenStream) -> Toke
 }
 
 // Property: for a macro of a fixed level and `log_any_level!`, as a statement, a tail, and an
-//   element, the rewrite of the call under attributes is the attributes and then the rewrite of
-//   the plain call, with its bounds.
+//   element, a call under attributes becomes those attributes followed by the rewrite of the plain
+//   call. Its bounds are the same.
 // Relies on: `expansion.rs` checks the rewrite of the plain call against the table.
-// Concern: the visitor replaces the call by a new expression, so the attributes were lost, and a
+// Concern: an earlier version of the visitor lost the attributes when it replaced the call, so a
 //   log call under a `#[cfg]` logged in every configuration.
-// Handled: the visitor gives the attributes to the block.
+// Handled: the visitor gives the block the attributes of the call.
 #[test]
 fn attributes_move_to_the_block_of_each_macro() {
     for call in [

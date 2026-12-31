@@ -1,5 +1,5 @@
-//! An attribute on a magic macro acts as it does on another macro call: a `#[cfg]` removes the
-//! call with its fields.
+//! An attribute has the same effect on a magic macro as on another macro call: a `#[cfg]` can
+//! remove the call with its fields.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_log.md.
 
@@ -75,14 +75,15 @@ pub fn log_steps(&self, counter: &Counter) {
     log_info!(n = counter.bump(); "removed tail")
 }
 
-// Property: for a macro of a fixed level and `log_any_level!`, as a statement, an element, and a
-//   tail, a call under a `#[cfg]` that is off records nothing and evaluates none of its fields,
-//   also when a field holds a magic method, which `#[handle_error]` rewrites inside the block.
-// Relies on: `cgp-macro-tests`' `log_handling_desugar/attributes.rs`, by which the attribute stands
-//   on the block.
-// Reaches: `App` enables both levels, so each call would be recorded, as the kept ones are.
-// Concern: the attributes were lost, so such a call logged in every configuration.
-// Handled: the visitor gives the attributes to the block.
+// Property: a call under a `#[cfg]` that is off records nothing and evaluates none of its fields.
+//   This holds as a statement, an element, and a tail, for `log_any_level!`, and for a field with a
+//   magic method, which `#[handle_error]` rewrites inside the block.
+// Relies on: `log_handling_desugar/attributes.rs` in `cgp-macro-tests` checks that the block has
+//   the attributes of the call.
+// Reaches: `App` enables both levels, so it would record each call that ran.
+// Concern: an earlier version of the visitor lost the attributes, so such a call logged in every
+//   configuration.
+// Handled: the visitor gives the block the attributes of the call.
 #[test]
 fn call_that_is_configured_out_logs_nothing() {
     let app = App {

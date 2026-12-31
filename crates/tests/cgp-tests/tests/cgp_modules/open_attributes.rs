@@ -1,5 +1,5 @@
-//! A `#[cfg]` on an expression that `#[use_type]` replaces removes it: a call of an opened tuple
-//! struct, and a constant of an abstract type.
+//! A `#[cfg]` also removes an expression that `#[use_type]` rewrites: a call of an opened tuple
+//! struct, or a constant of an abstract type.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md.
 
@@ -35,7 +35,8 @@ delegate_components! {
     }
 }
 
-/// The lengths of an array of tuple structs and of one of constants, each with a removed element.
+/// The lengths of two arrays, one of tuple structs and one of constants. Each has an element that
+/// the `#[cfg]` removes.
 #[cgp_fn]
 #[use_type(HasQuantityType.Quantity, Pairs.{open Pair})]
 pub fn lengths(&self, quantity: Quantity) -> (usize, usize) {
@@ -52,9 +53,9 @@ pub fn lengths(&self, quantity: Quantity) -> (usize, usize) {
     (opened.len(), constants.len())
 }
 
-// Property: for both expressions, one under a `#[cfg]` that is off is gone.
-// Relies on: `cgp-macro-tests`' `use_type_desugar/attributes.rs`, by which the attribute stands on
-//   the new expression.
+// Property: for both rewrites, an element under a `#[cfg]` that is off is not in the array.
+// Relies on: `use_type_desugar/attributes.rs` in `cgp-macro-tests` checks that the new expression
+//   has the attribute.
 #[test]
 fn element_that_is_configured_out_is_gone() {
     assert_eq!(App.lengths(1), (1, 1));

@@ -1,9 +1,9 @@
-//! An attribute on a magic call acts as it does on a plain call: a `#[cfg]` removes the call, and
-//! a lint level covers it.
+//! An attribute has the same effect on a magic call as on a plain call: a `#[cfg]` can remove the
+//! call, and a lint level applies to it.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/handle_error.md.
 
-// A lint level that does not arrive at the generated code fails the build of this file.
+// These lints fail the build of this file when a lint level on a magic call has no effect.
 #![deny(unused_must_use, unfulfilled_lint_expectations)]
 
 use core::cell::Cell;
@@ -61,8 +61,8 @@ impl Runs {
     }
 }
 
-// Each body below has a call that stays beside the same call under `#[cfg(false)]`, so a count of
-// one shows that the first ran and the second is gone.
+// Each body below makes a call twice, the second time under `#[cfg(false)]`. A count of one shows
+// that only the first call ran.
 
 #[cgp_fn]
 #[handle_error]
@@ -113,12 +113,13 @@ fn check_runs_once(host: &str, body: impl FnOnce(&Runs)) {
     assert_eq!(runs.0.get(), 1, "the calls that ran in {host}");
 }
 
-// Property: for both kinds of expansion, a `match` and a call, and for each host, a statement under
-//   a `#[cfg]` that is off does not run.
-// Relies on: `cgp-macro-tests`' `error_handling_desugar/attributes.rs`, by which the attribute of
-//   each magic method stands on its expansion.
-// Concern: the attributes were lost, so such a call ran in every configuration without an error.
-// Handled: the visitor gives the attributes to the expansion, and the passes that `#[cgp_impl]` and
+// Property: a statement under a `#[cfg]` that is off does not run, for both kinds of expansion, a
+//   `match` and a call, and for each host.
+// Relies on: `error_handling_desugar/attributes.rs` in `cgp-macro-tests` checks that the expansion
+//   of each magic method has its attributes.
+// Concern: an earlier version of the visitor lost the attributes, so such a call ran in every
+//   configuration without an error.
+// Handled: the visitor gives the expansion the attributes, and the passes that `#[cgp_impl]` and
 //   `#[cgp_module]` run after it keep them.
 #[test]
 fn statement_that_is_configured_out_does_not_run() {
@@ -134,7 +135,8 @@ fn only<Value>(value: Value) -> Value {
     value
 }
 
-/// The length of an array and the one argument of a call, each beside a removed element.
+/// The length of an array and the argument that a function received. The `#[cfg]` removes a second
+/// element and a second argument.
 #[cgp_fn]
 #[handle_error]
 pub fn elements(&self, runs: &Runs) -> (usize, Result<u32, Error>) {
@@ -151,7 +153,7 @@ pub fn elements(&self, runs: &Runs) -> (usize, Result<u32, Error>) {
     (array.len(), argument)
 }
 
-// Property: an element of a list and an argument of a call are gone under a `#[cfg]` that is off.
+// Property: a `#[cfg]` that is off removes an element of an array and an argument of a call.
 #[test]
 fn element_that_is_configured_out_is_gone() {
     let runs = Runs::default();
@@ -173,10 +175,10 @@ pub fn lints(&self, runs: &Runs) -> Result<u32, Error> {
         .raise_error::<Failure>()
 }
 
-// Property: a lint level on a magic call covers its expansion, as a statement and as a tail, and
-//   the call still runs.
+// Property: a lint level on a magic call applies to its expansion, as a statement and as a tail,
+//   and the call still runs.
 // Reaches: the statement drops a `Result`, and the tail has an unused variable. This file denies an
-//   `#[expect]` that covers nothing, so it compiles only when each level arrives.
+//   unfulfilled `#[expect]`, so it compiles only when each level applies.
 #[test]
 fn lint_level_covers_the_expansion() {
     let runs = Runs::default();

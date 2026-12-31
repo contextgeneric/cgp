@@ -1,4 +1,4 @@
-//! An attribute on an expression that `#[use_type]` replaces moves to the new expression.
+//! An expression that `#[use_type]` writes in place of another takes its attributes.
 //!
 //! See cgp-knowledge-base/cgp/implementation/asts/attributes/use_type.md.
 
@@ -6,11 +6,11 @@ use quote::quote;
 
 use super::{block_text, body_text, transform};
 
-// Property: for a path of an abstract type and a call of an opened tuple struct, the rewrite keeps
-//   the attributes in their order, in front of the new expression.
-// Concern: each is replaced by a new expression, so the attributes were lost, and an element under
-//   a `#[cfg]` stayed in every configuration.
-// Handled: both replacements take the attributes of the old expression.
+// Property: for a path of an abstract type and a call of an opened tuple struct, the new expression
+//   has the attributes of the old one, in their order.
+// Concern: an earlier version of both rewrites lost the attributes, so an element under a `#[cfg]`
+//   stayed in every configuration.
+// Handled: each rewrite gives the new expression the attributes of the old one.
 #[test]
 fn attributes_move_to_the_new_expression() {
     let path = transform(
