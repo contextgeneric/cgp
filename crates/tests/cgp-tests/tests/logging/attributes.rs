@@ -71,11 +71,13 @@ pub fn log_steps(&self, counter: &Counter) {
         #[cfg(false)]
         log_info!(n = counter.bump(); "removed element"),
     );
+    #[cfg(false)]
+    log_info!(n = counter.bump(); "removed tail")
 }
 
-// Property: for a macro of a fixed level and `log_any_level!`, as a statement and as an element, a
-//   call under a `#[cfg]` that is off records nothing and evaluates none of its fields, also when a
-//   field holds a magic method, which `#[handle_error]` rewrites inside the block.
+// Property: for a macro of a fixed level and `log_any_level!`, as a statement, an element, and a
+//   tail, a call under a `#[cfg]` that is off records nothing and evaluates none of its fields,
+//   also when a field holds a magic method, which `#[handle_error]` rewrites inside the block.
 // Relies on: `cgp-macro-tests`' `log_handling_desugar/attributes.rs`, by which the attribute stands
 //   on the block.
 // Reaches: `App` enables both levels, so each call would be recorded, as the kept ones are.

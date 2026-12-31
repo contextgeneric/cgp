@@ -1,4 +1,6 @@
 //! An attribute on a magic macro moves to the block that replaces it.
+//!
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use cgp_macro_core::visitors::QualifiedSelf;
 use quote::quote;

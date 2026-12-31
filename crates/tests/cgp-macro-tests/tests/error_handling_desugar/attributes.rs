@@ -1,5 +1,7 @@
 //! An attribute on a magic method moves to the expression that replaces it, and an attribute on
 //! another expression stays where it is.
+//!
+//! See cgp-knowledge-base/cgp/implementation/asts/attributes/magic_calls.md.
 
 use cgp_macro_core::visitors::QualifiedSelf;
 use proc_macro2::TokenStream;

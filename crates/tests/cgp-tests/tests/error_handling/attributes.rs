@@ -79,8 +79,8 @@ impl Runs {
     }
 }
 
-// Each function below has a call under `#[cfg(true)]` beside the same call under `#[cfg(false)]`,
-// so a count of one shows that the first ran and the second is gone.
+// Each function below has a call that stays beside the same call under `#[cfg(false)]`, so a count
+// of one shows that the first ran and the second is gone.
 
 #[cgp_fn]
 #[handle_error]
@@ -232,14 +232,20 @@ pub fn lints(&self, runs: &Runs) -> Result<u32, Error> {
     runs.fail().raise_error::<Failure>();
     #[expect(unused_must_use)]
     runs.fail().raise_and_wrap_error::<Failure>("outer");
-    #[allow(clippy::needless_return)]
-    runs.fail().raise_error::<Failure>()
+    #[expect(unused_variables)]
+    runs.fail()
+        .map(|value| {
+            let unused = value;
+            value + 1
+        })
+        .raise_error::<Failure>()
 }
 
 // Property: a lint level on a magic call covers its expansion, as a statement and as a tail, and
 //   the call still runs.
-// Reaches: each statement drops a `Result`, which this file denies, so it compiles only under the
-//   level that stands on it, and an `#[expect]` that covers nothing is denied as well.
+// Reaches: each statement drops a `Result`, and the tail has an unused variable. This file denies
+//   the first lint and an `#[expect]` that covers nothing, so it compiles only when each level
+//   arrives.
 #[test]
 fn lint_level_covers_the_expansion() {
     let runs = Runs::default();

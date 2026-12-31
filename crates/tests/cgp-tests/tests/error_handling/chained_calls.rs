@@ -55,7 +55,7 @@ fn find(succeed: bool) -> Result<u32, Failure> {
     if succeed { Ok(1) } else { Err(Failure) }
 }
 
-/// An ordinary method on an abstract error, which has no method of its own but those of `Debug`.
+/// An ordinary method that every abstract error has, since each implements `Debug`.
 pub trait Shown {
     fn shown(&self) -> String;
 }
