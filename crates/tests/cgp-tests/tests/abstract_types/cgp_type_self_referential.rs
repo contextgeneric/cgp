@@ -51,8 +51,12 @@ snapshot_cgp_type! {
                 ScalarTypeProviderComponent,
             >>::Delegate as ScalarTypeProvider<__Context__>>::Scalar;
         }
-        ///Component marker for [`HasScalarType`].
-        pub struct ScalarTypeProviderComponent;
+        ///The key of [`HasScalarType`].
+        pub mod scalar_type_provider {
+            ///Component marker for [`HasScalarType`](super::HasScalarType).
+            pub struct ScalarTypeProviderComponent;
+        }
+        pub use scalar_type_provider::ScalarTypeProviderComponent;
         impl<__Context__> ScalarTypeProvider<__Context__> for UseContext
         where
             __Context__: HasScalarType,

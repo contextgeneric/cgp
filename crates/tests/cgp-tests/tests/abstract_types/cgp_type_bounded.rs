@@ -53,8 +53,12 @@ snapshot_cgp_type! {
                 TypesTypeProviderComponent,
             >>::Delegate as TypesTypeProvider<__Context__>>::Types;
         }
-        ///Component marker for [`HasTypes`].
-        pub struct TypesTypeProviderComponent;
+        ///The key of [`HasTypes`].
+        pub mod types_type_provider {
+            ///Component marker for [`HasTypes`](super::HasTypes).
+            pub struct TypesTypeProviderComponent;
+        }
+        pub use types_type_provider::TypesTypeProviderComponent;
         impl<__Context__> TypesTypeProvider<__Context__> for UseContext
         where
             __Context__: HasTypes,

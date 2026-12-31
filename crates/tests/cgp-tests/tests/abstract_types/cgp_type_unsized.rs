@@ -51,8 +51,12 @@ snapshot_cgp_type! {
                 ProvideFooTypeComponent,
             >>::Delegate as ProvideFooType<__Context__, T>>::Foo;
         }
-        ///Component marker for [`HasFooType`].
-        pub struct ProvideFooTypeComponent;
+        ///The key of [`HasFooType`].
+        pub mod provide_foo_type {
+            ///Component marker for [`HasFooType`](super::HasFooType).
+            pub struct ProvideFooTypeComponent;
+        }
+        pub use provide_foo_type::ProvideFooTypeComponent;
         impl<__Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseContext
         where
             __Context__: HasFooType<T>,

@@ -5,6 +5,7 @@ use crate::exports::{TypeProvider, UseType, WithProvider};
 use crate::parse_internal;
 use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::cgp_component::EvaluatedCgpComponent;
+use crate::types::cgp_type::type_key_items;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
 /// The evaluated `#[cgp_type]` component.
@@ -14,7 +15,8 @@ pub struct ItemCgpType {
 }
 
 impl ItemCgpType {
-    /// Emits the component's items, and after them the `UseType` and `WithProvider` impls.
+    /// Emits the component's items, with the key in its [inner module](type_key_items), and after
+    /// them the `UseType` and `WithProvider` impls.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         if self.item_component.attributes.derive_dyn.is_some() {
             return Err(Error::new_spanned(
@@ -24,7 +26,13 @@ impl ItemCgpType {
             ));
         }
 
-        let mut items = self.item_component.to_items()?;
+        let key_items = type_key_items(
+            &self.item_component.provider_trait.ident,
+            &self.item_component.consumer_trait.ident,
+            &self.item_component.args.component_name,
+        )?;
+
+        let mut items = self.item_component.to_items_with_key(key_items)?;
 
         let item_impls = self.to_item_provider_impls()?.to_item_impls()?;
 

@@ -13,6 +13,9 @@ pub mod cgp_type_macro;
 pub mod cgp_type_self_referential;
 pub mod cgp_type_unsized;
 
+// Where an abstract-type trait may stand.
+pub mod cgp_type_in_function;
+
 // What the bound of an abstract type may name.
 pub mod cgp_type_bound_names;
 

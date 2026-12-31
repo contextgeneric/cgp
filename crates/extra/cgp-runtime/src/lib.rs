@@ -6,5 +6,5 @@ mod traits;
 
 pub use traits::{
     HasRuntime, HasRuntimeType, RuntimeGetter, RuntimeGetterComponent, RuntimeOf,
-    RuntimeTypeProvider, RuntimeTypeProviderComponent,
+    RuntimeTypeProvider, RuntimeTypeProviderComponent, runtime_type_provider,
 };
