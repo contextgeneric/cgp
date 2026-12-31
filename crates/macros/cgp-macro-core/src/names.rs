@@ -108,6 +108,13 @@ pub fn assoc_helper_ident(prefix: &Ident, assoc_type: &Ident) -> Ident {
     format_ident!("__CgpDispatchType__{}__{}", prefix, assoc_type)
 }
 
+/// The name of the parameter that stands for the associated type `assoc_type` in the impl of a
+/// `#[blanket_trait]`: `__ErrorType__` for `Error`. The ending keeps a type called `Context` apart
+/// from the parameter `__Context__`.
+pub fn assoc_type_param_ident(assoc_type: &Ident) -> Ident {
+    format_ident!("__{}Type__", assoc_type)
+}
+
 /// The name of the argument that stands for `self` in a provider's methods: `__context__`, whatever
 /// the context type is called, so that no name of the author can clash with it.
 pub fn context_value_ident() -> Ident {

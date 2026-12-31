@@ -27,11 +27,11 @@ snapshot_blanket_trait! {
         pub trait HasFooTypeAtBar: HasFooTypeAt<Bar, Foo = Self::FooBar> {
             type FooBar;
         }
-        impl<__Context__, FooBar> HasFooTypeAtBar for __Context__
+        impl<__Context__, __FooBarType__> HasFooTypeAtBar for __Context__
         where
-            __Context__: HasFooTypeAt<Bar, Foo = FooBar>,
+            __Context__: HasFooTypeAt<Bar, Foo = __FooBarType__>,
         {
-            type FooBar = FooBar;
+            type FooBar = __FooBarType__;
         }
         ")
     }

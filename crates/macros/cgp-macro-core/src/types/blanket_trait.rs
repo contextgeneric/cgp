@@ -4,8 +4,9 @@ use syn::{
     Path, TraitItem, Type, Visibility, WherePredicate,
 };
 
+use crate::names::assoc_type_param_ident;
 use crate::parse_internal;
-use crate::visitors::RemoveSelfPathVisitor;
+use crate::visitors::AssocTypeParamsVisitor;
 
 mod builder;
 
@@ -45,7 +46,7 @@ impl ItemBlanketTrait {
             }
         }
 
-        RemoveSelfPathVisitor {
+        AssocTypeParamsVisitor {
             assoc_idents: &assoc_idents,
         }
         .visit_item_trait_mut(&mut item_trait);
@@ -55,17 +56,14 @@ impl ItemBlanketTrait {
                 TraitItem::Type(trait_item_type) => {
                     trait_item_type.default.take();
 
-                    let item_type_ident = &trait_item_type.ident;
-
-                    let type_impl = parse_internal! {
-                        #item_type_ident
-                    };
+                    // The reserved name hides no trait or type that a bound names.
+                    let type_param = assoc_type_param_ident(&trait_item_type.ident);
 
                     if !trait_item_type.bounds.is_empty() {
                         let current_assoc_bounds = trait_item_type.bounds.clone();
 
                         assoc_bounds.push(parse_internal! {
-                            #item_type_ident : #current_assoc_bounds
+                            #type_param : #current_assoc_bounds
                         });
                     }
 
@@ -77,7 +75,7 @@ impl ItemBlanketTrait {
                         ident: trait_item_type.ident.clone(),
                         generics: trait_item_type.generics.clone(),
                         eq_token: Default::default(),
-                        ty: type_impl,
+                        ty: parse_internal!(#type_param),
                         semi_token: Default::default(),
                     };
 
@@ -148,7 +146,8 @@ impl ItemBlanketTrait {
         impl_generics.params.push(parse_internal!(#context_type));
 
         for assoc_ident in assoc_idents.iter() {
-            impl_generics.params.push(parse_internal!(#assoc_ident));
+            let type_param = assoc_type_param_ident(assoc_ident);
+            impl_generics.params.push(parse_internal!(#type_param));
         }
 
         let supertraits = item_trait.supertraits.clone();
