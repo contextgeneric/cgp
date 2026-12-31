@@ -138,7 +138,9 @@ impl VisitMut for OpenModuleTypes {
                 })
                 .collect();
 
-            *expr = parse_quote!(#path { #fields });
+            let mut braces: ExprStruct = parse_quote!(#path { #fields });
+            braces.attrs = core::mem::take(&mut call.attrs);
+            *expr = Expr::Struct(braces);
         }
         visit_mut::visit_expr_mut(self, expr);
     }

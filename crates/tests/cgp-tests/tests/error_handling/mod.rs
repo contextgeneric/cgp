@@ -1,4 +1,6 @@
+pub mod attributes;
 pub mod cgp_impl;
+pub mod chained_calls;
 pub mod context_details;
 pub mod display_error_forwarding;
 pub mod display_error_messages;

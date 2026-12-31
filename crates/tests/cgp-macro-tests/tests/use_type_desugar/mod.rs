@@ -1,3 +1,4 @@
+pub mod attributes;
 pub mod open_bound;
 pub mod open_parse;
 pub mod open_rewrite;
