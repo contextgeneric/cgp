@@ -81,7 +81,7 @@ impl<'a> RewriteModuleTypes<'a> {
         Self::new(names, Reference::Bare, writes)
     }
 
-    /// The rewrite of a function, and of a bound on the traits:
+    /// The rewrite of a function, and of a type or a bound in an attribute on the traits:
     ///
     /// - in a type position, a `pub` type becomes `Self::Amount`, a private type with parameters
     ///   its alias over `Self`, as `Mismatch<Self>` or `Mismatch<Self, T>`, and a private type
