@@ -7,6 +7,7 @@ use syn::{
     PatTupleStruct, Path, PathArguments, Token, parse_quote,
 };
 
+use crate::functions::replace_expr;
 use crate::types::attributes::UseTypeAttribute;
 
 /// Rewrites a consumer's expressions and patterns for its `open` imports, so a module type's
@@ -138,7 +139,7 @@ impl VisitMut for OpenModuleTypes {
                 })
                 .collect();
 
-            *expr = parse_quote!(#path { #fields });
+            replace_expr(expr, parse_quote!(#path { #fields }));
         }
         visit_mut::visit_expr_mut(self, expr);
     }

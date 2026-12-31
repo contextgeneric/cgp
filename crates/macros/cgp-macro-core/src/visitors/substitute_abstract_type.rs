@@ -120,7 +120,9 @@ impl VisitMut for SubstituteAbstractTypes<'_> {
                 let rest: Punctuated<PathSegment, Token![::]> =
                     expr.path.segments.iter().skip(1).cloned().collect();
 
-                *expr = parse_quote! { <#ty>::#rest };
+                let mut replaced: ExprPath = parse_quote! { <#ty>::#rest };
+                replaced.attrs = core::mem::take(&mut expr.attrs);
+                *expr = replaced;
                 // Fall through to the recursion rather than returning: a later segment may carry
                 // generic arguments of its own that name an alias — `Transaction::make::<Db>()` —
                 // and those are still to be substituted. Re-visiting the rewritten node cannot

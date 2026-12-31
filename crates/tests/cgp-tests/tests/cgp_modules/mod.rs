@@ -91,6 +91,7 @@ pub mod open_enums;
 
 // A consumer of a type alias through `{open …}`.
 pub mod open_aliases;
+pub mod open_attributes;
 
 // Open imports renamed, through a path, `in` another context, and on `#[cgp_impl]`.
 pub mod open_paths;
