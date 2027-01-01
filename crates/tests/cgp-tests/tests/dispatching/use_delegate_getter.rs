@@ -23,6 +23,8 @@ use cgp_macro_test_util::{snapshot_cgp_getter, snapshot_cgp_type};
 
 pub struct UseDelegate2<Components>(pub PhantomData<Components>);
 
+// Shows: for each `#[derive_delegate]`, the impls of a provider that looks the type up in its
+// table, `UseDelegate` by `I` and `UseDelegate2` by `(I, J)`.
 snapshot_cgp_type! {
     #[cgp_type(FooTypeProviderAt)]
     #[derive_delegate(UseDelegate<I>)]
@@ -63,8 +65,15 @@ snapshot_cgp_type! {
                 FooTypeProviderAtComponent,
             >>::Delegate as FooTypeProviderAt<__Context__, I, J>>::Foo;
         }
-        ///Component marker for [`HasFooTypeAt`].
-        pub struct FooTypeProviderAtComponent;
+        ///The key of [`HasFooTypeAt`], and its short name for a `type` statement.
+        pub mod foo_type_provider_at {
+            ///Component marker for [`HasFooTypeAt`](super::HasFooTypeAt).
+            pub struct FooTypeProviderAtComponent;
+            ///The short name of [`FooTypeProviderAtComponent`], for a `type` statement.
+            pub type Foo = FooTypeProviderAtComponent;
+        }
+        pub use foo_type_provider_at::FooTypeProviderAtComponent;
+        impl IsTypeComponent for foo_type_provider_at::Foo {}
         impl<__Context__, I, J> FooTypeProviderAt<__Context__, I, J> for UseContext
         where
             __Context__: HasFooTypeAt<I, J>,

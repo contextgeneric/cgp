@@ -54,6 +54,7 @@ impl EvalDelegateKey for PathDelegateKey {
             // synthesized `PathCons<..>` key type (whose first token is a
             // `call_site`-spanned `PathCons`).
             let span = path.span();
+            let component = path.first_type().cloned();
 
             let prefix = path.to_prefix(parse_internal!(__Wildcard__));
             let key_type = parse_internal!(#prefix);
@@ -62,6 +63,7 @@ impl EvalDelegateKey for PathDelegateKey {
                 generics,
                 key: key_type,
                 span,
+                component,
             };
 
             keys.push(key)

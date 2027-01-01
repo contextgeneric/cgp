@@ -4,6 +4,9 @@
 //! See [`#[cgp_component]`](https://contextgeneric.dev/docs/reference/macros/cgp_component) and [`#[cgp_impl]`](https://contextgeneric.dev/docs/reference/macros/cgp_impl) for the macros it builds.
 #![warn(missing_docs)]
 
+// Only the compiler's own crate gives the empty places before and after a token.
+extern crate proc_macro;
+
 /// The markers of the `cgp` items that the macros write, each printing the item's path.
 pub mod exports;
 /// The shared parsing and code-generation helpers.

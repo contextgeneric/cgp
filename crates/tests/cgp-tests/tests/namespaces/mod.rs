@@ -33,6 +33,10 @@ pub mod for_loop_wrapped_value;
 pub mod namespace_nested_table;
 pub mod redirect_mapping;
 
+// The `type Key = Type;` statement in a namespace, and in a context that joins one.
+pub mod type_statement;
+pub mod type_statement_expansion;
+
 // Namespace inheritance and per-type default impls. `default_impls` and
 // `extended` define reusable namespaces/providers (with `cgp_namespace!`,
 // `#[prefix]`, and `#[default_impl]` snapshots); the `*_wiring` modules consume

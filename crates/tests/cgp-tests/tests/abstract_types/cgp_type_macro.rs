@@ -3,9 +3,9 @@
 //! `#[cgp_type]` is the dedicated macro for an abstract-type component: like
 //! `#[cgp_component]` it emits the consumer trait, the provider trait (here the
 //! provider name defaults to the type name plus `TypeProvider`), the `…Component`
-//! marker, and the routing blanket impls — but it *additionally* emits the
-//! `UseType<T>` blanket impl (and the `WithProvider` bridge), which is what lets
-//! a context fix the abstract type by wiring the component to `UseType<Concrete>`.
+//! marker, and the routing blanket impls. The macro *additionally* emits the
+//! `UseType<T>` blanket impl (and the `WithProvider` bridge), which lets a context
+//! fix the abstract type by wiring the component to `UseType<Concrete>`.
 //! This is the reference snapshot for that expansion; other files reuse
 //! `#[cgp_type]` plainly.
 //!
@@ -14,6 +14,8 @@
 
 use cgp_macro_test_util::snapshot_cgp_type;
 
+// Shows: the marker and its short name in a module that is named after the provider trait, the
+// marker's re-export beside the trait, and one impl of `IsTypeComponent`, over the short name.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasScalarType {
@@ -49,8 +51,15 @@ snapshot_cgp_type! {
                 ScalarTypeProviderComponent,
             >>::Delegate as ScalarTypeProvider<__Context__>>::Scalar;
         }
-        ///Component marker for [`HasScalarType`].
-        pub struct ScalarTypeProviderComponent;
+        ///The key of [`HasScalarType`], and its short name for a `type` statement.
+        pub mod scalar_type_provider {
+            ///Component marker for [`HasScalarType`](super::HasScalarType).
+            pub struct ScalarTypeProviderComponent;
+            ///The short name of [`ScalarTypeProviderComponent`], for a `type` statement.
+            pub type Scalar = ScalarTypeProviderComponent;
+        }
+        pub use scalar_type_provider::ScalarTypeProviderComponent;
+        impl IsTypeComponent for scalar_type_provider::Scalar {}
         impl<__Context__> ScalarTypeProvider<__Context__> for UseContext
         where
             __Context__: HasScalarType,

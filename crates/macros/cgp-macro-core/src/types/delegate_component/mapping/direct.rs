@@ -69,6 +69,7 @@ impl EvalDelegateEntries for DirectDelegateMapping {
                 delegate_span: Some(arrow_span),
                 // The `-` alone, which does not contain the arrow's span the bounds sit on.
                 params_span: Some(self.arrow.spans[0]),
+                guard: None,
             });
         }
 

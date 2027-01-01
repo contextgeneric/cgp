@@ -66,6 +66,11 @@ pub trait HasUnitType {
     type Unit;
 }
 
+#[cgp_type { name: SlotTypeAtProviderComponent<Tag>, provider: SlotTypeAtProvider }]
+pub trait HasSlotTypeAt<Tag> {
+    type Slot;
+}
+
 #[cgp_component(Runner)]
 #[async_trait]
 #[use_type(HasErrorType.Error)]
@@ -329,6 +334,7 @@ delegate_components! {
     App {
         namespace ScopeNamespace;
         open { GreeterComponent, MeasurerComponent };
+        type slot_type_at_provider::Slot<u8> = Unit;
 
         @cgp.core.error.ErrorTypeProviderComponent: UseType<String>,
 
@@ -349,6 +355,7 @@ check_components! {
     App {
         GreeterComponent: [u8, u16],
         MeasurerComponent: [usize, Shape<usize>],
+        SlotTypeAtProviderComponent<u8>: u8,
         [RunnerComponent, TitleGetterComponent, BytesGetterComponent, UnitTypeProviderComponent],
     }
 }

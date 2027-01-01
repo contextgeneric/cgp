@@ -14,6 +14,8 @@
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_type;
 
+// Shows: the names after `ProvideFooType`, those of the key and of its module included, and
+// `T: ?Sized` on each trait and impl.
 snapshot_cgp_type! {
     #[cgp_type(ProvideFooType)]
     pub trait HasFooType<T: ?Sized> {
@@ -51,8 +53,15 @@ snapshot_cgp_type! {
                 ProvideFooTypeComponent,
             >>::Delegate as ProvideFooType<__Context__, T>>::Foo;
         }
-        ///Component marker for [`HasFooType`].
-        pub struct ProvideFooTypeComponent;
+        ///The key of [`HasFooType`], and its short name for a `type` statement.
+        pub mod provide_foo_type {
+            ///Component marker for [`HasFooType`](super::HasFooType).
+            pub struct ProvideFooTypeComponent;
+            ///The short name of [`ProvideFooTypeComponent`], for a `type` statement.
+            pub type Foo = ProvideFooTypeComponent;
+        }
+        pub use provide_foo_type::ProvideFooTypeComponent;
+        impl IsTypeComponent for provide_foo_type::Foo {}
         impl<__Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseContext
         where
             __Context__: HasFooType<T>,

@@ -12,4 +12,6 @@ pub use can_wrap_error::{CanWrapError, ErrorWrapper, ErrorWrapperComponent};
 pub use can_wrap_error_with_context::{
     CanWrapErrorWithContext, ErrorWrapperWithContext, ErrorWrapperWithContextComponent,
 };
-pub use has_error_type::{ErrorOf, ErrorTypeProvider, ErrorTypeProviderComponent, HasErrorType};
+pub use has_error_type::{
+    ErrorOf, ErrorTypeProvider, ErrorTypeProviderComponent, HasErrorType, error_type_provider,
+};

@@ -18,6 +18,8 @@ pub trait HasScalarType {
     type Scalar;
 }
 
+// Shows: the bound `HasScalarType` on the type of both traits, and as `__Type__: HasScalarType` on
+// the impls for `UseType` and `WithProvider`.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasTypes {
@@ -53,8 +55,15 @@ snapshot_cgp_type! {
                 TypesTypeProviderComponent,
             >>::Delegate as TypesTypeProvider<__Context__>>::Types;
         }
-        ///Component marker for [`HasTypes`].
-        pub struct TypesTypeProviderComponent;
+        ///The key of [`HasTypes`], and its short name for a `type` statement.
+        pub mod types_type_provider {
+            ///Component marker for [`HasTypes`](super::HasTypes).
+            pub struct TypesTypeProviderComponent;
+            ///The short name of [`TypesTypeProviderComponent`], for a `type` statement.
+            pub type Types = TypesTypeProviderComponent;
+        }
+        pub use types_type_provider::TypesTypeProviderComponent;
+        impl IsTypeComponent for types_type_provider::Types {}
         impl<__Context__> TypesTypeProvider<__Context__> for UseContext
         where
             __Context__: HasTypes,

@@ -37,6 +37,16 @@ impl EvaluatedCgpComponent {
     /// A `#[derive_dyn]` component is checked first, so a trait that its
     /// dyn-compatible trait cannot carry is rejected before anything is emitted.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
+        let key_struct = Item::Struct(self.component_struct.to_item_struct());
+
+        self.to_items_with_key(vec![key_struct])
+    }
+
+    /// The items of [`to_items`](Self::to_items), with `key_items` in place of the marker
+    /// struct.
+    ///
+    /// Precondition: `key_items` bring the key into scope beside the trait, under its name.
+    pub fn to_items_with_key(&self, key_items: Vec<Item>) -> syn::Result<Vec<Item>> {
         if self.attributes.derive_dyn.is_some() {
             check_dyn_component(&self.consumer_trait)?;
         }
@@ -46,9 +56,9 @@ impl EvaluatedCgpComponent {
             Item::Impl(self.consumer_impl.clone()),
             Item::Trait(self.to_documented_provider_trait()),
             Item::Impl(self.provider_impl.clone()),
-            Item::Struct(self.component_struct.to_item_struct()),
         ];
 
+        items.extend(key_items);
         items.extend(self.to_dyn_items()?);
         items.extend(self.to_dispatch_items());
 

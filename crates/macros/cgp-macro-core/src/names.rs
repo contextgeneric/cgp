@@ -35,6 +35,48 @@ pub fn pascal_case_ident(name: &Ident, remedy: &str) -> syn::Result<Ident> {
     Ok(ident)
 }
 
+/// The name of the module that holds the key of an abstract type: `error_type_provider` for the
+/// provider trait `ErrorTypeProvider`, without `r#` and with the span of `provider_trait`.
+///
+/// Errors: a `provider_trait` whose snake case is no identifier, as `move` for `Move`.
+pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
+    let name: Vec<char> = provider_trait.unraw().to_string().chars().collect();
+
+    // Whether a word starts at `index`: at a capital after a lowercase letter or a digit, and at
+    // the last capital of a run, as the `T` of `HTTPType`, which a lowercase letter follows.
+    let starts_word = |index: usize| {
+        let Some(previous) = index.checked_sub(1).map(|index| name[index]) else {
+            return false;
+        };
+        let next_is_lowercase = name.get(index + 1).is_some_and(|next| next.is_lowercase());
+
+        name[index].is_uppercase()
+            && (previous.is_lowercase()
+                || previous.is_numeric()
+                || (previous.is_uppercase() && next_is_lowercase))
+    };
+
+    let mut snake_case = String::new();
+    for (index, letter) in name.iter().enumerate() {
+        if starts_word(index) {
+            snake_case.push('_');
+        }
+        snake_case.extend(letter.to_lowercase());
+    }
+
+    let mut ident: Ident = parse_str(&snake_case).map_err(|_| {
+        Error::new(
+            provider_trait.span(),
+            format!(
+                "`{provider_trait}` gives no module name; give the provider trait another name"
+            ),
+        )
+    })?;
+    ident.set_span(provider_trait.span());
+
+    Ok(ident)
+}
+
 /// The name of a component's key: `GreeterComponent` for the provider trait `Greeter`.
 pub fn component_ident(provider_trait: &Ident) -> Ident {
     format_ident!("{}Component", provider_trait)

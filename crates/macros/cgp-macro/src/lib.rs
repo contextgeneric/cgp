@@ -497,6 +497,8 @@ pub fn cgp_auto_getter(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// A table can also take these forms:
 ///
+/// - `type Error = AppError;` at the start of the table binds an abstract type, by the short name
+///   that [`#[cgp_type]`](macro@cgp_type) gives its key.
 /// - `[FirstComponent, SecondComponent]: Provider` gives several components one provider.
 /// - `new MyComponents { ... }` declares the struct `MyComponents` too, for a table that contexts
 ///   use as a provider.
@@ -631,9 +633,10 @@ pub fn check_components(body: TokenStream) -> TokenStream {
 /// Wire a context as [`delegate_components!`](macro@delegate_components) does, and check each
 /// entry as [`check_components!`](macro@check_components) does.
 ///
-/// The macro suits a first context and simple tables. It checks only the entries that give a
-/// component a provider, and leaves paths, redirects, `open` statements, and namespaces unchecked.
-/// Write the two macros apart for those, and for a table that contexts use as a provider.
+/// The macro suits a first context and simple tables. It checks only `type` statements and the
+/// entries that give a component a provider, so paths, redirects, `open` statements, and namespaces
+/// stay unchecked. Write the two macros apart for those, and for a table that contexts use as a
+/// provider.
 ///
 /// # Example
 ///
@@ -682,8 +685,10 @@ pub fn delegate_and_check_components(body: TokenStream) -> TokenStream {
 ///
 /// The trait has that type as its only item. The provider trait of `type Quantity` is called
 /// `QuantityTypeProvider`, unless the argument names it, so the key is
-/// `QuantityTypeProviderComponent`. A context wires the key to `UseType` with its own type.
-/// Generic code imports the abstract type with `#[use_type(HasQuantityType.Quantity)]`.
+/// `QuantityTypeProviderComponent`. The key also has the short name `Quantity`, in the module
+/// `quantity_type_provider` that the macro writes. A context binds its own type to that name with a
+/// `type` statement, and generic code imports the abstract type with
+/// `#[use_type(HasQuantityType.Quantity)]`.
 ///
 /// # Example
 ///
@@ -708,12 +713,16 @@ pub fn delegate_and_check_components(body: TokenStream) -> TokenStream {
 ///
 /// delegate_components! {
 ///     Shop {
-///         QuantityTypeProviderComponent: UseType<u32>,
+///         type quantity_type_provider::Quantity = u32;
 ///     }
 /// }
 ///
 /// assert_eq!(Shop { stock: 7 }.stock_left(), 7);
 /// ```
+///
+/// The statement means the same as the entry `QuantityTypeProviderComponent: UseType<u32>`. A
+/// module that only wires contexts can import `quantity_type_provider::Quantity`, and write
+/// `type Quantity = u32;`.
 ///
 /// A context can also implement the trait directly, as
 /// `impl HasQuantityType for Shop { type Quantity = u32; }`.

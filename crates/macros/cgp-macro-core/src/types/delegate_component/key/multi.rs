@@ -37,6 +37,7 @@ impl EvalDelegateKey for MultiDelegateKey {
                 generics: key.generics.generics.clone(),
                 span: key.ty.span(),
                 key: key.ty.clone(),
+                component: Some(key.ty.clone()),
             };
 
             keys.push(key)

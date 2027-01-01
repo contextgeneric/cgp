@@ -37,6 +37,14 @@ impl UniPath {
         }
     }
 
+    /// The first segment that is a type, which names the component of a wiring key.
+    pub fn first_type(&self) -> Option<&Type> {
+        self.elements.iter().find_map(|element| match element {
+            PathElement::Type(ty) => Some(ty),
+            PathElement::Symbol(_) => None,
+        })
+    }
+
     /// The span of the segments that the user wrote, which the path's own tokens do not have.
     ///
     /// `join` widens it to the whole path on toolchains that support it. On stable, the last

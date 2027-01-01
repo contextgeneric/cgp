@@ -1,10 +1,11 @@
 use syn::spanned::Spanned;
-use syn::{Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
+use syn::{Attribute, Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
 
 use crate::exports::{TypeProvider, UseType, WithProvider};
 use crate::parse_internal;
 use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::cgp_component::EvaluatedCgpComponent;
+use crate::types::cgp_type::type_key_items;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
 /// The evaluated `#[cgp_type]` component.
@@ -14,7 +15,8 @@ pub struct ItemCgpType {
 }
 
 impl ItemCgpType {
-    /// Emits the component's items, and after them the `UseType` and `WithProvider` impls.
+    /// Emits the component's items, then the `UseType` and `WithProvider` impls. The key stands
+    /// with its short name in [a module of its own](type_key_items).
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         if self.item_component.attributes.derive_dyn.is_some() {
             return Err(Error::new_spanned(
@@ -24,7 +26,21 @@ impl ItemCgpType {
             ));
         }
 
-        let mut items = self.item_component.to_items()?;
+        let consumer_trait = &self.item_component.consumer_trait;
+        let item_type = extract_item_type_from_trait(consumer_trait)?;
+        let attributes = consumer_trait.attrs.iter().chain(&item_type.attrs);
+        let key_items = type_key_items(
+            &self.item_component.provider_trait.ident,
+            &consumer_trait.ident,
+            &item_type.ident,
+            &self.item_component.args.component_name,
+            attributes
+                .filter(|attr| is_lint_level(attr))
+                .cloned()
+                .collect(),
+        )?;
+
+        let mut items = self.item_component.to_items_with_key(key_items)?;
 
         let item_impls = self.to_item_provider_impls()?.to_item_impls()?;
 
@@ -136,4 +152,12 @@ pub fn extract_item_type_from_trait(consumer_trait: &ItemTrait) -> syn::Result<T
             "type trait should contain exactly one associated type item",
         )),
     }
+}
+
+/// Whether `attr` sets the level of a lint. `expect` is left out, since it warns on a copy of an
+/// item where the lint does not fire.
+fn is_lint_level(attr: &Attribute) -> bool {
+    ["allow", "warn", "deny", "forbid"]
+        .iter()
+        .any(|level| attr.path().is_ident(level))
 }
