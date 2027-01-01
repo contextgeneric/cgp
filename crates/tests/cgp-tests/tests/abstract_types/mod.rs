@@ -16,6 +16,7 @@ pub mod cgp_type_unsized;
 // The key of an abstract type and its short name: where the trait may stand, a key with
 // parameters, and two types of one name.
 pub mod cgp_type_in_function;
+pub mod cgp_type_key_named_like_type;
 pub mod cgp_type_key_params;
 pub mod cgp_type_same_name;
 

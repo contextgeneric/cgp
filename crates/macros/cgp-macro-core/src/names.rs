@@ -1,5 +1,5 @@
 //! Each function that starts from a name drops its `r#`, since it cannot stand inside a longer
-//! identifier, and keeps its span.
+//! identifier, and keeps its span unless its doc says otherwise.
 
 use proc_macro2::Span;
 use quote::format_ident;
@@ -35,12 +35,38 @@ pub fn pascal_case_ident(name: &Ident, remedy: &str) -> syn::Result<Ident> {
     Ok(ident)
 }
 
-/// The name of the module that holds the key of an abstract type: `error_type_provider` for the
-/// provider trait `ErrorTypeProvider`, without `r#` and with the span of `provider_trait`.
+/// The name of the public module with the short name of an abstract type's key:
+/// `error_type_provider` for the provider trait `ErrorTypeProvider`, without `r#` and with the span
+/// of `provider_trait`.
 ///
 /// Errors: a `provider_trait` whose snake case is no identifier, as `move` for `Move`.
 pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
-    let name: Vec<char> = provider_trait.unraw().to_string().chars().collect();
+    let mut ident: Ident = parse_str(&snake_case(provider_trait)).map_err(|_| {
+        Error::new(
+            provider_trait.span(),
+            format!(
+                "`{provider_trait}` gives no module name; give the provider trait another name"
+            ),
+        )
+    })?;
+    ident.set_span(provider_trait.span());
+
+    Ok(ident)
+}
+
+/// The name of the private module that declares the key of an abstract type: `__has_error_type` for
+/// the consumer trait `HasErrorType`. Every result is an identifier, since no keyword begins with
+/// two underscores.
+///
+/// The name has the macro's span. With that of `consumer_trait`, an editor would show the module at
+/// the trait's name.
+pub fn private_key_module_ident(consumer_trait: &Ident) -> Ident {
+    format_ident!("__{}", snake_case(consumer_trait))
+}
+
+/// `name` in snake case, without `r#`: `http_type` for `HTTPType`.
+fn snake_case(name: &Ident) -> String {
+    let name: Vec<char> = name.unraw().to_string().chars().collect();
 
     // Whether a word starts at `index`: at a capital after a lowercase letter or a digit, and at
     // the last capital of a run, as the `T` of `HTTPType`, which a lowercase letter follows.
@@ -64,17 +90,7 @@ pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
         snake_case.extend(letter.to_lowercase());
     }
 
-    let mut ident: Ident = parse_str(&snake_case).map_err(|_| {
-        Error::new(
-            provider_trait.span(),
-            format!(
-                "`{provider_trait}` gives no module name; give the provider trait another name"
-            ),
-        )
-    })?;
-    ident.set_span(provider_trait.span());
-
-    Ok(ident)
+    snake_case
 }
 
 /// The name of a component's key: `GreeterComponent` for the provider trait `Greeter`.

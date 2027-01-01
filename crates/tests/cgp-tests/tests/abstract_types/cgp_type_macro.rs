@@ -14,8 +14,9 @@
 
 use cgp_macro_test_util::snapshot_cgp_type;
 
-// Shows: the marker and its short name in a module that is named after the provider trait, the
-// marker's re-export beside the trait, and one impl of `IsTypeComponent`, over the short name.
+// Shows: the marker in a private module that is named after the consumer trait, its short name in a
+// public module inside, which is named after the provider trait, the re-exports of the marker and
+// of the public module beside the trait, and one impl of `IsTypeComponent`, over the short name.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasScalarType {
@@ -51,14 +52,17 @@ snapshot_cgp_type! {
                 ScalarTypeProviderComponent,
             >>::Delegate as ScalarTypeProvider<__Context__>>::Scalar;
         }
-        ///The key of [`HasScalarType`], and its short name for a `type` statement.
-        pub mod scalar_type_provider {
+        mod __has_scalar_type {
             ///Component marker for [`HasScalarType`](super::HasScalarType).
             pub struct ScalarTypeProviderComponent;
-            ///The short name of [`ScalarTypeProviderComponent`], for a `type` statement.
-            pub type Scalar = ScalarTypeProviderComponent;
+            ///The short name of the key of [`HasScalarType`](super::HasScalarType), for a `type` statement.
+            pub mod scalar_type_provider {
+                ///The short name of [`ScalarTypeProviderComponent`](super::ScalarTypeProviderComponent), for a `type` statement.
+                pub type Scalar = super::ScalarTypeProviderComponent;
+            }
         }
-        pub use scalar_type_provider::ScalarTypeProviderComponent;
+        pub use __has_scalar_type::ScalarTypeProviderComponent;
+        pub use __has_scalar_type::scalar_type_provider;
         impl IsTypeComponent for scalar_type_provider::Scalar {}
         impl<__Context__> ScalarTypeProvider<__Context__> for UseContext
         where

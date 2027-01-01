@@ -51,8 +51,8 @@ impl types::HasOffsetType for App {
 // Property: a private abstract type compiles without a warning when no table names its key.
 // Concern: a short name that nobody uses is dead code.
 // Handled: the impl of the key's marker names the key by its short name.
-// Concern: the module of a key is `pub`, also beside a trait that is not.
-// Handled: the module's tokens count as the macro's, which the lint leaves out.
+// Concern: the re-exports and the inner module of a key are `pub`, also beside a trait that is not.
+// Handled: each item begins with a token of the macro's, and the lint leaves such an item out.
 #[test]
 fn an_unused_key_does_not_warn() {
     let amount: <App as types::HasAmountType>::Amount = 2;
@@ -63,8 +63,9 @@ fn an_unused_key_does_not_warn() {
 
 // Property: an abstract type whose name the author allows compiles without a warning, with the
 //   `allow` on the trait or on the type.
-// Concern: the key and its short name repeat the type's name in a module, outside the `allow`.
-// Handled: the module takes the lint levels of the trait and of the type.
+// Concern: the names in the key's modules repeat the type's name, outside the `allow`.
+// Handled: the private module has the lint levels of the trait and of the type, and they hold for
+//   both modules.
 #[test]
 fn an_allowed_type_name_does_not_warn() {
     let handle: <App as types::HasHandleType>::handle_t = 1;
