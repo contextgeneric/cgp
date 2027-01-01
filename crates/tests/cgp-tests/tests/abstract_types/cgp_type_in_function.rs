@@ -5,8 +5,8 @@
 use cgp::prelude::*;
 
 // Property: a context binds the type of a trait in a function's body by the trait's key.
-// Concern: the key stands in a module, and a path through `super` misses an item in a body.
-// Handled: the module declares the key, so it names nothing beside the trait.
+// Concern: the short name stands in a module, and a path through `super` misses an item in a body.
+// Handled: a private module around both declares the key, so `super` in the alias reaches it there.
 #[test]
 fn a_type_trait_works_in_a_function() {
     #[cgp_type]

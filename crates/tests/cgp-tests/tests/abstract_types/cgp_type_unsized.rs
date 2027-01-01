@@ -14,8 +14,8 @@
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_type;
 
-// Shows: the names after `ProvideFooType`, those of the key and of its module included, and
-// `T: ?Sized` on each trait and impl.
+// Shows: the names after `ProvideFooType`, those of the key and of the public module included, the
+// private module named after the trait, and `T: ?Sized` on each trait and impl.
 snapshot_cgp_type! {
     #[cgp_type(ProvideFooType)]
     pub trait HasFooType<T: ?Sized> {
