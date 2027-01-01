@@ -2,11 +2,11 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::token::Mut;
 
-use crate::exports::{MRef, OptionAsRef};
+use crate::exports::{CopyValue, MRef, OptionAsRef};
 
 /// The conversion a getter body applies to a raw field read, chosen from the
 /// getter method's return type by [`parse_field_type`](crate::functions::parse_field_type).
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FieldMode {
     /// Return the field by reference.
     Reference,
@@ -58,7 +58,7 @@ impl FieldMode {
                     quote! { ::core::convert::AsMut::as_mut( #call_expr ) }
                 }
             }
-            FieldMode::Copy => quote! { ::core::clone::Clone::clone( #call_expr ) },
+            FieldMode::Copy => quote! { #CopyValue( #call_expr ) },
             FieldMode::Slice => {
                 if field_mut.is_none() {
                     quote! { ::core::convert::AsRef::as_ref( #call_expr ) }

@@ -23,8 +23,9 @@ pub struct EvaluatedDelegateEntry {
     pub span: Span,
     /// Where the synthesized tokens of the `type Delegate = …;` item and of the
     /// `IsProviderFor` impl's bound on the value go, when the value mixes them with the
-    /// user's: a `->` entry's projection, whose errors (the table lacking the key) would
-    /// otherwise span the whole block. `None` leaves them as built.
+    /// user's. Two values do: the projection of a `->` entry and the `UseType` of a `type`
+    /// statement. An error on such a value, as when the other table lacks the key, would
+    /// otherwise span the whole block. `None` leaves the tokens as built.
     pub delegate_span: Option<Span>,
     /// Where the `IsProviderFor` impl's `__Context__` and `__Params__: ?Sized` parameters go
     /// for a `->` entry. rustc reports a false global bound at the first `where` predicate
@@ -32,6 +33,9 @@ pub struct EvaluatedDelegateEntry {
     /// span must not contain `delegate_span`, or the parameter would claim the entry's
     /// errors. `None` leaves the parameters as built.
     pub params_span: Option<Span>,
+    /// A bound on the entry itself, which stands on the impl that holds the `Delegate` and not
+    /// on the `IsProviderFor` impl. On both, the compiler would report an unmet bound twice.
+    pub guard: Option<WherePredicate>,
 }
 
 /// Lower a construct into a single evaluated entry.
@@ -48,15 +52,26 @@ pub trait EvalDelegateEntries {
 }
 
 impl EvaluatedDelegateEntry {
-    /// Emit `impl DelegateComponent<Key> for TableType { type Delegate = Value; }`.
-    /// Emits the `DelegateComponent` impl for the entry.
+    /// The generics of the impl that holds the `Delegate`: those of the table and of the entry,
+    /// with the entry's guard.
+    fn merge_guarded_generics(&self, outer_generics: &Generics) -> Generics {
+        let mut generics = merge_generics(outer_generics, &self.generics);
+
+        if let Some(guard) = &self.guard {
+            generics.make_where_clause().predicates.push(guard.clone());
+        }
+
+        generics
+    }
+
+    /// Emits `impl DelegateComponent<Key> for TableType { type Delegate = Value; }`.
     pub fn build_delegate_component_impl(
         &self,
         outer_generics: &Generics,
     ) -> syn::Result<ItemImpl> {
         let table_type = &self.table_type;
 
-        let generics = merge_generics(outer_generics, &self.generics);
+        let generics = self.merge_guarded_generics(outer_generics);
 
         let key = &self.key;
         let value = &self.value;
@@ -82,12 +97,11 @@ impl EvaluatedDelegateEntry {
         self.respan_impl(item_impl)
     }
 
-    /// Emit the forwarding `IsProviderFor<Key, __Context__, __Params__>` impl,
+    /// Emits the forwarding `IsProviderFor<Key, __Context__, __Params__>` impl,
     /// bounded on the value being a provider for the same key so a missing
     /// transitive dependency stays diagnosable. `__Params__` is `?Sized`, as on
     /// the trait, so a component used at an unsized parameter (`str`, making the
     /// params tuple `(Life<'a>, str)` unsized) still resolves through the table.
-    /// Emits the forwarding `IsProviderFor` impl for the entry.
     pub fn build_is_provider_for_impl(&self, outer_generics: &Generics) -> syn::Result<ItemImpl> {
         let table_type = &self.table_type;
 
@@ -155,15 +169,14 @@ impl EvaluatedDelegateEntry {
         override_item_span(self.span, &item_impl)
     }
 
-    /// Emit `impl namespace_trait for Key { type Delegate = Value; }`, used by
+    /// Emits `impl namespace_trait for Key { type Delegate = Value; }`, used by
     /// the namespace preset machinery instead of a direct `DelegateComponent` impl.
-    /// Emits the namespace trait impl for the entry.
     pub fn build_namespace_impl(
         &self,
         namespace_trait: &Type,
         outer_generics: &Generics,
     ) -> syn::Result<ItemImpl> {
-        let generics = merge_generics(outer_generics, &self.generics);
+        let generics = self.merge_guarded_generics(outer_generics);
 
         let key = &self.key;
         let value = &self.value;

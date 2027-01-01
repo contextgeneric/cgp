@@ -23,6 +23,8 @@ use cgp_macro_test_util::{snapshot_cgp_getter, snapshot_cgp_type};
 
 pub struct UseDelegate2<Components>(pub PhantomData<Components>);
 
+// Shows: for each `#[derive_delegate]`, the impls of a provider that looks the type up in its
+// table, `UseDelegate` by `I` and `UseDelegate2` by `(I, J)`.
 snapshot_cgp_type! {
     #[cgp_type(FooTypeProviderAt)]
     #[derive_delegate(UseDelegate<I>)]
@@ -63,8 +65,18 @@ snapshot_cgp_type! {
                 FooTypeProviderAtComponent,
             >>::Delegate as FooTypeProviderAt<__Context__, I, J>>::Foo;
         }
-        ///Component marker for [`HasFooTypeAt`].
-        pub struct FooTypeProviderAtComponent;
+        mod __has_foo_type_at {
+            ///Component marker for [`HasFooTypeAt`](super::HasFooTypeAt).
+            pub struct FooTypeProviderAtComponent;
+            ///The short name of the key of [`HasFooTypeAt`](super::HasFooTypeAt), for a `type` statement.
+            pub mod foo_type_provider_at {
+                ///The short name of [`FooTypeProviderAtComponent`](super::FooTypeProviderAtComponent), for a `type` statement.
+                pub type Foo = super::FooTypeProviderAtComponent;
+            }
+        }
+        pub use __has_foo_type_at::FooTypeProviderAtComponent;
+        pub use __has_foo_type_at::foo_type_provider_at;
+        impl IsTypeComponent for foo_type_provider_at::Foo {}
         impl<__Context__, I, J> FooTypeProviderAt<__Context__, I, J> for UseContext
         where
             __Context__: HasFooTypeAt<I, J>,
@@ -161,32 +173,33 @@ snapshot_cgp_type! {
             __Delegate__: IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)>
                 + FooTypeProviderAt<__Context__, I, J>,
         {}
-        impl<Foo, __Context__, I, J> FooTypeProviderAt<__Context__, I, J> for UseType<Foo> {
-            type Foo = Foo;
+        impl<__Type__, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
+        for UseType<__Type__> {
+            type Foo = __Type__;
         }
         impl<
-            Foo,
+            __Type__,
             __Context__,
             I,
             J,
-        > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)> for UseType<Foo> {}
-        impl<__Provider__, Foo, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
+        > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)> for UseType<__Type__> {}
+        impl<__Provider__, __Type__, __Context__, I, J> FooTypeProviderAt<__Context__, I, J>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = __Type__>,
         {
-            type Foo = Foo;
+            type Foo = __Type__;
         }
         impl<
             __Provider__,
-            Foo,
+            __Type__,
             __Context__,
             I,
             J,
         > IsProviderFor<FooTypeProviderAtComponent, __Context__, (I, J)>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, FooTypeProviderAtComponent, Type = __Type__>,
         {}
         ")
     }
@@ -211,7 +224,7 @@ snapshot_cgp_getter! {
             __Context__: FooGetterAt<__Context__, I, J>,
         {
             fn foo_at(&self, _tag: PhantomData<(I, J)>) -> &Self::Foo {
-                __Context__::foo_at(self, _tag)
+                <__Context__ as FooGetterAt<__Context__, I, J>>::foo_at(self, _tag)
             }
         }
         ///Provider trait for [`HasFooAt`]. A provider imports this trait's component key, [`FooGetterAtComponent`], beside it.
@@ -238,9 +251,9 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     FooGetterAtComponent,
-                >>::Delegate::foo_at(__context__, _tag)
+                >>::Delegate as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         ///Component marker for [`HasFooAt`].
@@ -254,7 +267,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Context__::foo_at(__context__, _tag)
+                <__Context__ as HasFooAt<I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<__Context__, I, J> IsProviderFor<FooGetterAtComponent, __Context__, (I, J)>
@@ -279,9 +292,9 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     <__Path__ as ConcatPath<PathCons<I, PathCons<J, Nil>>>>::Output,
-                >>::Delegate::foo_at(__context__, _tag)
+                >>::Delegate as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<
@@ -314,7 +327,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Delegate__::foo_at(__context__, _tag)
+                <__Delegate__ as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<
@@ -342,7 +355,7 @@ snapshot_cgp_getter! {
                 __context__: &__Context__,
                 _tag: PhantomData<(I, J)>,
             ) -> &__Context__::Foo {
-                __Delegate__::foo_at(__context__, _tag)
+                <__Delegate__ as FooGetterAt<__Context__, I, J>>::foo_at(__context__, _tag)
             }
         }
         impl<

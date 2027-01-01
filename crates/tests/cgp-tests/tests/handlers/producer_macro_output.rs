@@ -2,17 +2,18 @@
 //! `Result` return type.
 //!
 //! An explicit name replaces the PascalCase default. An omitted return type is
-//! `()`. A producer has one expansion whatever it returns: a `Result` output is
-//! a plain value, so `try_compute` wraps it in `Ok` instead of propagating its
-//! error.
+//! `()`. A return type written `Result<T, E>` selects `PromoteTryProducer`, so the
+//! fallible members propagate its error, as they do for a computer. Any other
+//! type is a plain value, a qualified `Result` included.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_producer.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md and
 //! cgp-knowledge-base/cgp/reference/macros/cgp_producer.md.
 
 use cgp::core::error::ErrorTypeProviderComponent;
-use cgp::extra::handler::{Producer, TryComputer};
+use cgp::extra::handler::{Computer, Handler, Producer, TryComputer};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_producer;
+use futures::executor::block_on;
 
 snapshot_cgp_producer! {
     #[cgp_producer(TheAnswer)]
@@ -136,6 +137,11 @@ fn failing() -> Result<u64, String> {
     Err("nope".to_owned())
 }
 
+#[cgp_producer]
+fn failing_as_value() -> core::result::Result<u64, String> {
+    Err("nope".to_owned())
+}
+
 pub struct App;
 
 delegate_components! {
@@ -154,7 +160,20 @@ fn test_producer_output() {
     Nothing::produce(&App, code);
 
     assert_eq!(
-        Failing::try_compute(&App, code, ()),
+        FailingAsValue::try_compute(&App, code, ()),
         Ok(Err("nope".to_owned())),
     );
+}
+
+// Property: for all functions with a return type written `Result<T, E>`, a fallible member of the
+//   producer fails with the function's `Err`, and an infallible one gives the whole `Result`.
+#[test]
+fn test_fallible_producer() {
+    let code = PhantomData::<()>;
+    let error = || Err("nope".to_owned());
+
+    assert_eq!(Failing::produce(&App, code), error());
+    assert_eq!(Failing::compute(&App, code, ()), error());
+    assert_eq!(Failing::try_compute(&App, code, ()), error());
+    assert_eq!(block_on(Failing::handle(&App, code, ())), error());
 }

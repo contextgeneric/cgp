@@ -55,9 +55,8 @@ fn main() {
 
 Another context can wire a different greeter behind the same `greet()` call, and the compiler checks
 each context's wiring. Providers help once an application needs interchangeable implementations like
-these, or wants to reuse and compose them. The website's
-[costs and maturity](https://contextgeneric.dev/#costs) section says when a plain trait fits better. The installation
-steps below include a tool that makes CGP's compile errors easier to read.
+these, or wants to reuse and compose them. The installation steps below include a tool that makes
+CGP's compile errors easier to read.
 
 ## Install
 
@@ -68,9 +67,10 @@ cargo add cgp
 ```
 
 CGP needs Rust 1.89 or newer on the stable toolchain. With its default features, it needs neither
-`std` nor `alloc`, so it builds for `no_std` targets as well. The [`DebugError`][debugerror] and
-[`DisplayError`][displayerror] providers format an error into a `String`, so using them requires an
-allocator and the `alloc` feature:
+`std` nor `alloc`, so it builds for `no_std` targets as well. A few parts need an allocator, and
+with it the `alloc` feature. The [`DebugError`][debugerror] and [`DisplayError`][displayerror]
+providers do, because they format an error into a `String`, and so does a log call that records a
+`String` or a `Box` as a field:
 
 ```toml
 [dependencies]
@@ -79,8 +79,7 @@ cgp = { version = "0.8.0", features = ["alloc"] }
 
 Once you start writing CGP, install [`cargo-cgp`](https://github.com/contextgeneric/cargo-cgp)
 alongside it to help diagnose wiring mistakes, which otherwise show up as errors about generated
-types. `cargo cgp check` leads with the root cause for the classes it recognizes, and the tool does
-not yet reshape every class.
+types. `cargo cgp check` leads with the root cause for the classes it recognizes.
 
 ## Learn CGP
 
@@ -94,7 +93,6 @@ everything from your first program to the details of individual constructs:
 - [Concepts](https://contextgeneric.dev/docs/concepts/): why does CGP work the way it does?
 - [Reference](https://contextgeneric.dev/docs/reference/): what does each construct accept and
   generate?
-- [Costs and maturity](https://contextgeneric.dev/#costs): what should I weigh before adopting it?
 
 For details about individual API items, use the documentation on [docs.rs](https://docs.rs/cgp).
 Where the website has a reference page for a construct, that construct's documentation links to it.

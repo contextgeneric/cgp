@@ -31,8 +31,8 @@ snapshot_delegate_components! {
             @app.ErrorTypeProviderComponent:
                 UseType<String>,
             @app.{
-                ErrorRaiserComponent.{&'static str, String},
-                ErrorWrapperComponent,
+                raiser.ErrorRaiserComponent.{&'static str, String},
+                wrapper.ErrorWrapperComponent,
             }:
                 RaiseFrom,
             @cgp.extra.handler.TryComputerComponent:
@@ -97,39 +97,16 @@ snapshot_delegate_components! {
         > DelegateComponent<
             PathCons<
                 Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorRaiserComponent, PathCons<&'static str, __Wildcard__>>,
-            >,
-        > for App {
-            type Delegate = RaiseFrom;
-        }
-        impl<
-            __Wildcard__,
-            __Context__,
-            __Params__: ?Sized,
-        > IsProviderFor<
-            PathCons<
-                Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorRaiserComponent, PathCons<&'static str, __Wildcard__>>,
-            >,
-            __Context__,
-            __Params__,
-        > for App
-        where
-            RaiseFrom: IsProviderFor<
                 PathCons<
-                    Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
+                    Symbol<
+                        6,
+                        Chars<
+                            'r',
+                            Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                        >,
+                    >,
                     PathCons<ErrorRaiserComponent, PathCons<&'static str, __Wildcard__>>,
                 >,
-                __Context__,
-                __Params__,
-            >,
-        {}
-        impl<
-            __Wildcard__,
-        > DelegateComponent<
-            PathCons<
-                Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
             >,
         > for App {
             type Delegate = RaiseFrom;
@@ -141,7 +118,16 @@ snapshot_delegate_components! {
         > IsProviderFor<
             PathCons<
                 Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                PathCons<
+                    Symbol<
+                        6,
+                        Chars<
+                            'r',
+                            Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                        >,
+                    >,
+                    PathCons<ErrorRaiserComponent, PathCons<&'static str, __Wildcard__>>,
+                >,
             >,
             __Context__,
             __Params__,
@@ -150,7 +136,16 @@ snapshot_delegate_components! {
             RaiseFrom: IsProviderFor<
                 PathCons<
                     Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                    PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                    PathCons<
+                        Symbol<
+                            6,
+                            Chars<
+                                'r',
+                                Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                            >,
+                        >,
+                        PathCons<ErrorRaiserComponent, PathCons<&'static str, __Wildcard__>>,
+                    >,
                 >,
                 __Context__,
                 __Params__,
@@ -161,7 +156,16 @@ snapshot_delegate_components! {
         > DelegateComponent<
             PathCons<
                 Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorWrapperComponent, __Wildcard__>,
+                PathCons<
+                    Symbol<
+                        6,
+                        Chars<
+                            'r',
+                            Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                        >,
+                    >,
+                    PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                >,
             >,
         > for App {
             type Delegate = RaiseFrom;
@@ -173,7 +177,16 @@ snapshot_delegate_components! {
         > IsProviderFor<
             PathCons<
                 Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
-                PathCons<ErrorWrapperComponent, __Wildcard__>,
+                PathCons<
+                    Symbol<
+                        6,
+                        Chars<
+                            'r',
+                            Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                        >,
+                    >,
+                    PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                >,
             >,
             __Context__,
             __Params__,
@@ -182,7 +195,87 @@ snapshot_delegate_components! {
             RaiseFrom: IsProviderFor<
                 PathCons<
                     Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
+                    PathCons<
+                        Symbol<
+                            6,
+                            Chars<
+                                'r',
+                                Chars<'a', Chars<'i', Chars<'s', Chars<'e', Chars<'r', Nil>>>>>,
+                            >,
+                        >,
+                        PathCons<ErrorRaiserComponent, PathCons<String, __Wildcard__>>,
+                    >,
+                >,
+                __Context__,
+                __Params__,
+            >,
+        {}
+        impl<
+            __Wildcard__,
+        > DelegateComponent<
+            PathCons<
+                Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
+                PathCons<
+                    Symbol<
+                        7,
+                        Chars<
+                            'w',
+                            Chars<
+                                'r',
+                                Chars<'a', Chars<'p', Chars<'p', Chars<'e', Chars<'r', Nil>>>>>,
+                            >,
+                        >,
+                    >,
                     PathCons<ErrorWrapperComponent, __Wildcard__>,
+                >,
+            >,
+        > for App {
+            type Delegate = RaiseFrom;
+        }
+        impl<
+            __Wildcard__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<
+            PathCons<
+                Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
+                PathCons<
+                    Symbol<
+                        7,
+                        Chars<
+                            'w',
+                            Chars<
+                                'r',
+                                Chars<'a', Chars<'p', Chars<'p', Chars<'e', Chars<'r', Nil>>>>>,
+                            >,
+                        >,
+                    >,
+                    PathCons<ErrorWrapperComponent, __Wildcard__>,
+                >,
+            >,
+            __Context__,
+            __Params__,
+        > for App
+        where
+            RaiseFrom: IsProviderFor<
+                PathCons<
+                    Symbol<3, Chars<'a', Chars<'p', Chars<'p', Nil>>>>,
+                    PathCons<
+                        Symbol<
+                            7,
+                            Chars<
+                                'w',
+                                Chars<
+                                    'r',
+                                    Chars<
+                                        'a',
+                                        Chars<'p', Chars<'p', Chars<'e', Chars<'r', Nil>>>>,
+                                    >,
+                                >,
+                            >,
+                        >,
+                        PathCons<ErrorWrapperComponent, __Wildcard__>,
+                    >,
                 >,
                 __Context__,
                 __Params__,

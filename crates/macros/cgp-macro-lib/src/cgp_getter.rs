@@ -1,25 +1,18 @@
+use cgp_macro_core::names::getter_provider_ident;
 use cgp_macro_core::types::cgp_component::{CgpComponentRawArgs, ItemCgpComponent};
 use cgp_macro_core::types::cgp_getter::ItemCgpGetter;
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::{Ident, ItemTrait, parse2};
+use syn::{ItemTrait, parse2};
 
-/// Define a getter as a full CGP component, so the field it reads is chosen when a context is wired rather than fixed to the method name.
-///
-/// See [`cgp_getter`](https://contextgeneric.dev/docs/reference/macros/cgp_getter).
+/// Expands `#[cgp_getter]`, which `cgp-macro` exports and documents.
 pub fn cgp_getter(attr: TokenStream, body: TokenStream) -> syn::Result<TokenStream> {
     let mut raw_args: CgpComponentRawArgs = parse2(attr.clone())?;
 
     let item_trait: ItemTrait = syn::parse2(body)?;
 
-    if raw_args.provider_ident.is_none()
-        && let Some(field_name) = item_trait.ident.to_string().strip_prefix("Has")
-        && !field_name.is_empty()
-    {
-        raw_args.provider_ident = Some(Ident::new(
-            &format!("{field_name}Getter"),
-            item_trait.ident.span(),
-        ));
+    if raw_args.provider_ident.is_none() {
+        raw_args.provider_ident = getter_provider_ident(&item_trait.ident);
     }
 
     let item_cgp_component = ItemCgpComponent {

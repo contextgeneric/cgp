@@ -1,6 +1,6 @@
 [package]
 name         = "cgp-extra"
-version      = "0.8.0"
+version      = { workspace = true }
 edition      = { workspace = true }
 license      = { workspace = true }
 repository   = { workspace = true }
@@ -17,7 +17,6 @@ default = []
 # `DebugError` and `DisplayError`. A `no_std` build without an allocator leaves it
 # off, and `default-features = false` needs neither `std` nor `alloc`.
 alloc = [ "cgp-error-extra/alloc" ]
-full = [ "alloc" ]
 
 [dependencies]
 cgp-core        = { workspace = true }

@@ -2,42 +2,38 @@
 #![no_std]
 #![warn(missing_docs)]
 
-extern crate alloc;
 extern crate proc_macro;
 
 use proc_macro::TokenStream;
 
-mod impl_async;
+mod allow_async_fn;
 
-/**
-    The `#[async_trait]` macro is used to desugar async functions in traits
-    to return `impl Future`.
-
-    This macro is required mainly to get around the current limitation of
-    [async functions in traits](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
-    which would produce a lint warning for `async_fn_in_trait` if bare async
-    functions are defined in a trait.
-
-    ## Example
-
-    Given the following trait definition:
-
-    ```rust,ignore
-    #[async_trait]
-    pub trait CanRun {
-        async fn run(&self);
-    }
-    ```
-
-    The macro would desugar it to the following:
-
-    ```rust,ignore
-    pub trait CanRun {
-        fn run(&self) -> impl Future<Output = ()>;
-    }
-    ```
-*/
+/// Let a trait declare `async fn` methods without a warning.
+///
+/// Rust warns about an
+/// [`async fn` in a public trait](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/),
+/// since a caller cannot require that its future is `Send`. The macro allows that lint,
+/// `async_fn_in_trait`, on the trait, and changes neither a signature nor a body. So no future is
+/// boxed, and none is promised to be `Send`, unlike with the macro of the same name in the
+/// `async-trait` crate. The page on
+/// [`Send` bounds](https://contextgeneric.dev/docs/concepts/send-bounds) shows what to do where a
+/// caller needs one.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[async_trait]
+/// pub trait CanFetch {
+///     async fn fetch(&self, key: &str) -> String;
+/// }
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/async_trait
 #[proc_macro_attribute]
 pub fn async_trait(_attr: TokenStream, stream: TokenStream) -> TokenStream {
-    impl_async::impl_async(stream.into()).into()
+    allow_async_fn::allow_async_fn(stream.into()).into()
 }

@@ -5,7 +5,7 @@
 //! so the `#[default]` stays on `Mode` alone and does not reach a companion that lacks
 //! `#[derive(Default)]`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_extract_field.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_data.md.
 
 use core::marker::PhantomData;
 

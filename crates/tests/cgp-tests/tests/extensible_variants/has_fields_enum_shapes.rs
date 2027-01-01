@@ -11,12 +11,12 @@
 //! The four shapes map as follows, and this file pins each:
 //!
 //! - a unit variant becomes the empty product `Nil`;
-//! - a single-unnamed-field variant becomes the payload type directly, the same
-//!   newtype special case a one-field tuple struct gets;
+//! - a single-unnamed-field variant becomes the payload type directly, unlike a
+//!   struct with one unnamed field, whose shape is a list;
 //! - a multi-field tuple variant becomes a product keyed by `Index<N>`;
 //! - a named-field (struct-style) variant becomes a product keyed by `Symbol!`.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Either, Nil};
@@ -220,34 +220,36 @@ snapshot_derive_has_fields! {
                 Self: '__a;
         }
         impl FromFields for Shape {
-            fn from_fields(rest: <Self as HasFields>::Fields) -> Self {
-                match rest {
-                    Either::Left(field) => {
-                        let Nil = field.value;
+            fn from_fields(__rest__: <Self as HasFields>::Fields) -> Self {
+                match __rest__ {
+                    Either::Left(__field__) => {
+                        let Nil = __field__.value;
                         Self::Empty
                     }
-                    Either::Right(rest) => {
-                        match rest {
-                            Either::Left(field) => {
-                                let field = field.value;
-                                Self::Circle(field)
+                    Either::Right(__rest__) => {
+                        match __rest__ {
+                            Either::Left(__field__) => {
+                                let __field_0__ = __field__.value;
+                                Self::Circle(__field_0__)
                             }
-                            Either::Right(rest) => {
-                                match rest {
-                                    Either::Left(field) => {
-                                        let Cons(field_1, Cons(field_0, Nil)) = field.value;
-                                        Self::Rectangle(field_1.value, field_0.value)
+                            Either::Right(__rest__) => {
+                                match __rest__ {
+                                    Either::Left(__field__) => {
+                                        let Cons(__field_0__, Cons(__field_1__, Nil)) = __field__
+                                            .value;
+                                        Self::Rectangle(__field_0__.value, __field_1__.value)
                                     }
-                                    Either::Right(rest) => {
-                                        match rest {
-                                            Either::Left(field) => {
-                                                let Cons(base, Cons(height, Nil)) = field.value;
+                                    Either::Right(__rest__) => {
+                                        match __rest__ {
+                                            Either::Left(__field__) => {
+                                                let Cons(__field_0__, Cons(__field_1__, Nil)) = __field__
+                                                    .value;
                                                 Self::Triangle {
-                                                    base: base.value,
-                                                    height: height.value,
+                                                    base: __field_0__.value,
+                                                    height: __field_1__.value,
                                                 }
                                             }
-                                            Either::Right(rest) => match rest {}
+                                            Either::Right(__rest__) => match __rest__ {}
                                         }
                                     }
                                 }
@@ -260,36 +262,62 @@ snapshot_derive_has_fields! {
         impl ToFields for Shape {
             fn to_fields(self) -> <Self as HasFields>::Fields {
                 match self {
-                    Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
-                    Self::Circle(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Empty => {
+                        Either::Left(Field {
+                            value: Nil,
+                            phantom: ::core::marker::PhantomData,
+                        })
                     }
-                    Self::Rectangle(field_0, field_1) => {
+                    Self::Circle(__field_0__) => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
+                    }
+                    Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
-                                Either::Left(
-                                    ::core::convert::Into::into(
+                                Either::Left(Field {
+                                    value: Cons(
+                                        Field {
+                                            value: __field_0__,
+                                            phantom: ::core::marker::PhantomData,
+                                        },
                                         Cons(
-                                            ::core::convert::Into::into(field_0),
-                                            Cons(::core::convert::Into::into(field_1), Nil),
+                                            Field {
+                                                value: __field_1__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
+                                            Nil,
                                         ),
                                     ),
-                                ),
+                                    phantom: ::core::marker::PhantomData,
+                                }),
                             ),
                         )
                     }
-                    Self::Triangle { base, height } => {
+                    Self::Triangle { base: __field_0__, height: __field_1__ } => {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
-                                    Either::Left(
-                                        ::core::convert::Into::into(
+                                    Either::Left(Field {
+                                        value: Cons(
+                                            Field {
+                                                value: __field_0__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
                                             Cons(
-                                                ::core::convert::Into::into(base),
-                                                Cons(::core::convert::Into::into(height), Nil),
+                                                Field {
+                                                    value: __field_1__,
+                                                    phantom: ::core::marker::PhantomData,
+                                                },
+                                                Nil,
                                             ),
                                         ),
-                                    ),
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
                                 ),
                             ),
                         )
@@ -303,36 +331,62 @@ snapshot_derive_has_fields! {
                 Self: '__a,
             {
                 match self {
-                    Self::Empty => Either::Left(::core::convert::Into::into(Nil)),
-                    Self::Circle(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Empty => {
+                        Either::Left(Field {
+                            value: Nil,
+                            phantom: ::core::marker::PhantomData,
+                        })
                     }
-                    Self::Rectangle(field_0, field_1) => {
+                    Self::Circle(__field_0__) => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
+                    }
+                    Self::Rectangle(__field_0__, __field_1__) => {
                         Either::Right(
                             Either::Right(
-                                Either::Left(
-                                    ::core::convert::Into::into(
+                                Either::Left(Field {
+                                    value: Cons(
+                                        Field {
+                                            value: __field_0__,
+                                            phantom: ::core::marker::PhantomData,
+                                        },
                                         Cons(
-                                            ::core::convert::Into::into(field_0),
-                                            Cons(::core::convert::Into::into(field_1), Nil),
+                                            Field {
+                                                value: __field_1__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
+                                            Nil,
                                         ),
                                     ),
-                                ),
+                                    phantom: ::core::marker::PhantomData,
+                                }),
                             ),
                         )
                     }
-                    Self::Triangle { base, height } => {
+                    Self::Triangle { base: __field_0__, height: __field_1__ } => {
                         Either::Right(
                             Either::Right(
                                 Either::Right(
-                                    Either::Left(
-                                        ::core::convert::Into::into(
+                                    Either::Left(Field {
+                                        value: Cons(
+                                            Field {
+                                                value: __field_0__,
+                                                phantom: ::core::marker::PhantomData,
+                                            },
                                             Cons(
-                                                ::core::convert::Into::into(base),
-                                                Cons(::core::convert::Into::into(height), Nil),
+                                                Field {
+                                                    value: __field_1__,
+                                                    phantom: ::core::marker::PhantomData,
+                                                },
+                                                Nil,
                                             ),
                                         ),
-                                    ),
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
                                 ),
                             ),
                         )

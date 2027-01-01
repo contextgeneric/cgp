@@ -11,6 +11,7 @@ pub mod point_cast;
 pub mod record_derive;
 pub mod record_empty;
 pub mod record_lifetime;
+pub mod transform_map_fields;
 pub mod tuple_record;
 
 // The individual record derives, each on its own: `#[derive(BuildField)]` for
@@ -19,14 +20,20 @@ pub mod tuple_record;
 pub mod build_field_derive;
 pub mod cgp_record_derive;
 
+// The partial records' wiring: every provider wired on a `CgpData` or `CgpRecord`
+// record serves its `__Partial…` records, through the forwarding impls the derives emit.
+pub mod partial_record_wiring;
+
 // Behavioral record building: assembling a record from other records and from
 // handler pipelines. These reuse `#[derive(CgpData)]` as plain scaffolding —
 // the derive expansion is already pinned by `record_derive`.
+pub mod merged_outputs_table;
 pub mod record_build_from;
 pub mod record_build_with_handlers;
+pub mod tuple_record_of_one;
 
-// The type-level product operations: growing, splicing, and re-marking a field list.
-pub mod product_ops;
+// The type-level operation on a field list: re-marking each entry.
+pub mod map_fields;
 
 // The value-level `product!` macro: building a `Cons`/`Nil` value from expression
 // items, whose type is the matching `Product!`.
@@ -41,3 +48,7 @@ pub mod struct_single_unnamed_field;
 pub mod struct_tuple_fields;
 pub mod struct_two_named_fields;
 pub mod struct_unit_field;
+
+// Regression: an `Into` bound of the author's, which the conversions of
+// `#[derive(HasFields)]` must not use. The expansion is pinned above.
+pub mod into_bound;

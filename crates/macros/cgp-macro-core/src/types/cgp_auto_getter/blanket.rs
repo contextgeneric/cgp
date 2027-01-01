@@ -1,18 +1,18 @@
 use quote::ToTokens;
-use syn::{Ident, ImplItem, ItemImpl, ItemTrait, TraitItemType};
+use syn::{Ident, ImplItem, ItemImpl, ItemTrait};
 
 use crate::functions::parse_internal;
+use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::cgp_getter::{GetterField, ReceiverMode};
 use crate::types::field::{FieldName, HasFieldBound};
 use crate::types::getter::{ContextArg, derive_getter_method};
-use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
-/// Derives the blanket impl over `HasField` for a getter trait.
+/// Derives the blanket impl over `HasField` for a getter trait, whose own type is `own_type`.
 pub fn derive_blanket_impl(
     context_type: &Ident,
     consumer_trait: &ItemTrait,
     fields: &[GetterField],
-    field_assoc_type: &Option<TraitItemType>,
+    own_type: Option<&AssocTypeParam>,
 ) -> syn::Result<ItemImpl> {
     let consumer_name = &consumer_trait.ident;
 
@@ -24,31 +24,14 @@ pub fn derive_blanket_impl(
 
     // Insert the context as the leading impl generic. Position 0 is safe with a
     // lifetime present because `syn::Generics::to_tokens` emits lifetimes first.
-    // See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter insertion and
-    // lifetime ordering".
+    // See cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
     generics
         .params
         .insert(0, parse_internal(context_type.to_token_stream())?);
 
-    if let Some(field_assoc_type) = field_assoc_type {
-        let field_assoc_type_ident = &field_assoc_type.ident;
-
-        generics
-            .params
-            .push(parse_internal(field_assoc_type_ident.to_token_stream())?);
-
-        items.push(parse_internal! {
-            type #field_assoc_type_ident = #field_assoc_type_ident;
-        });
-
-        let field_constraints = get_bounds_and_replace_self_assoc_type(field_assoc_type);
-
-        generics
-            .make_where_clause()
-            .predicates
-            .push(parse_internal! {
-                #field_assoc_type_ident: #field_constraints
-            });
+    if let Some(own_type) = own_type {
+        own_type.declare_in(&mut generics)?;
+        items.push(own_type.item.clone().into());
     }
 
     let where_clause = generics.make_where_clause();
@@ -72,15 +55,8 @@ pub fn derive_blanket_impl(
 
         items.push(method.into());
 
-        let field_type = if let Some(trait_item) = &field_assoc_type {
-            let trait_item_ident = &trait_item.ident;
-            parse_internal!(#trait_item_ident)
-        } else {
-            field.field_type.clone()
-        };
-
         let constraint = HasFieldBound {
-            field_type,
+            field_type: field.type_in_impl(own_type)?,
             field_mut: field.receiver_mut,
             field_mode: field.field_mode.clone(),
             tag_type,

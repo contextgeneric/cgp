@@ -13,10 +13,3 @@ pub struct IsMut;
 impl MapTypeRef for IsMut {
     type Map<'a, T: 'a> = &'a mut T;
 }
-
-/// Maps a type to itself.
-pub struct IsOwned;
-
-impl MapTypeRef for IsOwned {
-    type Map<'a, T: 'a> = T;
-}

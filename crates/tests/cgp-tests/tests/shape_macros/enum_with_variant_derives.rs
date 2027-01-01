@@ -3,7 +3,7 @@
 //! positional payload. Generic code bounded on that shape converts a value
 //! built in the shape into the enum.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{FromFields, FromVariant};
 use cgp::core::field::types::{Either, Field};

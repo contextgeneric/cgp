@@ -9,6 +9,9 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialContext<__F0__, __F1__, __F2__>` with `type Delegate = Context`, and an
+//   `IsProviderFor` impl required of `Context`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Context(pub u64, pub String, pub bool);
@@ -73,18 +76,30 @@ snapshot_derive_cgp_data! {
         }
         impl FromFields for Context {
             fn from_fields(
-                Cons(field_2, Cons(field_1, Cons(field_0, Nil))): Self::Fields,
+                Cons(__field_0__, Cons(__field_1__, Cons(__field_2__, Nil))): Self::Fields,
             ) -> Self {
-                Self(field_2.value, field_1.value, field_0.value)
+                Self(__field_0__.value, __field_1__.value, __field_2__.value)
             }
         }
         impl ToFields for Context {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.0),
+                    Field {
+                        value: self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(self.1),
-                        Cons(::core::convert::Into::into(self.2), Nil),
+                        Field {
+                            value: self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: self.2,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }
@@ -95,10 +110,22 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.0),
+                    Field {
+                        value: &self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(&self.1),
-                        Cons(::core::convert::Into::into(&self.2), Nil),
+                        Field {
+                            value: &self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: &self.2,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }
@@ -154,12 +181,12 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<0>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.0,
                     __PartialContext {
-                        0: value,
+                        0: __value__,
                         1: self.1,
                         2: self.2,
                     },
@@ -178,13 +205,13 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<1>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.1,
                     __PartialContext {
                         0: self.0,
-                        1: value,
+                        1: __value__,
                         2: self.2,
                     },
                 )
@@ -202,14 +229,14 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Index<2>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.2,
                     __PartialContext {
                         0: self.0,
                         1: self.1,
-                        2: value,
+                        2: __value__,
                     },
                 )
             }
@@ -235,6 +262,26 @@ snapshot_derive_cgp_data! {
                 &self.2
             }
         }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__> for __PartialContext<__F0__, __F1__, __F2__> {
+            type Delegate = Context;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialContext<__F0__, __F1__, __F2__>
+        where
+            Context: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

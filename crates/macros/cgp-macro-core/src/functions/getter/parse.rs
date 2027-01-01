@@ -12,11 +12,11 @@ use crate::parse_internal;
 use crate::types::cgp_getter::{GetterField, ReceiverMode};
 use crate::visitors::ReplaceSelfTypeVisitor;
 
-/// Parses a getter trait's methods into fields and an optional associated type.
+/// Parses a getter trait's methods into fields, and checks its associated type, if it has one.
 pub fn parse_getter_fields(
     context_type: &Ident,
     consumer_trait: &ItemTrait,
-) -> syn::Result<(Vec<GetterField>, Option<TraitItemType>)> {
+) -> syn::Result<Vec<GetterField>> {
     let mut fields = Vec::new();
     let mut field_assoc_type: Option<TraitItemType> = None;
 
@@ -87,7 +87,7 @@ pub fn parse_getter_fields(
         }
     }
 
-    Ok((fields, field_assoc_type))
+    Ok(fields)
 }
 
 fn parse_getter_method(

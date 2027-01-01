@@ -3,7 +3,7 @@
 //! `product!` rebuilds the struct, which is what makes the macro usable for
 //! naming a shape in code that converts values.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{FromFields, ToFields};
 use cgp::core::field::types::{Cons, Nil};

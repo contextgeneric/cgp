@@ -1,30 +1,23 @@
-use crate::traits::{ContainsValue, LiftValue, MonadicBind, MonadicTrans};
+use crate::traits::{MonadLayer, MonadicBind, MonadicTrans};
 
 /// The identity monad: it threads every value forward and never short-circuits.
 ///
-/// See [`IdentMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
+/// See
+/// [`IdentMonadic`](https://contextgeneric.dev/docs/reference/providers/monad#the-monad-markers).
 pub struct IdentMonadic;
 
 impl<M> MonadicTrans<M> for IdentMonadic {
-    type M = M;
+    type Stacked = M;
 }
 
 impl<Provider> MonadicBind<Provider> for IdentMonadic {
-    type Provider = Provider;
+    type Bound = Provider;
 }
 
-impl<T> ContainsValue<T> for IdentMonadic {
+impl<T> MonadLayer<T> for IdentMonadic {
     type Value = T;
-}
 
-impl<T> LiftValue<T, T> for IdentMonadic {
-    type Output = T;
-
-    fn lift_value(value: T) -> T {
-        value
-    }
-
-    fn lift_output(value: T) -> T {
+    fn lift(value: T) -> T {
         value
     }
 }

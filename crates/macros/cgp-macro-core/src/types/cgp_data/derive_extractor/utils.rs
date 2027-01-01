@@ -27,34 +27,34 @@ impl VariantPayload<'_> {
     }
 
     /// A pattern matching the variant on the original enum, binding the payload
-    /// to `value`. An empty variant is matched by `{ .. }`, which matches all
+    /// to `__value__`. An empty variant is matched by `{ .. }`, which matches all
     /// three of its forms.
     pub fn match_pattern(&self, variant: &Variant) -> TokenStream {
         let variant_ident = &variant.ident;
 
         match self {
-            Self::Single(_) => quote! { Self :: #variant_ident ( value ) },
+            Self::Single(_) => quote! { Self :: #variant_ident ( __value__ ) },
             Self::Empty => quote! { Self :: #variant_ident { .. } },
         }
     }
 
     /// An expression building the variant on the original enum from a payload
-    /// bound to `value`. An empty variant is built by `{}`, which builds all
+    /// bound to `__value__`. An empty variant is built by `{}`, which builds all
     /// three of its forms and ignores the payload.
     pub fn constructor(&self, variant: &Variant) -> TokenStream {
         let variant_ident = &variant.ident;
 
         match self {
-            Self::Single(_) => quote! { Self :: #variant_ident ( value ) },
+            Self::Single(_) => quote! { Self :: #variant_ident ( __value__ ) },
             Self::Empty => quote! { Self :: #variant_ident {} },
         }
     }
 
-    /// The binding for a payload the variant is built from: `value` for a newtype
+    /// The binding for a payload the variant is built from: `__value__` for a newtype
     /// variant, and `_` for an empty one, which ignores its `Nil`.
     pub fn binding(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { _ },
         }
     }
@@ -62,7 +62,7 @@ impl VariantPayload<'_> {
     /// The payload the owned extractor holds for a matched variant.
     pub fn owned_value(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { #Nil },
         }
     }
@@ -71,7 +71,7 @@ impl VariantPayload<'_> {
     /// empty variant, since it has no field to borrow.
     pub fn ref_value(&self) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => quote! { &#Nil },
         }
     }
@@ -80,13 +80,12 @@ impl VariantPayload<'_> {
     /// field to borrow and Rust does not promote `&mut Nil`, so the payload is a
     /// leaked `Box<Nil>`, which never allocates because `Nil` is zero-sized.
     ///
-    /// `Box` is written bare and resolved where the derive is used, the one name
-    /// a CGP expansion takes from the caller's scope rather than from `cgp`,
-    /// which links no `alloc`. It is spanned at the variant, so a `no_std` crate
-    /// without `Box` in scope sees the error on the empty variant.
+    /// `Box` is written bare and resolved where the derive is used, since `cgp`
+    /// links no `alloc` and cannot name it. It is spanned at the variant, so a
+    /// `no_std` crate without `Box` in scope sees the error on the empty variant.
     pub fn mut_value(&self, variant: &Variant) -> TokenStream {
         match self {
-            Self::Single(_) => quote! { value },
+            Self::Single(_) => quote! { __value__ },
             Self::Empty => {
                 let span = variant.ident.span();
                 let boxed = quote_spanned! { span => Box };
@@ -99,6 +98,7 @@ impl VariantPayload<'_> {
 
 /// Return a variant's payload, or a spanned error if the variant has several
 /// fields or named fields, which the variant derives cannot carry as one payload.
+/// The error's message is [`variant_shape_message`]'s.
 pub fn get_variant_payload(variant: &Variant) -> syn::Result<VariantPayload<'_>> {
     match &variant.fields {
         Fields::Unnamed(fields) if fields.unnamed.len() == 1 => {
@@ -118,8 +118,26 @@ pub fn get_variant_payload(variant: &Variant) -> syn::Result<VariantPayload<'_>>
 
     Err(syn::Error::new(
         variant.span(),
-        "Expected variant to contain exactly one unnamed field, or no fields",
+        variant_shape_message(variant),
     ))
+}
+
+/// The message for a variant that the variant derives reject, naming the variant and the fix: a
+/// payload struct named after it, as `Rect(Rect)`.
+///
+/// Precondition: `variant` holds named fields or several unnamed fields, the shapes that
+/// [`get_variant_payload`] rejects.
+pub fn variant_shape_message(variant: &Variant) -> String {
+    let ident = &variant.ident;
+    let fields = match &variant.fields {
+        Fields::Named(_) => "named fields".to_owned(),
+        _ => format!("{} unnamed fields", variant.fields.len()),
+    };
+
+    format!(
+        "the variant `{ident}` holds {fields}, but a variant holds one unnamed field or none; \
+         move the fields into a payload struct, as `{ident}({ident})`"
+    )
 }
 
 /// Return a variant's payload type: the newtype field's type, or `Nil` for a

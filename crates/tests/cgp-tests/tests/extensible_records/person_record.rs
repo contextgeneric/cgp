@@ -23,6 +23,9 @@ use cgp::extra::handler::Computer;
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialPerson<__F0__, __F1__>` with `type Delegate = Person`, and an `IsProviderFor` impl
+//   required of `Person`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Person {
@@ -343,18 +346,27 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Person {
-            fn from_fields(Cons(first_name, Cons(last_name, Nil)): Self::Fields) -> Self {
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
                 Self {
-                    first_name: first_name.value,
-                    last_name: last_name.value,
+                    first_name: __field_0__.value,
+                    last_name: __field_1__.value,
                 }
             }
         }
         impl ToFields for Person {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.first_name),
-                    Cons(::core::convert::Into::into(self.last_name), Nil),
+                    Field {
+                        value: self.first_name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.last_name,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -364,8 +376,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.first_name),
-                    Cons(::core::convert::Into::into(&self.last_name), Nil),
+                    Field {
+                        value: &self.first_name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.last_name,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -461,12 +482,12 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.first_name,
                     __PartialPerson {
-                        first_name: value,
+                        first_name: __value__,
                         last_name: self.last_name,
                     },
                 )
@@ -521,13 +542,13 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.last_name,
                     __PartialPerson {
                         first_name: self.first_name,
-                        last_name: value,
+                        last_name: __value__,
                     },
                 )
             }
@@ -637,6 +658,21 @@ snapshot_derive_cgp_data! {
                 &self.last_name
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialPerson<__F0__, __F1__> {
+            type Delegate = Person;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialPerson<__F0__, __F1__>
+        where
+            Person: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

@@ -28,7 +28,7 @@ snapshot_cgp_fn! {
         where
             Self: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {
             fn greet(&self) {

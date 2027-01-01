@@ -2,12 +2,12 @@
 #[macro_export]
 macro_rules! export_construct {
     ( $from:ident => $to:ident ) => {
-        #[doc = concat!("A re-export of `", stringify!($to), "`.")]
+        #[doc = concat!("The marker of `", stringify!($to), "`.")]
         pub struct $from;
 
-        impl ::quote::ToTokens for $from {
-            fn to_tokens(&self, tokens: &mut ::proc_macro2::TokenStream) {
-                tokens.extend(::quote::quote! { ::cgp::macro_prelude::$to })
+        impl $crate::vendor::ToTokens for $from {
+            fn to_tokens(&self, tokens: &mut $crate::vendor::TokenStream) {
+                tokens.extend($crate::vendor::quote! { ::cgp::macro_prelude::$to })
             }
         }
     };

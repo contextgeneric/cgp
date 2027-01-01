@@ -1,12 +1,11 @@
 use cgp_field::impls::{IsNothing, IsOptional, IsPresent};
 use cgp_field::traits::{HasBuilder, TransformMap, TransformMapFields};
 
-/// Start a builder whose every field is an Option, set in any order and as often as you like, with
-/// the choice of ending deferred to the finalize call.
+/// Start a builder whose every field is an `Option`, set in any order and as often as you like,
+/// with the choice of ending deferred to the finalize call.
 ///
 /// See
-/// [`HasOptionalBuilder`](https://contextgeneric.dev/docs/reference/traits/optional/has_optional_builder)
-/// .
+/// [`HasOptionalBuilder`](https://contextgeneric.dev/docs/reference/traits/optional/has_optional_builder).
 pub trait HasOptionalBuilder {
     /// The optional builder type.
     type Builder;
@@ -54,8 +53,7 @@ where
 /// Some and turn an absent one into None.
 ///
 /// See
-/// [`TransformOptional`](https://contextgeneric.dev/docs/reference/traits/optional/transform_optional)
-/// .
+/// [`TransformOptional`](https://contextgeneric.dev/docs/reference/traits/optional/transform_optional).
 pub struct TransformOptional;
 
 impl<T> TransformMap<IsPresent, IsOptional, T> for TransformOptional {

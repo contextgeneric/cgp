@@ -1,9 +1,6 @@
 use cgp::field::traits::{MapFields, MapType};
 use cgp::prelude::*;
-use cgp_handler::{
-    ComputerComponent, ComputerRefComponent, HandlerComponent, HandlerRefComponent,
-    TryComputerComponent, TryComputerRefComponent,
-};
+use cgp_handler::{ComputerComponent, HandlerComponent, TryComputerComponent};
 
 use crate::{BuildAndMerge, BuildWithHandlers};
 
@@ -12,11 +9,8 @@ delegate_components! {
     new BuildAndMergeOutputs<Output, Handlers> {
         [
             ComputerComponent,
-            ComputerRefComponent,
             TryComputerComponent,
-            TryComputerRefComponent,
             HandlerComponent,
-            HandlerRefComponent,
         ]:
             BuildWithHandlers<Output, Handlers::Mapped>
     }

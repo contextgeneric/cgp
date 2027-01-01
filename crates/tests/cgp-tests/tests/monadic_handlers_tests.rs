@@ -1,10 +1,10 @@
 //! Entrypoint for the `monadic_handlers` concept.
 //!
 //! Covers CGP's monadic handler combinators: composing `Computer` handlers
-//! through a monad with `PipeMonadic`, and the `BindOk`/`BindErr` binders that
-//! sequence a handler within the ok/err monads. These are runtime tests — a
-//! passing test is an actual assertion on the computed value, not just
-//! successful compilation.
+//! through a monad with `PipeMonadic`, and the `OrElse`/`AndThen` binders that
+//! sequence a handler within the `or_else` and `and_then` monads. These are
+//! runtime tests: a passing test checks the computed value, not only that the
+//! code compiles.
 //!
 //! See cgp-knowledge-base/cgp/concepts/monadic-handlers.md and
 //! cgp-knowledge-base/cgp/reference/providers/monad_providers.md.

@@ -23,15 +23,15 @@ snapshot_cgp_auto_getter! {
             type Name: Display;
             fn name(&self) -> &Self::Name;
         }
-        impl<__Context__, Name> HasName for __Context__
+        impl<__Context__, __Type__> HasName for __Context__
         where
-            Name: Display,
+            __Type__: Display,
             __Context__: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value = Name,
+                Value = __Type__,
             >,
         {
-            type Name = Name;
+            type Name = __Type__;
             fn name(&self) -> &Self::Name {
                 HasField::get_field(
                     self,

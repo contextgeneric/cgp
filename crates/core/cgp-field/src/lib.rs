@@ -2,6 +2,8 @@
 #![no_std]
 #![warn(missing_docs)]
 
+/// The functions macro-generated code calls.
+pub mod functions;
 /// The field traits' implementations and the built-in providers.
 pub mod impls;
 /// The field traits: access, building, casting, and the type-level lists.

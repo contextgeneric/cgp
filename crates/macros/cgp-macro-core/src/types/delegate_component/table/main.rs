@@ -64,6 +64,11 @@ impl Parse for DelegateTable {
 }
 
 impl DelegateTable {
+    /// Whether `attribute` is a doc comment for the struct that `new` declares.
+    pub fn documents_struct(&self, attribute: &Attribute) -> bool {
+        self.new.is_some() && attribute.path().is_ident("doc")
+    }
+
     /// Lower the table: emit the `new` struct if present, build every entry's
     /// impl pair, and lift out each nested `UseDelegate` inner table as its own
     /// struct and impls.
@@ -98,11 +103,16 @@ impl DelegateTable {
                 }
             }
 
-            let doc = Some(format!("Wiring table `{}`.", struct_type.ident));
+            let mut attributes = self.attributes.clone();
+            attributes.retain(|attribute| self.documents_struct(attribute));
+            let doc = attributes
+                .is_empty()
+                .then(|| format!("Wiring table `{}`.", struct_type.ident));
             item_structs.push(EmptyStruct {
                 ident: struct_type.ident,
                 generics,
                 doc,
+                attributes,
             });
         }
 

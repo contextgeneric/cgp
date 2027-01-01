@@ -5,9 +5,8 @@
 //! the distinct component-expansion variant with a supertrait bound and a default
 //! method, kept alongside the plain snapshot in `component_macro`.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for this
-//! supertrait-plus-default-method variant, and
-//! cgp-knowledge-base/cgp/reference/macros/cgp_component.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for the generated items,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md and
 //! cgp-knowledge-base/cgp/reference/attributes/extend.md for the user-facing semantics.
 
 use cgp::prelude::*;
@@ -41,7 +40,7 @@ snapshot_cgp_component! {
             __Context__: Greeter<__Context__>,
         {
             fn greet(&self) -> String {
-                __Context__::greet(self)
+                <__Context__ as Greeter<__Context__>>::greet(self)
             }
         }
         ///Provider trait for [`CanGreet`]. A provider imports this trait's component key, [`GreeterComponent`], beside it.
@@ -63,9 +62,9 @@ snapshot_cgp_component! {
             >>::Delegate: Greeter<__Context__>,
         {
             fn greet(__context__: &__Context__) -> String {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     GreeterComponent,
-                >>::Delegate::greet(__context__)
+                >>::Delegate as Greeter<__Context__>>::greet(__context__)
             }
         }
         ///Component marker for [`CanGreet`].
@@ -76,7 +75,7 @@ snapshot_cgp_component! {
             __Context__: CanGreet,
         {
             fn greet(__context__: &__Context__) -> String {
-                __Context__::greet(__context__)
+                <__Context__ as CanGreet>::greet(__context__)
             }
         }
         impl<__Context__> IsProviderFor<GreeterComponent, __Context__, ()> for UseContext
@@ -92,7 +91,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: Greeter<__Context__>,
         {
             fn greet(__context__: &__Context__) -> String {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::greet(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as Greeter<__Context__>>::greet(__context__)
             }
         }
         impl<

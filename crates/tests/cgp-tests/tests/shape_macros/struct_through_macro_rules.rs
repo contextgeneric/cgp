@@ -3,7 +3,7 @@
 //! with no visible delimiter, so this pins that the named and tuple forms are
 //! still read correctly from such input.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use core::marker::PhantomData;
 
@@ -45,7 +45,7 @@ fn forwarded_types_stay_positional() {
         Product![Field<Index<0>, u8>, Field<Index<1>, PhantomData<u8>>],
     >();
 
-    assert_same_type::<tuple_shape!(Vec<u8>), Vec<u8>>();
+    assert_same_type::<tuple_shape!(Vec<u8>), Product![Field<Index<0>, Vec<u8>>]>();
 }
 
 #[test]

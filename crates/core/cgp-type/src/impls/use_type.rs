@@ -12,8 +12,8 @@ use crate::traits::TypeProvider;
 /// See [`UseType`](https://contextgeneric.dev/docs/reference/providers/use_type).
 pub struct UseType<Type>(pub PhantomData<Type>);
 
-/// The alias WithProvider`<UseType<T>`>, which binds an abstract-type component to a concrete type
-/// exactly as the plain UseType`<T>` does.
+/// The alias `WithProvider<UseType<T>>`, which binds an abstract-type component to a concrete type
+/// exactly as the plain `UseType<T>` does.
 ///
 /// See [`WithType`](https://contextgeneric.dev/docs/reference/providers/with_type).
 pub type WithType<Type> = WithProvider<UseType<Type>>;

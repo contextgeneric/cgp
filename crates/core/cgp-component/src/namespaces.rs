@@ -1,30 +1,32 @@
-/// The namespace trait a context joins with a namespace header, resolving each component's default
-/// route; prefix registers components into it.
+/// The built-in namespace, which a context joins with `namespace DefaultNamespace;` in
+/// `delegate_components!`.
 ///
-/// See
-/// [`DefaultNamespace`](https://contextgeneric.dev/docs/reference/traits/namespace/default_namespace)
-/// .
+/// `Self` is a key, such as a component's marker, and `Components` is the table that the lookup
+/// runs against. `#[prefix]` registers the route of a component. See
+/// [`DefaultNamespace`](https://contextgeneric.dev/docs/reference/traits/namespace/default_namespace).
 pub trait DefaultNamespace<Components> {
-    /// The provider the namespace delegates to.
+    /// The provider that the key leads to.
     type Delegate;
 }
 
-/// The lookup trait for a namespace default keyed on a component and one type, which default_impl
-/// registers into and a for loop reads back.
+/// The table of the default providers that a component has for single types.
 ///
-/// See [`DefaultImpls1`](https://contextgeneric.dev/docs/reference/traits/namespace/default_impls1)
-/// .
-pub trait DefaultImpls1<T, Components> {
-    /// The provider the default delegates to.
+/// `Self` is the type, `Component` is the marker, and `Components` is the table that the lookup
+/// runs against. `#[default_impl]` registers a provider, and a `for` loop in
+/// `delegate_components!` reads the table. See
+/// [`DefaultImpls1`](https://contextgeneric.dev/docs/reference/traits/namespace/default_impls1).
+pub trait DefaultImpls1<Component, Components> {
+    /// The default provider for the type.
     type Delegate;
 }
 
-/// The lookup trait for a namespace default keyed on a component and a pair of types, reachable
-/// through default_impl and a for loop.
+/// The table of the default providers that a component has for pairs of types.
 ///
-/// See [`DefaultImpls2`](https://contextgeneric.dev/docs/reference/traits/namespace/default_impls2)
-/// .
-pub trait DefaultImpls2<T1, T2, Components> {
-    /// The provider the default delegates to.
+/// `Self` is the first type, `T2` is the second, `Component` is the marker, and `Components` is
+/// the table that the lookup runs against. `#[default_impl]` registers a provider, and a `for`
+/// loop in `delegate_components!` reads the table. See
+/// [`DefaultImpls2`](https://contextgeneric.dev/docs/reference/traits/namespace/default_impls2).
+pub trait DefaultImpls2<Component, T2, Components> {
+    /// The default provider for the pair.
     type Delegate;
 }

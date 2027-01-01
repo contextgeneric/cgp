@@ -8,9 +8,8 @@
 //! and `check_components!` wiring below is written plainly (owned by the
 //! `basic_delegation` and `checking` concepts).
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for this
-//! type-parameter variant, and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for the generated items,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing semantics.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_component;
@@ -31,7 +30,7 @@ snapshot_cgp_component! {
             __Context__: AreaCalculator<__Context__, Shape>,
         {
             fn calculate_area(&self, shape: &Shape) -> f64 {
-                __Context__::calculate_area(self, shape)
+                <__Context__ as AreaCalculator<__Context__, Shape>>::calculate_area(self, shape)
             }
         }
         ///Provider trait for [`CanCalculateArea`]. A provider imports this trait's component key, [`AreaCalculatorComponent`], beside it.
@@ -51,9 +50,12 @@ snapshot_cgp_component! {
             >>::Delegate: AreaCalculator<__Context__, Shape>,
         {
             fn calculate_area(__context__: &__Context__, shape: &Shape) -> f64 {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     AreaCalculatorComponent,
-                >>::Delegate::calculate_area(__context__, shape)
+                >>::Delegate as AreaCalculator<
+                    __Context__,
+                    Shape,
+                >>::calculate_area(__context__, shape)
             }
         }
         ///Component marker for [`CanCalculateArea`].
@@ -63,7 +65,7 @@ snapshot_cgp_component! {
             __Context__: CanCalculateArea<Shape>,
         {
             fn calculate_area(__context__: &__Context__, shape: &Shape) -> f64 {
-                __Context__::calculate_area(__context__, shape)
+                <__Context__ as CanCalculateArea<Shape>>::calculate_area(__context__, shape)
             }
         }
         impl<__Context__, Shape> IsProviderFor<AreaCalculatorComponent, __Context__, (Shape)>
@@ -83,9 +85,12 @@ snapshot_cgp_component! {
             >>::Delegate: AreaCalculator<__Context__, Shape>,
         {
             fn calculate_area(__context__: &__Context__, shape: &Shape) -> f64 {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     <__Path__ as ConcatPath<PathCons<Shape, Nil>>>::Output,
-                >>::Delegate::calculate_area(__context__, shape)
+                >>::Delegate as AreaCalculator<
+                    __Context__,
+                    Shape,
+                >>::calculate_area(__context__, shape)
             }
         }
         impl<

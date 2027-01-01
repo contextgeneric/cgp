@@ -11,10 +11,13 @@
 //! the empty-variant snapshot, and `empty_variants.rs` exercises its behavior.
 //!
 //! See cgp-knowledge-base/cgp/reference/derives/derive_cgp_variant.md and
-//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_extract_field.md.
+//! cgp-knowledge-base/cgp/implementation/entrypoints/derive_cgp_data.md.
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last four impls forward the wiring to `__PartialStatus` and `__PartialRefStatus`, the
+//   borrowed one after `'__a__` and `__R__`: `type Delegate = Status`, and an `IsProviderFor` impl
+//   required of `Status`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub enum Status {
@@ -155,31 +158,31 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Status {
-            fn from_fields(rest: <Self as HasFields>::Fields) -> Self {
-                match rest {
-                    Either::Left(field) => {
-                        let field = field.value;
-                        Self::Active(field)
+            fn from_fields(__rest__: <Self as HasFields>::Fields) -> Self {
+                match __rest__ {
+                    Either::Left(__field__) => {
+                        let __field_0__ = __field__.value;
+                        Self::Active(__field_0__)
                     }
-                    Either::Right(rest) => {
-                        match rest {
-                            Either::Left(field) => {
-                                let Nil = field.value;
+                    Either::Right(__rest__) => {
+                        match __rest__ {
+                            Either::Left(__field__) => {
+                                let Nil = __field__.value;
                                 Self::Closed
                             }
-                            Either::Right(rest) => {
-                                match rest {
-                                    Either::Left(field) => {
-                                        let Nil = field.value;
+                            Either::Right(__rest__) => {
+                                match __rest__ {
+                                    Either::Left(__field__) => {
+                                        let Nil = __field__.value;
                                         Self::Paused()
                                     }
-                                    Either::Right(rest) => {
-                                        match rest {
-                                            Either::Left(field) => {
-                                                let Nil = field.value;
+                                    Either::Right(__rest__) => {
+                                        match __rest__ {
+                                            Either::Left(__field__) => {
+                                                let Nil = __field__.value;
                                                 Self::Archived {}
                                             }
-                                            Either::Right(rest) => match rest {}
+                                            Either::Right(__rest__) => match __rest__ {}
                                         }
                                     }
                                 }
@@ -192,17 +195,39 @@ snapshot_derive_cgp_data! {
         impl ToFields for Status {
             fn to_fields(self) -> <Self as HasFields>::Fields {
                 match self {
-                    Self::Active(field) => Either::Left(::core::convert::Into::into(field)),
-                    Self::Closed => Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                    Self::Active(__field_0__) => {
+                        Either::Left(Field {
+                            value: __field_0__,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
+                    Self::Closed => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: Nil,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
+                    }
                     Self::Paused() => {
                         Either::Right(
-                            Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                            Either::Right(
+                                Either::Left(Field {
+                                    value: Nil,
+                                    phantom: ::core::marker::PhantomData,
+                                }),
+                            ),
                         )
                     }
                     Self::Archived {} => {
                         Either::Right(
                             Either::Right(
-                                Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                                Either::Right(
+                                    Either::Left(Field {
+                                        value: Nil,
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
+                                ),
                             ),
                         )
                     }
@@ -215,17 +240,39 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 match self {
-                    Self::Active(field) => Either::Left(::core::convert::Into::into(field)),
-                    Self::Closed => Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                    Self::Active(__field_0__) => {
+                        Either::Left(Field {
+                            value: __field_0__,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
+                    Self::Closed => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: Nil,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
+                    }
                     Self::Paused() => {
                         Either::Right(
-                            Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                            Either::Right(
+                                Either::Left(Field {
+                                    value: Nil,
+                                    phantom: ::core::marker::PhantomData,
+                                }),
+                            ),
                         )
                     }
                     Self::Archived {} => {
                         Either::Right(
                             Either::Right(
-                                Either::Right(Either::Left(::core::convert::Into::into(Nil))),
+                                Either::Right(
+                                    Either::Left(Field {
+                                        value: Nil,
+                                        phantom: ::core::marker::PhantomData,
+                                    }),
+                                ),
                             ),
                         )
                     }
@@ -249,7 +296,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-                value: <Self as FromVariant<
+                __value__: <Self as FromVariant<
                     Symbol<
                         6,
                         Chars<
@@ -259,7 +306,7 @@ snapshot_derive_cgp_data! {
                     >,
                 >>::Value,
             ) -> Self {
-                Self::Active(value)
+                Self::Active(__value__)
             }
         }
         impl FromVariant<
@@ -423,15 +470,15 @@ snapshot_derive_cgp_data! {
             type Extractor = __PartialStatus<IsPresent, IsPresent, IsPresent, IsPresent>;
             fn to_extractor(self) -> <Self as HasExtractor>::Extractor {
                 match self {
-                    Self::Active(value) => __PartialStatus::Active(value),
+                    Self::Active(__value__) => __PartialStatus::Active(__value__),
                     Self::Closed { .. } => __PartialStatus::Closed(Nil),
                     Self::Paused { .. } => __PartialStatus::Paused(Nil),
                     Self::Archived { .. } => __PartialStatus::Archived(Nil),
                 }
             }
-            fn from_extractor(extractor: <Self as HasExtractor>::Extractor) -> Self {
-                match extractor {
-                    __PartialStatus::Active(value) => Self::Active(value),
+            fn from_extractor(__extractor__: <Self as HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
+                    __PartialStatus::Active(__value__) => Self::Active(__value__),
                     __PartialStatus::Closed(_) => Self::Closed {},
                     __PartialStatus::Paused(_) => Self::Paused {},
                     __PartialStatus::Archived(_) => Self::Archived {},
@@ -453,7 +500,7 @@ snapshot_derive_cgp_data! {
                 &'__a__ self,
             ) -> <Self as HasExtractorRef>::ExtractorRef<'__a__> {
                 match self {
-                    Self::Active(value) => __PartialRefStatus::Active(value),
+                    Self::Active(__value__) => __PartialRefStatus::Active(__value__),
                     Self::Closed { .. } => __PartialRefStatus::Closed(&Nil),
                     Self::Paused { .. } => __PartialRefStatus::Paused(&Nil),
                     Self::Archived { .. } => __PartialRefStatus::Archived(&Nil),
@@ -475,7 +522,7 @@ snapshot_derive_cgp_data! {
                 &'__a__ mut self,
             ) -> <Self as HasExtractorMut>::ExtractorMut<'__a__> {
                 match self {
-                    Self::Active(value) => __PartialRefStatus::Active(value),
+                    Self::Active(__value__) => __PartialRefStatus::Active(__value__),
                     Self::Closed { .. } => __PartialRefStatus::Closed(Box::leak(Box::new(Nil))),
                     Self::Paused { .. } => __PartialRefStatus::Paused(Box::leak(Box::new(Nil))),
                     Self::Archived { .. } => {
@@ -518,7 +565,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -539,10 +586,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Ok(value),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
+                    }
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
+                    }
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
+                    }
                 }
             }
         }
@@ -569,7 +622,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -590,10 +643,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Ok(value),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
+                    }
+                    __PartialStatus::Closed(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
+                    }
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
+                    }
                 }
             }
         }
@@ -620,7 +679,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -641,10 +700,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Ok(value),
-                    __PartialStatus::Archived(value) => Err(__PartialStatus::Archived(value)),
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
+                    }
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
+                    }
+                    __PartialStatus::Paused(__value__) => ::core::result::Result::Ok(__value__),
+                    __PartialStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Archived(__value__))
+                    }
                 }
             }
         }
@@ -689,7 +754,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         8,
@@ -728,10 +793,16 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialStatus::Active(value) => Err(__PartialStatus::Active(value)),
-                    __PartialStatus::Closed(value) => Err(__PartialStatus::Closed(value)),
-                    __PartialStatus::Paused(value) => Err(__PartialStatus::Paused(value)),
-                    __PartialStatus::Archived(value) => Ok(value),
+                    __PartialStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Active(__value__))
+                    }
+                    __PartialStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Closed(__value__))
+                    }
+                    __PartialStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialStatus::Paused(__value__))
+                    }
+                    __PartialStatus::Archived(__value__) => ::core::result::Result::Ok(__value__),
                 }
             }
         }
@@ -760,7 +831,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -781,11 +852,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Ok(value),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
-                    __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
+                    }
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -815,7 +892,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -836,11 +913,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Ok(value),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
-                    __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
+                    }
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -870,7 +953,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         6,
@@ -891,11 +974,17 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Ok(value),
-                    __PartialRefStatus::Archived(value) => {
-                        Err(__PartialRefStatus::Archived(value))
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
+                    }
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
+                    }
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Archived(__value__))
                     }
                 }
             }
@@ -943,7 +1032,7 @@ snapshot_derive_cgp_data! {
                         >,
                     >,
                 >,
-            ) -> Result<
+            ) -> ::core::result::Result<
                 <Self as ExtractField<
                     Symbol<
                         8,
@@ -982,13 +1071,70 @@ snapshot_derive_cgp_data! {
                 >>::Remainder,
             > {
                 match self {
-                    __PartialRefStatus::Active(value) => Err(__PartialRefStatus::Active(value)),
-                    __PartialRefStatus::Closed(value) => Err(__PartialRefStatus::Closed(value)),
-                    __PartialRefStatus::Paused(value) => Err(__PartialRefStatus::Paused(value)),
-                    __PartialRefStatus::Archived(value) => Ok(value),
+                    __PartialRefStatus::Active(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Active(__value__))
+                    }
+                    __PartialRefStatus::Closed(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Closed(__value__))
+                    }
+                    __PartialRefStatus::Paused(__value__) => {
+                        ::core::result::Result::Err(__PartialRefStatus::Paused(__value__))
+                    }
+                    __PartialRefStatus::Archived(__value__) => {
+                        ::core::result::Result::Ok(__value__)
+                    }
                 }
             }
         }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__> for __PartialStatus<__F0__, __F1__, __F2__, __F3__> {
+            type Delegate = Status;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialStatus<__F0__, __F1__, __F2__, __F3__>
+        where
+            Status: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialRefStatus<'__a__, __R__, __F0__, __F1__, __F2__, __F3__> {
+            type Delegate = Status;
+        }
+        impl<
+            '__a__,
+            __R__: MapTypeRef,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __F3__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialRefStatus<'__a__, __R__, __F0__, __F1__, __F2__, __F3__>
+        where
+            Status: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

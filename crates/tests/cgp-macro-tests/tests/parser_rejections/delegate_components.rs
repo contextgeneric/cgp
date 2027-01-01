@@ -1,21 +1,22 @@
-//! `delegate_components!` supports no attributes, so it rejects any attribute it
-//! finds — on the table, on a key, and, crucially, on a key nested inside a
-//! `UseDelegate<new Inner { .. }>` value, which the validator must recurse into
-//! rather than silently drop. It also rejects a braceless `open` header that
-//! lists more than one component, since the braceless form opens exactly one.
+//! `delegate_components!` supports no attribute but a doc comment on a table that
+//! `new` declares. It rejects any other that it finds: on the table, on a key,
+//! and on a key nested inside a `UseDelegate<new Inner { .. }>` value, which the
+//! validator must recurse into rather than silently drop. It also rejects a
+//! braceless `open` header that lists more than one component, since the
+//! braceless form opens exactly one.
 //!
 //! Three further rejections come from the body grammar rather than from
 //! attributes, and each is a documented diagnostic whose wording is misleading
 //! enough to be worth pinning: a statement written after a mapping, a braced path
 //! group followed by more path, and a bounded generic list on a nested table.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/delegate_components.md (Tests) for these
-//! failure cases, and cgp-knowledge-base/cgp/reference/macros/delegate_components.md for the
-//! user-facing semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/delegate_components.md for these failure
+//! cases, and cgp-knowledge-base/cgp/reference/macros/delegate_components.md for the user-facing
+//! semantics.
 
 use quote::quote;
 
-use super::assert_macro_rejects;
+use super::{assert_macro_rejects, assert_macro_rejects_with};
 
 #[test]
 fn rejects_attribute_on_table() {
@@ -25,6 +26,33 @@ fn rejects_attribute_on_table() {
             Context { FooComponent: Bar }
         ))
     });
+}
+
+/// A doc comment needs a struct to document, so a table for an existing type
+/// rejects it. Beside a doc comment, any other attribute is rejected still.
+#[test]
+fn rejects_what_a_doc_comment_does_not_cover() {
+    assert_macro_rejects_with(
+        "delegate_components with a doc comment on a table without `new`",
+        "unsupported attribute: doc",
+        || {
+            cgp_macro_lib::delegate_components(quote!(
+                /// The wiring of an application.
+                Context { FooComponent: Bar }
+            ))
+        },
+    );
+    assert_macro_rejects_with(
+        "delegate_components with a `#[cfg]` below a doc comment",
+        "unsupported attribute: cfg",
+        || {
+            cgp_macro_lib::delegate_components(quote!(
+                /// The wiring of an application.
+                #[cfg(feature = "foo")]
+                new Context { FooComponent: Bar }
+            ))
+        },
+    );
 }
 
 #[test]

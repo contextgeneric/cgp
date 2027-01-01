@@ -5,8 +5,10 @@
 //! the type-level field list, the `FromFields`/`ToFields`/`ToFieldsRef`
 //! conversions, and a generated `__Partial…` builder type that powers the
 //! extensible builder pattern (`HasBuilder`/`IntoBuilder`, `FinalizeBuild`,
-//! `UpdateField`). This is the reference snapshot for that expansion; other
-//! record tests reuse `#[derive(CgpData)]` without re-snapshotting it.
+//! `UpdateField`), and two impls that forward the record's wiring to the builder
+//! type (`DelegateComponent` and `IsProviderFor`). This is the reference snapshot
+//! for that expansion; other record tests reuse `#[derive(CgpData)]` without
+//! re-snapshotting it.
 //!
 //! The runtime test exercises the builder: start from `builder()`, set each
 //! field with `build_field`, then `finalize_build` once every field is present.
@@ -20,6 +22,10 @@ use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the last two impls forward the wiring: `DelegateComponent<__Component__>` for
+//   `__PartialFooBarBaz<__F0__, __F1__, __F2__>` with `type Delegate = FooBarBaz`, and
+//   `IsProviderFor<__Component__, __Context__, __Params__>` for the same type, required of
+//   `FooBarBaz`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Eq, PartialEq)]
@@ -118,21 +124,35 @@ snapshot_derive_cgp_data! {
                     Self: '__a;
             }
             impl FromFields for FooBarBaz {
-                fn from_fields(Cons(foo, Cons(bar, Cons(baz, Nil))): Self::Fields) -> Self {
+                fn from_fields(
+                    Cons(__field_0__, Cons(__field_1__, Cons(__field_2__, Nil))): Self::Fields,
+                ) -> Self {
                     Self {
-                        foo: foo.value,
-                        bar: bar.value,
-                        baz: baz.value,
+                        foo: __field_0__.value,
+                        bar: __field_1__.value,
+                        baz: __field_2__.value,
                     }
                 }
             }
             impl ToFields for FooBarBaz {
                 fn to_fields(self) -> Self::Fields {
                     Cons(
-                        ::core::convert::Into::into(self.foo),
+                        Field {
+                            value: self.foo,
+                            phantom: ::core::marker::PhantomData,
+                        },
                         Cons(
-                            ::core::convert::Into::into(self.bar),
-                            Cons(::core::convert::Into::into(self.baz), Nil),
+                            Field {
+                                value: self.bar,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Cons(
+                                Field {
+                                    value: self.baz,
+                                    phantom: ::core::marker::PhantomData,
+                                },
+                                Nil,
+                            ),
                         ),
                     )
                 }
@@ -143,10 +163,22 @@ snapshot_derive_cgp_data! {
                     Self: '__a,
                 {
                     Cons(
-                        ::core::convert::Into::into(&self.foo),
+                        Field {
+                            value: &self.foo,
+                            phantom: ::core::marker::PhantomData,
+                        },
                         Cons(
-                            ::core::convert::Into::into(&self.bar),
-                            Cons(::core::convert::Into::into(&self.baz), Nil),
+                            Field {
+                                value: &self.bar,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Cons(
+                                Field {
+                                    value: &self.baz,
+                                    phantom: ::core::marker::PhantomData,
+                                },
+                                Nil,
+                            ),
                         ),
                     )
                 }
@@ -205,12 +237,12 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
                     >,
-                    value: __M2__::Map<Self::Value>,
+                    __value__: __M2__::Map<Self::Value>,
                 ) -> (__M1__::Map<Self::Value>, Self::Output) {
                     (
                         self.foo,
                         __PartialFooBarBaz {
-                            foo: value,
+                            foo: __value__,
                             bar: self.bar,
                             baz: self.baz,
                         },
@@ -232,13 +264,13 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'b', Chars<'a', Chars<'r', Nil>>>>,
                     >,
-                    value: __M2__::Map<Self::Value>,
+                    __value__: __M2__::Map<Self::Value>,
                 ) -> (__M1__::Map<Self::Value>, Self::Output) {
                     (
                         self.bar,
                         __PartialFooBarBaz {
                             foo: self.foo,
-                            bar: value,
+                            bar: __value__,
                             baz: self.baz,
                         },
                     )
@@ -259,14 +291,14 @@ snapshot_derive_cgp_data! {
                     _tag: ::core::marker::PhantomData<
                         Symbol<3, Chars<'b', Chars<'a', Chars<'z', Nil>>>>,
                     >,
-                    value: __M2__::Map<Self::Value>,
+                    __value__: __M2__::Map<Self::Value>,
                 ) -> (__M1__::Map<Self::Value>, Self::Output) {
                     (
                         self.baz,
                         __PartialFooBarBaz {
                             foo: self.foo,
                             bar: self.bar,
-                            baz: value,
+                            baz: __value__,
                         },
                     )
                 }
@@ -316,6 +348,26 @@ snapshot_derive_cgp_data! {
                     &self.baz
                 }
             }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+            > DelegateComponent<__Component__> for __PartialFooBarBaz<__F0__, __F1__, __F2__> {
+                type Delegate = FooBarBaz;
+            }
+            impl<
+                __F0__: MapType,
+                __F1__: MapType,
+                __F2__: MapType,
+                __Component__,
+                __Context__,
+                __Params__: ?Sized,
+            > IsProviderFor<__Component__, __Context__, __Params__>
+            for __PartialFooBarBaz<__F0__, __F1__, __F2__>
+            where
+                FooBarBaz: IsProviderFor<__Component__, __Context__, __Params__>,
+            {}
             ")
     }
 }

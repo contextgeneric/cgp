@@ -2,6 +2,7 @@ use proc_macro2::Span;
 use syn::parse::Parse;
 use syn::{Error, Ident};
 
+use crate::names::component_ident;
 use crate::types::cgp_component::CgpComponentRawArgs;
 use crate::types::ident::IdentWithTypeGenerics;
 
@@ -47,12 +48,9 @@ impl TryFrom<CgpComponentRawArgs> for CgpComponentArgs {
         // (visible cross-crate, where navigation relies on this span). Deriving the
         // ident from `provider_ident.span()` points it at a single user token, the
         // way `derive_check_trait_ident` spans its derived check trait.
-        let component_name = raw_args.component_name.unwrap_or_else(|| {
-            IdentWithTypeGenerics::from(Ident::new(
-                &format!("{provider_ident}Component"),
-                provider_ident.span(),
-            ))
-        });
+        let component_name = raw_args
+            .component_name
+            .unwrap_or_else(|| IdentWithTypeGenerics::from(component_ident(&provider_ident)));
 
         Ok(Self {
             context_ident,

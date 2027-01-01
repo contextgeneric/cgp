@@ -27,13 +27,13 @@ pub struct EvaluatedForEntry {
     pub table_type: Type,
     /// The loop's key parameter.
     pub for_key: Ident,
-    /// The loop's value parameter.
+    /// The loop's value parameter, bound to the namespace's entry for the key.
     pub for_value: Ident,
     /// The namespace the entry reads from.
     pub namespace: PathWithTypeArgs,
     /// The mapping's key.
     pub mapping_key: Type,
-    /// The mapping's value.
+    /// The mapping's value, which may use the value parameter.
     pub mapping_value: Type,
     /// The diagnostic span carried through to the entry's impls; sourced from the
     /// user token behind the statement (the `namespace` name, or a `for` mapping's
@@ -64,21 +64,21 @@ impl EvalDelegateEntry for EvaluatedForEntry {
     fn eval_entry(&self, _table_type: &Type) -> syn::Result<EvaluatedDelegateEntry> {
         let for_key = &self.for_key;
         let for_value = &self.for_value;
-        let mapping_value = &self.mapping_value;
         let table_type = &self.table_type;
 
         let namespace_trait: Type = {
             // The namespace argument list is extended with the table type and a
-            // `Delegate = ..` associated binding. The binding cannot live inside
-            // a `TypeArgs` (which faithfully rejects associated bindings), so the
-            // trait bound is reconstructed directly from the parsed path and its
-            // existing arguments.
+            // `Delegate = ..` associated binding, which binds the loop's value
+            // parameter to what the namespace holds. The binding cannot live
+            // inside a `TypeArgs` (which faithfully rejects associated bindings),
+            // so the trait bound is reconstructed directly from the parsed path
+            // and its existing arguments.
             let namespace_path = &self.namespace.path;
 
             let existing_args = self.namespace.type_args.args.iter();
 
             parse_internal! {
-                #namespace_path < #( #existing_args, )* #table_type, Delegate = #mapping_value >
+                #namespace_path < #( #existing_args, )* #table_type, Delegate = #for_value >
             }
         };
 
@@ -99,6 +99,7 @@ impl EvalDelegateEntry for EvaluatedForEntry {
             span: self.span,
             delegate_span: None,
             params_span: None,
+            guard: None,
         };
 
         Ok(entry)

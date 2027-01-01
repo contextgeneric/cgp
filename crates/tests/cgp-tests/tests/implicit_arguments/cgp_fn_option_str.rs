@@ -43,7 +43,7 @@ snapshot_cgp_fn! {
                         >,
                     >,
                 >,
-                Value: OptionAsRef<str> + 'static,
+                Value: OptionAsRef<str>,
             >,
         {
             fn describe(&self) -> String {

@@ -1,11 +1,11 @@
-use proc_macro2::Span;
 use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::token::For;
 use syn::visit_mut::VisitMut;
 use syn::{Error, Ident, ImplItem, ItemImpl, Path, Type};
 
-use crate::functions::{parse_internal, to_snake_case_ident};
+use crate::functions::parse_internal;
+use crate::names::context_value_ident;
 use crate::types::cgp_impl::{CgpProviderOrBareImpl, ImplArgs};
 use crate::types::cgp_provider::{ItemCgpProvider, ProviderArgs};
 use crate::types::ident::PathWithTypeArgs;
@@ -31,9 +31,8 @@ pub struct LoweredCgpImpl {
 
 impl LoweredCgpImpl {
     /// Rewrites the block into provider-trait form and hands it to
-    /// [`ItemCgpProvider`], or — for the `#[cgp_impl(Self)]` case — returns the
-    /// block unchanged as a bare consumer impl (requiring a `for` clause).
-    /// Lowers the block into a provider or a bare consumer impl.
+    /// [`ItemCgpProvider`]. For `#[cgp_impl(Self)]`, which needs a `for` clause, it
+    /// returns the block unchanged as a bare consumer impl.
     pub fn lower(&self) -> syn::Result<CgpProviderOrBareImpl> {
         if self.args.provider_type == parse_internal!(Self) {
             if self.item_impl.trait_.is_none() {
@@ -65,20 +64,14 @@ impl LoweredCgpImpl {
 
     /// Performs the consumer-to-provider rewrite: swaps `Self` to the provider,
     /// inserts the context as the provider trait's leading argument, and runs the
-    /// three `replace_self` visitors to rewrite `self`/`Self` in the body.
-    /// Rewrites the block into provider-trait form.
+    /// `replace_self` visitors to rewrite `self`/`Self` in the block.
     pub fn to_raw_item_impl(&self) -> syn::Result<ItemImpl> {
         let item_impl = &self.item_impl;
         let context_type = &self.context_type;
         let mut provider_trait_path = self.provider_trait_path.clone();
         let provider_type = &self.args.provider_type;
 
-        let context_ident =
-            if let Ok(ident) = parse_internal::<Ident>(context_type.to_token_stream()) {
-                to_snake_case_ident(&ident)
-            } else {
-                Ident::new("__context__", Span::call_site())
-            };
+        let context_ident = context_value_ident();
 
         // `Self::Item` naming an associated type or const the block declares
         // means the provider's own item, so the rewrite leaves it alone.
@@ -107,8 +100,8 @@ impl LoweredCgpImpl {
         // Position 0 places it ahead of any lifetime argument, which is invalid
         // Rust ordering on its own — it is only safe because the path is
         // re-parsed through `syn` below (`parse_internal(… .to_token_stream())`),
-        // and `syn` re-emits lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md,
-        // "Generic-parameter insertion and lifetime ordering".
+        // and `syn` re-emits lifetimes first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
         provider_trait_path
             .type_args
             .args

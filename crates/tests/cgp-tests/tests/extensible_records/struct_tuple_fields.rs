@@ -4,7 +4,7 @@
 //! rather than treating it as a bare newtype, producing the usual `Cons`/`Nil`
 //! spine. The derive expansion is owned by this concept.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Nil};
@@ -29,15 +29,24 @@ snapshot_derive_has_fields! {
                 Self: '__a;
         }
         impl FromFields for Person {
-            fn from_fields(Cons(field_1, Cons(field_0, Nil)): Self::Fields) -> Self {
-                Self(field_1.value, field_0.value)
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
+                Self(__field_0__.value, __field_1__.value)
             }
         }
         impl ToFields for Person {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.0),
-                    Cons(::core::convert::Into::into(self.1), Nil),
+                    Field {
+                        value: self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -47,8 +56,17 @@ snapshot_derive_has_fields! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.0),
-                    Cons(::core::convert::Into::into(&self.1), Nil),
+                    Field {
+                        value: &self.0,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.1,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }

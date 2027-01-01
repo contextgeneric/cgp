@@ -1,10 +1,11 @@
 # cgp-async-macro
 
 Many traits in [Context-Generic Programming (CGP)](https://contextgeneric.dev/) are async, and
-`cgp-async-macro` provides the `#[async_trait]` macro for them, which rewrites each `async fn` in a
-trait to return `impl Future` without boxing the future:
+`cgp-async-macro` provides the `#[async_trait]` macro for them. Rust warns about an `async fn` in a
+public trait, and the macro allows that lint on the trait. It changes nothing else, so no future is
+boxed, and none is promised to be `Send`:
 
-```rust,ignore
+```rust
 use cgp::prelude::*;
 
 #[async_trait]
@@ -21,7 +22,7 @@ impl CanFetch for Store {
 }
 
 fn main() {
-    // `fetch` returns `impl Future<Output = String>`, which any executor can run.
+    // `fetch` returns a future of the `String`, which any executor can run.
     let _future = Store.fetch("port");
 }
 ```

@@ -1,6 +1,6 @@
 use crate::traits::{HasFields, HasFieldsRef};
 
-/// Produce a value in the shape HasFields names, taking a struct or enum apart into an anonymous
+/// Produce a value in the shape `HasFields` names, taking a struct or enum apart into an anonymous
 /// list of named entries.
 ///
 /// See [`ToFields`](https://contextgeneric.dev/docs/reference/traits/shape/to_fields).

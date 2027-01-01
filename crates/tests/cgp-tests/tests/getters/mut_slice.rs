@@ -30,7 +30,7 @@ snapshot_cgp_getter! {
             __Context__: ItemsGetter<__Context__>,
         {
             fn items(&mut self) -> &mut [u32] {
-                __Context__::items(self)
+                <__Context__ as ItemsGetter<__Context__>>::items(self)
             }
         }
         ///Provider trait for [`HasItems`]. A provider imports this trait's component key, [`ItemsGetterComponent`], beside it.
@@ -48,9 +48,9 @@ snapshot_cgp_getter! {
             >>::Delegate: ItemsGetter<__Context__>,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     ItemsGetterComponent,
-                >>::Delegate::items(__context__)
+                >>::Delegate as ItemsGetter<__Context__>>::items(__context__)
             }
         }
         ///Component marker for [`HasItems`].
@@ -60,7 +60,7 @@ snapshot_cgp_getter! {
             __Context__: HasItems,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                __Context__::items(__context__)
+                <__Context__ as HasItems>::items(__context__)
             }
         }
         impl<__Context__> IsProviderFor<ItemsGetterComponent, __Context__, ()> for UseContext
@@ -74,7 +74,9 @@ snapshot_cgp_getter! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: ItemsGetter<__Context__>,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::items(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as ItemsGetter<__Context__>>::items(__context__)
             }
         }
         impl<
@@ -94,7 +96,7 @@ snapshot_cgp_getter! {
         where
             __Context__: HasFieldMut<
                 Symbol<5, Chars<'i', Chars<'t', Chars<'e', Chars<'m', Chars<'s', Nil>>>>>>,
-                Value: ::core::convert::AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
@@ -115,12 +117,13 @@ snapshot_cgp_getter! {
         where
             __Context__: HasFieldMut<
                 Symbol<5, Chars<'i', Chars<'t', Chars<'e', Chars<'m', Chars<'s', Nil>>>>>>,
-                Value: ::core::convert::AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
         {}
         impl<__Context__, __Tag__> ItemsGetter<__Context__> for UseField<__Tag__>
         where
-            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]> + 'static>,
+            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]>>,
+            __Tag__: 'static,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
                 ::core::convert::AsMut::as_mut(
@@ -134,15 +137,17 @@ snapshot_cgp_getter! {
         impl<__Context__, __Tag__> IsProviderFor<ItemsGetterComponent, __Context__, ()>
         for UseField<__Tag__>
         where
-            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]> + 'static>,
+            __Context__: HasFieldMut<__Tag__, Value: ::core::convert::AsMut<[u32]>>,
+            __Tag__: 'static,
         {}
         impl<__Context__, __Provider__> ItemsGetter<__Context__> for WithProvider<__Provider__>
         where
             __Provider__: MutFieldGetter<
                 __Context__,
                 ItemsGetterComponent,
-                Value: AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
+            __Provider__: 'static,
         {
             fn items(__context__: &mut __Context__) -> &mut [u32] {
                 ::core::convert::AsMut::as_mut(
@@ -159,8 +164,9 @@ snapshot_cgp_getter! {
             __Provider__: MutFieldGetter<
                 __Context__,
                 ItemsGetterComponent,
-                Value: AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
+            __Provider__: 'static,
         {}
         ")
     }

@@ -9,9 +9,8 @@
 //! `delegate_components!`, and `check_components!` wiring below is written plainly
 //! (its expansion is owned by the `basic_delegation` and `checking` concepts).
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Snapshots) for this
-//! lifetime-and-type-parameter variant, and
-//! cgp-knowledge-base/cgp/reference/macros/cgp_component.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for the generated items,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md and
 //! cgp-knowledge-base/cgp/reference/types/life.md for the user-facing semantics.
 
 use cgp::core::field::impls::UseField;
@@ -36,7 +35,7 @@ snapshot_cgp_component! {
             __Context__: ReferenceGetter<'a, __Context__, T>,
         {
             fn get_reference(&self) -> &'a T {
-                __Context__::get_reference(self)
+                <__Context__ as ReferenceGetter<'a, __Context__, T>>::get_reference(self)
             }
         }
         ///Provider trait for [`HasReference`]. A provider imports this trait's component key, [`ReferenceGetterComponent`], beside it.
@@ -57,9 +56,9 @@ snapshot_cgp_component! {
             >>::Delegate: ReferenceGetter<'a, __Context__, T>,
         {
             fn get_reference(__context__: &__Context__) -> &'a T {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     ReferenceGetterComponent,
-                >>::Delegate::get_reference(__context__)
+                >>::Delegate as ReferenceGetter<'a, __Context__, T>>::get_reference(__context__)
             }
         }
         ///Component marker for [`HasReference`].
@@ -69,7 +68,7 @@ snapshot_cgp_component! {
             __Context__: HasReference<'a, T>,
         {
             fn get_reference(__context__: &__Context__) -> &'a T {
-                __Context__::get_reference(__context__)
+                <__Context__ as HasReference<'a, T>>::get_reference(__context__)
             }
         }
         impl<
@@ -97,9 +96,9 @@ snapshot_cgp_component! {
             >>::Delegate: ReferenceGetter<'a, __Context__, T>,
         {
             fn get_reference(__context__: &__Context__) -> &'a T {
-                <__Components__ as DelegateComponent<
+                <<__Components__ as DelegateComponent<
                     <__Path__ as ConcatPath<PathCons<T, Nil>>>::Output,
-                >>::Delegate::get_reference(__context__)
+                >>::Delegate as ReferenceGetter<'a, __Context__, T>>::get_reference(__context__)
             }
         }
         impl<

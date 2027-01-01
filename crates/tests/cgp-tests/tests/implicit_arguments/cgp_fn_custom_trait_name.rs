@@ -1,11 +1,13 @@
 //! `#[cgp_fn(CustomName)]` overrides the generated trait name, with two
-//! `#[implicit]` `f64` arguments read from the context (each `.clone()`d).
+//! `#[implicit]` `f64` arguments copied from the context.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_fn.md.
 
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_fn;
 
+// Shows: each owned argument has a `CopyField: ValueGetter<Self, Tag, Value = T>`
+// predicate and a `get_value` binding.
 snapshot_cgp_fn! {
     #[cgp_fn(CanCalculateRectangleArea)]
     pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64 {
@@ -21,11 +23,27 @@ snapshot_cgp_fn! {
         }
         impl<__Context__> CanCalculateRectangleArea for __Context__
         where
-            Self: HasField<
+            CopyField: ValueGetter<
+                Self,
+                Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
+                Value = f64,
+            >,
+            CopyField: ValueGetter<
+                Self,
+                Symbol<
+                    6,
+                    Chars<'h', Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>>,
+                >,
+                Value = f64,
+            >,
+        {
+            fn rectangle_area(&self) -> f64 {
+                let width: f64 = <CopyField as ValueGetter<
+                    Self,
                     Symbol<5, Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>>,
-                    Value = f64,
-                >
-                + HasField<
+                >>::get_value(self, ::core::marker::PhantomData);
+                let height: f64 = <CopyField as ValueGetter<
+                    Self,
                     Symbol<
                         6,
                         Chars<
@@ -33,38 +51,7 @@ snapshot_cgp_fn! {
                             Chars<'e', Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>>,
                         >,
                     >,
-                    Value = f64,
-                >,
-        {
-            fn rectangle_area(&self) -> f64 {
-                let width: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                5,
-                                Chars<'w', Chars<'i', Chars<'d', Chars<'t', Chars<'h', Nil>>>>>,
-                            >,
-                        >,
-                    ),
-                );
-                let height: f64 = ::core::clone::Clone::clone(
-                    HasField::get_field(
-                        self,
-                        ::core::marker::PhantomData::<
-                            Symbol<
-                                6,
-                                Chars<
-                                    'h',
-                                    Chars<
-                                        'e',
-                                        Chars<'i', Chars<'g', Chars<'h', Chars<'t', Nil>>>>,
-                                    >,
-                                >,
-                            >,
-                        >,
-                    ),
-                );
+                >>::get_value(self, ::core::marker::PhantomData);
                 width * height
             }
         }

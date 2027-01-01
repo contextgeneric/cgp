@@ -6,7 +6,7 @@ and impls behind them: `#[cgp_component]` defines a component, `#[cgp_impl]` wri
 `delegate_components!` and `check_components!` wire a context and check the wiring. This greeting
 uses all four:
 
-```rust,ignore
+```rust
 use cgp::prelude::*;
 
 #[cgp_component(Greeter)]

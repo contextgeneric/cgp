@@ -3,9 +3,9 @@
 //! Besides the required-field builder pinned by `record_derive`, a `CgpData`
 //! record also supports an `optional_builder()` where fields start absent and are
 //! filled with `set`. `set` returns any previously-set value, `finalize_optional`
-//! succeeds only once every field is present (otherwise it returns the name of a
-//! missing field, checking fields from last to first), and `finalize_with_default`
-//! fills any still-absent field with its `Default`.
+//! succeeds only once every field is present (otherwise it returns a `MissingField`
+//! with the name of the first unset field), and `finalize_with_default` fills any
+//! still-absent field with its `Default`.
 //!
 //! The snapshot in this file is the `#[derive(CgpData)]` expansion for the
 //! two-field record it exercises; the derive expansion itself is owned by this
@@ -15,11 +15,14 @@
 //! cgp-knowledge-base/cgp/concepts/extensible-records.md.
 
 use cgp::extra::field::impls::{
-    CanFinalizeWithDefault, FinalizeOptional, HasOptionalBuilder, SetOptional,
+    CanFinalizeWithDefault, FinalizeOptional, HasOptionalBuilder, MissingField, SetOptional,
 };
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialContext<__F0__, __F1__>` with `type Delegate = Context`, and an `IsProviderFor` impl
+//   required of `Context`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Context {
@@ -86,18 +89,27 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Context {
-            fn from_fields(Cons(foo, Cons(bar, Nil)): Self::Fields) -> Self {
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
                 Self {
-                    foo: foo.value,
-                    bar: bar.value,
+                    foo: __field_0__.value,
+                    bar: __field_1__.value,
                 }
             }
         }
         impl ToFields for Context {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.foo),
-                    Cons(::core::convert::Into::into(self.bar), Nil),
+                    Field {
+                        value: self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -107,8 +119,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.foo),
-                    Cons(::core::convert::Into::into(&self.bar), Nil),
+                    Field {
+                        value: &self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -160,12 +181,12 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.foo,
                     __PartialContext {
-                        foo: value,
+                        foo: __value__,
                         bar: self.bar,
                     },
                 )
@@ -185,13 +206,13 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'b', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.bar,
                     __PartialContext {
                         foo: self.foo,
-                        bar: value,
+                        bar: __value__,
                     },
                 )
             }
@@ -220,6 +241,21 @@ snapshot_derive_cgp_data! {
                 &self.bar
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialContext<__F0__, __F1__> {
+            type Delegate = Context;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialContext<__F0__, __F1__>
+        where
+            Context: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }
@@ -252,21 +288,26 @@ fn test_optional_and_default_fields() {
     assert_eq!(context.bar, 0);
 }
 
+// Property: for an optional builder with unset fields, `finalize_optional` gives the first of them
+// in the order of the declaration.
 #[test]
-fn test_finalize_optional_missing_field() {
-    // A missing field fails the finalize and names the field.
-    let result = Context::optional_builder()
-        .set(PhantomData::<Symbol!("foo")>, "foo".to_owned())
-        .finalize_optional();
-    assert_eq!(result.err(), Some("bar"));
+fn finalize_optional_names_the_first_missing_field() {
+    let unset = Context::optional_builder;
+    let missing = |name| Some(MissingField::new(name));
 
-    // The fields are checked from last to first, so with several unset the error
-    // names the last one in declaration order.
-    let result = Context::optional_builder().finalize_optional();
-    assert_eq!(result.err(), Some("bar"));
+    assert_eq!(unset().finalize_optional().err(), missing("foo"));
 
-    let result = Context::optional_builder()
-        .set(PhantomData::<Symbol!("bar")>, 42)
-        .finalize_optional();
-    assert_eq!(result.err(), Some("foo"));
+    let without_foo = unset().set(PhantomData::<Symbol!("bar")>, 42);
+    assert_eq!(without_foo.finalize_optional().err(), missing("foo"));
+
+    let without_bar = unset().set(PhantomData::<Symbol!("foo")>, "foo".to_owned());
+    assert_eq!(without_bar.finalize_optional().err(), missing("bar"));
+}
+
+// Shows: the message says what is wrong, and with which field.
+#[test]
+fn a_missing_field_is_a_standard_error_with_a_message() {
+    let error: Box<dyn core::error::Error> = Box::new(MissingField::new("foo"));
+
+    assert_eq!(error.to_string(), "missing field: foo");
 }

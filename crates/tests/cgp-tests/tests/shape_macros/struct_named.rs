@@ -7,7 +7,7 @@
 //! logical name, and field types that contain commas, parentheses, or brackets
 //! are kept whole.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use std::collections::HashMap;
 

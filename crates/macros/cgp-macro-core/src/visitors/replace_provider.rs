@@ -10,7 +10,11 @@ use syn::{
 
 use crate::exports::IsProviderFor;
 
-/// Replaces each provider parameter with its concrete type in the bounds.
+/// Puts an `IsProviderFor` bound in front of each bound on a provider trait that `provider_map`
+/// names, with the component that the map gives for the trait. Every bound stays in place.
+///
+/// The first argument of the trait is taken as the context, so a bound whose first argument is a
+/// lifetime gets no `IsProviderFor` bound.
 pub fn replace_provider_in_generics(provider_map: &BTreeMap<Ident, Type>, generics: &mut Generics) {
     let mut visitor = ReplaceProviderVisitor { provider_map };
     visit_generics_mut(&mut visitor, generics);

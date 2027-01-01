@@ -3,7 +3,7 @@ use syn::{ItemEnum, ItemImpl};
 
 use crate::exports::{Either, FromFields, HasFields};
 use crate::functions::parse_internal;
-use crate::types::cgp_data::derive_from_field_params;
+use crate::types::shape::Payload;
 
 /// Derives the `FromFields` impl for an enum.
 pub fn derive_from_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl> {
@@ -11,21 +11,23 @@ pub fn derive_from_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl
     let (impl_generics, type_generics, where_clause) = item_enum.generics.split_for_impl();
 
     let mut match_expr = quote! {
-        match rest {}
+        match __rest__ {}
     };
 
     for variant in item_enum.variants.iter().rev() {
         let variant_ident = &variant.ident;
 
-        let (product_arg, product_constructor_args) = derive_from_field_params(&variant.fields)?;
+        let payload = Payload::of_variant(&variant.fields);
+        let product_arg = payload.to_pattern();
+        let product_constructor_args = payload.to_constructor(&variant.fields);
 
         match_expr = quote! {
-            match rest {
-                #Either::Left( field ) => {
-                    let #product_arg = field.value;
+            match __rest__ {
+                #Either::Left( __field__ ) => {
+                    let #product_arg = __field__.value;
                     Self:: #variant_ident #product_constructor_args
                 }
-                #Either::Right(rest) => {
+                #Either::Right(__rest__) => {
                     #match_expr
                 }
             }
@@ -38,7 +40,7 @@ pub fn derive_from_fields_for_enum(item_enum: &ItemEnum) -> syn::Result<ItemImpl
         #where_clause
         {
             fn from_fields(
-                rest: <Self as #HasFields>::Fields,
+                __rest__: <Self as #HasFields>::Fields,
             ) -> Self {
                 #match_expr
             }

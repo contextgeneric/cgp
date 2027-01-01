@@ -13,6 +13,9 @@ pub struct EvaluatedDelegateKey {
     /// `@`-path key) whose own span points at the macro `call_site` rather than
     /// at what the user wrote. It becomes the entry's diagnostic span.
     pub span: Span,
+    /// The component that the key names: the key itself, or the first type of an `@`-path.
+    /// `None` when every segment of the path is a name.
+    pub component: Option<Type>,
 }
 
 /// Lower a key form into its evaluated keys.

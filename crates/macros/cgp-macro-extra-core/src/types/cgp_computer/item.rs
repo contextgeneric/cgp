@@ -1,10 +1,12 @@
-use quote::ToTokens;
+use cgp_macro_core::names::pascal_case_ident;
+use quote::format_ident;
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
-use syn::{Error, FnArg, Ident, ItemFn, parse2};
+use syn::{Error, FnArg, Ident, ItemFn};
 
-use crate::functions::{derive_provider_ident, reject_output_only_params, return_type};
-use crate::types::cgp_computer::{MaybeResultType, PreprocessedCgpComputer};
+use crate::functions::{reject_output_only_params, return_type};
+use crate::types::cgp_computer::PreprocessedCgpComputer;
+use crate::types::handler_fn::MaybeResultType;
 use crate::visitors::find_impl_trait;
 
 /// Raw input stage: the optional provider name from the attribute and the
@@ -24,7 +26,10 @@ impl ItemCgpComputer {
 
         let provider_ident = match &self.ident {
             Some(ident) => ident.clone(),
-            None => derive_provider_ident(&sig.ident),
+            None => pascal_case_ident(
+                &sig.ident,
+                "name the provider in the attribute, as `#[cgp_computer(Name)]`",
+            )?,
         };
 
         let mut input_idents = Punctuated::new();
@@ -48,7 +53,7 @@ impl ItemCgpComputer {
 
                     // Each input is rebound positionally, so the function's own
                     // pattern (a `mut` binding, a destructuring) is not repeated.
-                    input_idents.push(Ident::new(&format!("arg_{i}"), pat_type.span()));
+                    input_idents.push(format_ident!("arg_{}", i, span = pat_type.span()));
                     input_types.push(pat_type.ty.as_ref().clone());
                 }
             }
@@ -65,9 +70,7 @@ impl ItemCgpComputer {
             ));
         }
 
-        // A re-parse of the user's own return type, so its tokens keep their spans
-        // and an error lands on the offending token.
-        let maybe_result: MaybeResultType = parse2(output.to_token_stream())?;
+        let is_fallible = MaybeResultType::read(&output)?.error_type.is_some();
 
         Ok(PreprocessedCgpComputer {
             provider_ident,
@@ -76,7 +79,7 @@ impl ItemCgpComputer {
             input_types,
             output,
             is_async: sig.asyncness.is_some(),
-            is_fallible: maybe_result.error_type.is_some(),
+            is_fallible,
         })
     }
 }

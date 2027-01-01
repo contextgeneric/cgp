@@ -1,7 +1,8 @@
 //! `#[derive(CgpData)]` on a *generic* record with a `where` clause.
 //!
 //! Every generated impl (field access, field lists, the `__Partial…` builder,
-//! and its `UpdateField`/`HasField` impls) carries the struct's generic
+//! its `UpdateField`/`HasField` impls, and the impls that forward the record's
+//! wiring to it) carries the struct's generic
 //! parameters and forwards its `where Foo: Clone` bound, so the derive works on
 //! parameterized records just as on concrete ones.
 //!
@@ -9,6 +10,8 @@
 
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: the forwarding impls take `Foo, Bar, Baz` before the markers, keep `where Foo: Clone`,
+//   and name `Context<Foo, Bar, Baz>` as the `Delegate` and in the `IsProviderFor` bound.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     pub struct Context<Foo, Bar, Baz>
@@ -142,11 +145,13 @@ snapshot_derive_cgp_data! {
         where
             Foo: Clone,
         {
-            fn from_fields(Cons(foo, Cons(bar, Cons(baz, Nil))): Self::Fields) -> Self {
+            fn from_fields(
+                Cons(__field_0__, Cons(__field_1__, Cons(__field_2__, Nil))): Self::Fields,
+            ) -> Self {
                 Self {
-                    foo: foo.value,
-                    bar: bar.value,
-                    baz: baz.value,
+                    foo: __field_0__.value,
+                    bar: __field_1__.value,
+                    baz: __field_2__.value,
                 }
             }
         }
@@ -156,10 +161,22 @@ snapshot_derive_cgp_data! {
         {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.foo),
+                    Field {
+                        value: self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(self.bar),
-                        Cons(::core::convert::Into::into(self.baz), Nil),
+                        Field {
+                            value: self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: self.baz,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }
@@ -173,10 +190,22 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.foo),
+                    Field {
+                        value: &self.foo,
+                        phantom: ::core::marker::PhantomData,
+                    },
                     Cons(
-                        ::core::convert::Into::into(&self.bar),
-                        Cons(::core::convert::Into::into(&self.baz), Nil),
+                        Field {
+                            value: &self.bar,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Cons(
+                            Field {
+                                value: &self.baz,
+                                phantom: ::core::marker::PhantomData,
+                            },
+                            Nil,
+                        ),
                     ),
                 )
             }
@@ -264,12 +293,12 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.foo,
                     __PartialContext {
-                        foo: value,
+                        foo: __value__,
                         bar: self.bar,
                         baz: self.baz,
                     },
@@ -297,13 +326,13 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'b', Chars<'a', Chars<'r', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.bar,
                     __PartialContext {
                         foo: self.foo,
-                        bar: value,
+                        bar: __value__,
                         baz: self.baz,
                     },
                 )
@@ -330,14 +359,14 @@ snapshot_derive_cgp_data! {
                 _tag: ::core::marker::PhantomData<
                     Symbol<3, Chars<'b', Chars<'a', Chars<'z', Nil>>>>,
                 >,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.baz,
                     __PartialContext {
                         foo: self.foo,
                         bar: self.bar,
-                        baz: value,
+                        baz: __value__,
                     },
                 )
             }
@@ -405,6 +434,37 @@ snapshot_derive_cgp_data! {
                 &self.baz
             }
         }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+        > DelegateComponent<__Component__>
+        for __PartialContext<Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            Foo: Clone,
+        {
+            type Delegate = Context<Foo, Bar, Baz>;
+        }
+        impl<
+            Foo,
+            Bar,
+            Baz,
+            __F0__: MapType,
+            __F1__: MapType,
+            __F2__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialContext<Foo, Bar, Baz, __F0__, __F1__, __F2__>
+        where
+            Foo: Clone,
+            Context<Foo, Bar, Baz>: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

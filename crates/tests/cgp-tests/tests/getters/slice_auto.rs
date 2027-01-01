@@ -1,5 +1,5 @@
 //! `#[cgp_auto_getter]` returning `&[u8]`: the blanket impl reads a field whose
-//! type is `AsRef<[u8]> + 'static` (e.g. `Vec<u8>`) named after the method and
+//! type is `AsRef<[u8]>` (e.g. `Vec<u8>`) named after the method and
 //! calls `.as_ref()`, exposing an owned byte buffer as a slice without wiring.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_auto_getter.md.
@@ -22,7 +22,7 @@ snapshot_cgp_auto_getter! {
         where
             __Context__: HasField<
                 Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
-                Value: ::core::convert::AsRef<[u8]> + 'static,
+                Value: ::core::convert::AsRef<[u8]>,
             >,
         {
             fn foo(&self) -> &[u8] {

@@ -5,7 +5,7 @@
 //! (a full component whose source field can be chosen by wiring through
 //! `UseField`). This concept owns the canonical macro-expansion snapshots for
 //! both, exercising the return-type shorthands (`&str`, `&[u8]`, `Option<&T>`,
-//! `MRef`, clone-on-`Copy`), associated getter types, generic getters, non-`self`
+//! `MRef`, copying owned returns), associated getter types, generic getters, non-`self`
 //! getters, and abstract-type integration.
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/cgp_getter.md and

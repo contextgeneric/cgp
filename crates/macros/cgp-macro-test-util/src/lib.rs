@@ -45,10 +45,26 @@ pub fn snapshot_cgp_new_provider(body: TokenStream) -> TokenStream {
         .into()
 }
 
+/// Snapshots the expansion of `cgp_builder`.
+#[proc_macro]
+pub fn snapshot_cgp_builder(body: TokenStream) -> TokenStream {
+    entrypoints::snapshot_cgp_builder(body.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /// Snapshots the expansion of `cgp_fn`.
 #[proc_macro]
 pub fn snapshot_cgp_fn(body: TokenStream) -> TokenStream {
     entrypoints::snapshot_cgp_fn(body.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Snapshots the expansion of `cgp_module`.
+#[proc_macro]
+pub fn snapshot_cgp_module(body: TokenStream) -> TokenStream {
+    entrypoints::snapshot_cgp_module(body.into())
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

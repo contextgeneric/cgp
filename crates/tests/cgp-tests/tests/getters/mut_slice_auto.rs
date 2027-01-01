@@ -1,5 +1,5 @@
 //! `#[cgp_auto_getter]` with a `&mut self` receiver returning `&mut [u32]`: the
-//! blanket impl reads a field whose type is `AsMut<[u32]> + 'static` (e.g.
+//! blanket impl reads a field whose type is `AsMut<[u32]>` (e.g.
 //! `Vec<u32>`) mutably through `get_field_mut` and calls `.as_mut()`, the mutable
 //! mirror of the shared `&[T]` slice getter.
 //!
@@ -23,7 +23,7 @@ snapshot_cgp_auto_getter! {
         where
             __Context__: HasFieldMut<
                 Symbol<3, Chars<'f', Chars<'o', Chars<'o', Nil>>>>,
-                Value: ::core::convert::AsMut<[u32]> + 'static,
+                Value: ::core::convert::AsMut<[u32]>,
             >,
         {
             fn foo(&mut self) -> &mut [u32] {

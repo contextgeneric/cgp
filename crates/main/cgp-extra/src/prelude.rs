@@ -1,1 +1,1 @@
-pub use cgp_macro_extra::{cgp_auto_dispatch, cgp_computer, cgp_producer};
+pub use cgp_macro_extra::{cgp_computer, cgp_producer};

@@ -12,7 +12,7 @@
 //!
 //! This target owns the `#[cgp_producer]` snapshot, pinned here.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_producer.md and
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_computer.md and
 //! cgp-knowledge-base/cgp/reference/components/producer.md.
 
 use cgp::core::error::ErrorTypeProviderComponent;

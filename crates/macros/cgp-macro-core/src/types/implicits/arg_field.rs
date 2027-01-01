@@ -1,57 +1,47 @@
-use syn::token::Mut;
-use syn::{Ident, Stmt, Type};
+use syn::{Stmt, Type};
 
 use crate::parse_internal;
-use crate::types::field::{FieldName, HasFieldBound};
-use crate::types::getter::{FieldMode, GetFieldExpr, GetFieldWithModeExpr};
+use crate::types::implicits::{ContextRead, FieldRead, ImplicitBound, ImplicitSource};
 
 /// One `#[implicit]` argument parsed into the field it reads.
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ImplicitArgField {
-    /// The field's name.
-    pub field_name: Ident,
-    /// The field's type.
-    pub field_type: Type,
-    /// The `mut` of a `&mut` argument.
-    pub field_mut: Option<Mut>,
-    /// How the field is read.
-    pub field_mode: FieldMode,
+    /// What the field is read from.
+    pub source: ImplicitSource,
+    /// The field, and how it is read.
+    pub field: FieldRead,
     /// The argument's type.
     pub arg_type: Type,
 }
 
 impl ImplicitArgField {
-    /// Builds the `HasField` bound the argument requires.
-    pub fn to_has_field_bound(&self) -> syn::Result<HasFieldBound> {
-        let field_name = FieldName::from(self.field_name.clone());
-        let tag_type = parse_internal!(#field_name);
-
-        Ok(HasFieldBound {
-            field_type: self.field_type.clone(),
-            field_mut: self.field_mut,
-            field_mode: self.field_mode.clone(),
-            tag_type,
+    /// The argument's bound, on the type that its source reads from.
+    pub fn bound(&self) -> syn::Result<ImplicitBound> {
+        Ok(ImplicitBound {
+            owner: self.source.owner()?,
+            field: self.field.clone(),
         })
+    }
+
+    /// How the argument uses the context.
+    pub fn context_read(&self) -> ContextRead {
+        match (&self.source, self.field.field_mut) {
+            (ImplicitSource::Argument { .. }, _) => ContextRead::None,
+            (ImplicitSource::Context, None) => ContextRead::Shared,
+            (ImplicitSource::Context, Some(_)) => ContextRead::Mutable,
+        }
     }
 
     /// Builds the statement that reads the field into the argument.
     pub fn to_statement(&self) -> syn::Result<Stmt> {
-        let field_name = &self.field_name;
+        let field_name = &self.field.field_name;
         let arg_type = &self.arg_type;
+        let read = self
+            .field
+            .to_read_expr(&self.source.owner()?, self.source.receiver()?);
 
-        let get_field_expr = GetFieldWithModeExpr {
-            field_mode: self.field_mode.clone(),
-            get_field: GetFieldExpr {
-                receiver: parse_internal!(self),
-                field_mut: self.field_mut,
-                field_name: self.field_name.clone().into(),
-            },
-        };
-
-        let statement = parse_internal! {
-            let #field_name: #arg_type = #get_field_expr;
-        };
-
-        Ok(statement)
+        Ok(parse_internal! {
+            let #field_name: #arg_type = #read;
+        })
     }
 }

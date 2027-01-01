@@ -3,9 +3,9 @@
 //! `#[cgp_type]` is the dedicated macro for an abstract-type component: like
 //! `#[cgp_component]` it emits the consumer trait, the provider trait (here the
 //! provider name defaults to the type name plus `TypeProvider`), the `…Component`
-//! marker, and the routing blanket impls — but it *additionally* emits the
-//! `UseType<T>` blanket impl (and the `WithProvider` bridge), which is what lets
-//! a context fix the abstract type by wiring the component to `UseType<Concrete>`.
+//! marker, and the routing blanket impls. The macro *additionally* emits the
+//! `UseType<T>` blanket impl (and the `WithProvider` bridge), which lets a context
+//! fix the abstract type by wiring the component to `UseType<Concrete>`.
 //! This is the reference snapshot for that expansion; other files reuse
 //! `#[cgp_type]` plainly.
 //!
@@ -14,6 +14,9 @@
 
 use cgp_macro_test_util::snapshot_cgp_type;
 
+// Shows: the marker in a private module that is named after the consumer trait, its short name in a
+// public module inside, which is named after the provider trait, the re-exports of the marker and
+// of the public module beside the trait, and one impl of `IsTypeComponent`, over the short name.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasScalarType {
@@ -49,8 +52,18 @@ snapshot_cgp_type! {
                 ScalarTypeProviderComponent,
             >>::Delegate as ScalarTypeProvider<__Context__>>::Scalar;
         }
-        ///Component marker for [`HasScalarType`].
-        pub struct ScalarTypeProviderComponent;
+        mod __has_scalar_type {
+            ///Component marker for [`HasScalarType`](super::HasScalarType).
+            pub struct ScalarTypeProviderComponent;
+            ///The short name of the key of [`HasScalarType`](super::HasScalarType), for a `type` statement.
+            pub mod scalar_type_provider {
+                ///The short name of [`ScalarTypeProviderComponent`](super::ScalarTypeProviderComponent), for a `type` statement.
+                pub type Scalar = super::ScalarTypeProviderComponent;
+            }
+        }
+        pub use __has_scalar_type::ScalarTypeProviderComponent;
+        pub use __has_scalar_type::scalar_type_provider;
+        impl IsTypeComponent for scalar_type_provider::Scalar {}
         impl<__Context__> ScalarTypeProvider<__Context__> for UseContext
         where
             __Context__: HasScalarType,
@@ -87,26 +100,34 @@ snapshot_cgp_type! {
             >>::Delegate: IsProviderFor<ScalarTypeProviderComponent, __Context__, ()>
                 + ScalarTypeProvider<__Context__>,
         {}
-        impl<Scalar, __Context__> ScalarTypeProvider<__Context__> for UseType<Scalar> {
-            type Scalar = Scalar;
+        impl<__Type__, __Context__> ScalarTypeProvider<__Context__> for UseType<__Type__> {
+            type Scalar = __Type__;
         }
-        impl<Scalar, __Context__> IsProviderFor<ScalarTypeProviderComponent, __Context__, ()>
-        for UseType<Scalar> {}
-        impl<__Provider__, Scalar, __Context__> ScalarTypeProvider<__Context__>
+        impl<__Type__, __Context__> IsProviderFor<ScalarTypeProviderComponent, __Context__, ()>
+        for UseType<__Type__> {}
+        impl<__Provider__, __Type__, __Context__> ScalarTypeProvider<__Context__>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ScalarTypeProviderComponent, Type = Scalar>,
+            __Provider__: TypeProvider<
+                __Context__,
+                ScalarTypeProviderComponent,
+                Type = __Type__,
+            >,
         {
-            type Scalar = Scalar;
+            type Scalar = __Type__;
         }
         impl<
             __Provider__,
-            Scalar,
+            __Type__,
             __Context__,
         > IsProviderFor<ScalarTypeProviderComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ScalarTypeProviderComponent, Type = Scalar>,
+            __Provider__: TypeProvider<
+                __Context__,
+                ScalarTypeProviderComponent,
+                Type = __Type__,
+            >,
         {}
         ")
     }

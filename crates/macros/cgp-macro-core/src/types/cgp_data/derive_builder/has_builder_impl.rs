@@ -6,7 +6,8 @@ use syn::{FieldValue, Ident, ItemImpl, ItemStruct};
 use crate::exports::{HasBuilder, IsNothing};
 use crate::functions::override_item_span;
 use crate::parse_internal;
-use crate::types::cgp_data::{field_to_member, field_value_expr, to_generic_args};
+use crate::types::cgp_data::{field_value_expr, to_generic_args};
+use crate::types::shape::{Entry, field_entries};
 
 /// Derives the `HasBuilder` impl for a struct.
 pub fn derive_has_builder_impl(
@@ -21,14 +22,12 @@ pub fn derive_has_builder_impl(
 
     let mut builder_fields = <Punctuated<FieldValue, Comma>>::new();
 
-    for (i, field) in context_struct.fields.iter().enumerate() {
+    for Entry { member, .. } in field_entries(&context_struct.fields) {
         builder_generics.args.push(parse_internal! {
             #IsNothing
         });
 
-        let field_member = field_to_member(i, field);
-
-        builder_fields.push(field_value_expr(field_member, quote! { () })?);
+        builder_fields.push(field_value_expr(member, quote! { () })?);
     }
 
     let item_impl = parse_internal! {
@@ -47,6 +46,6 @@ pub fn derive_has_builder_impl(
     };
 
     // Key the error span on the struct name the user wrote, not the whole
-    // derive. See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // derive. See cgp-knowledge-base/cgp/implementation/spans.md.
     override_item_span(context_ident.span(), &item_impl)
 }

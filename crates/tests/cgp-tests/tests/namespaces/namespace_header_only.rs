@@ -71,7 +71,7 @@ delegate_components! {
 
         @cgp.core.error.ErrorTypeProviderComponent:
             UseType<String>,
-        @cgp.core.error.ErrorRaiserComponent.{&'static str, String}:
+        @cgp.core.error.raiser.ErrorRaiserComponent.{&'static str, String}:
             RaiseFrom,
     }
 }

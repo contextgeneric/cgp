@@ -1,3 +1,5 @@
+use core::slice::from_ref;
+
 use crate::functions::reject_non_empty_attributes;
 use crate::types::delegate_component::{
     DelegateEntries, DelegateKey, DelegateMapping, DelegateStatement, DelegateTable, DelegateValue,
@@ -5,12 +7,9 @@ use crate::types::delegate_component::{
     SingleDelegateKey,
 };
 
-/**
-    Validate that the attributes in the delegate table constructs are valid.
-
-    At the moment, no attribute is supported, so all attributes are rejected.
-*/
-/// Rejects attributes a construct does not support.
+/// Rejects the attributes that a part of a wiring table does not support.
+///
+/// A table that `new` declares takes a doc comment for its struct. Nothing else takes an attribute.
 pub trait ValidateAttributes {
     /// Rejects the unsupported attributes.
     fn validate_attributes(&self) -> syn::Result<()>;
@@ -105,14 +104,15 @@ impl ValidateAttributes for DelegateStatement {
             // `namespace` and `open` statements carry no keys that can hold attributes.
             DelegateStatement::Namespace(_) | DelegateStatement::Open(_) => Ok(()),
             DelegateStatement::For(statement) => statement.validate_attributes(),
+            DelegateStatement::Type(statement) => statement.key.validate_attributes(),
         }
     }
 }
 
 impl ValidateAttributes for DelegateEntries {
     fn validate_attributes(&self) -> syn::Result<()> {
-        // Keys nested inside statement forms (`for`/`namespace`/`open`) do not
-        // support attributes, so reject any rather than silently discarding them.
+        // In a table without checks, the key of a statement cannot have attributes. Reject any
+        // instead of discarding it silently.
         for statement in &self.statements {
             statement.validate_attributes()?;
         }
@@ -127,7 +127,12 @@ impl ValidateAttributes for DelegateEntries {
 
 impl ValidateAttributes for DelegateTable {
     fn validate_attributes(&self) -> syn::Result<()> {
-        reject_non_empty_attributes(&self.attributes)?;
+        for attribute in &self.attributes {
+            if !self.documents_struct(attribute) {
+                reject_non_empty_attributes(from_ref(attribute))?;
+            }
+        }
+
         self.entries.validate_attributes()?;
 
         Ok(())

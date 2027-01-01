@@ -9,7 +9,7 @@
 //! receiver would be turned into a context parameter and the `Display` impl would
 //! fail to compile. The outer `self.name()` is still rewritten to the context.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md (Behavior and corner cases)
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_impl.md
 //! and cgp-knowledge-base/cgp/reference/macros/cgp_impl.md.
 
 use core::fmt::{self, Display};

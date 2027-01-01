@@ -25,6 +25,7 @@ pub mod self_in_nested_item;
 pub mod self_local_assoc_const;
 pub mod self_local_assoc_const_scope;
 pub mod self_local_assoc_type;
+pub mod self_path_for_each_context;
 
 // `delegate_components!` shape variants (compile-time checks only).
 pub mod delegate_generic_nested_value;
@@ -34,6 +35,13 @@ pub mod delegate_new_generic_struct;
 pub mod delegate_new_struct;
 
 // Where a user's doc comment lands: copied onto the derived items, with a generated
-// line on the marker struct.
+// line on the marker struct, or on the struct that a table declares.
 pub mod doc_comment_on_cgp_component;
+pub mod doc_comment_on_new_table;
 pub mod provider_trait_doc_hidden;
+
+// A context parameter whose name an argument or a variable has too.
+pub mod context_argument_name;
+
+// Methods that share their names with those of other traits in scope.
+pub mod forwarding_call_ambiguous_name;

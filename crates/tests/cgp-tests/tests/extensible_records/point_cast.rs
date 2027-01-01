@@ -13,6 +13,9 @@ use cgp::extra::field::impls::CanBuildWithDefault;
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_derive_cgp_data;
 
+// Shows: after the builder impls, the impls that forward the wiring: `DelegateComponent` for
+//   `__PartialPoint2d<__F0__, __F1__>` with `type Delegate = Point2d`, and an `IsProviderFor` impl
+//   required of `Point2d`.
 snapshot_derive_cgp_data! {
     #[derive(CgpData)]
     #[derive(Debug, Clone, Eq, PartialEq)]
@@ -72,15 +75,27 @@ snapshot_derive_cgp_data! {
                 Self: '__a;
         }
         impl FromFields for Point2d {
-            fn from_fields(Cons(x, Cons(y, Nil)): Self::Fields) -> Self {
-                Self { x: x.value, y: y.value }
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
+                Self {
+                    x: __field_0__.value,
+                    y: __field_1__.value,
+                }
             }
         }
         impl ToFields for Point2d {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.x),
-                    Cons(::core::convert::Into::into(self.y), Nil),
+                    Field {
+                        value: self.x,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.y,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -90,8 +105,17 @@ snapshot_derive_cgp_data! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.x),
-                    Cons(::core::convert::Into::into(&self.y), Nil),
+                    Field {
+                        value: &self.x,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.y,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -134,12 +158,12 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Symbol<1, Chars<'x', Nil>>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.x,
                     __PartialPoint2d {
-                        x: value,
+                        x: __value__,
                         y: self.y,
                     },
                 )
@@ -156,13 +180,13 @@ snapshot_derive_cgp_data! {
             fn update_field(
                 self,
                 _tag: ::core::marker::PhantomData<Symbol<1, Chars<'y', Nil>>>,
-                value: __M2__::Map<Self::Value>,
+                __value__: __M2__::Map<Self::Value>,
             ) -> (__M1__::Map<Self::Value>, Self::Output) {
                 (
                     self.y,
                     __PartialPoint2d {
                         x: self.x,
-                        y: value,
+                        y: __value__,
                     },
                 )
             }
@@ -187,6 +211,21 @@ snapshot_derive_cgp_data! {
                 &self.y
             }
         }
+        impl<__F0__: MapType, __F1__: MapType, __Component__> DelegateComponent<__Component__>
+        for __PartialPoint2d<__F0__, __F1__> {
+            type Delegate = Point2d;
+        }
+        impl<
+            __F0__: MapType,
+            __F1__: MapType,
+            __Component__,
+            __Context__,
+            __Params__: ?Sized,
+        > IsProviderFor<__Component__, __Context__, __Params__>
+        for __PartialPoint2d<__F0__, __F1__>
+        where
+            Point2d: IsProviderFor<__Component__, __Context__, __Params__>,
+        {}
         ")
     }
 }

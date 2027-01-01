@@ -9,8 +9,7 @@ use cgp_handler::{
 /// already set, and sets it on the partial record.
 ///
 /// See
-/// [`BuildAndSetField`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_and_set_field)
-/// .
+/// [`BuildAndSetField`](https://contextgeneric.dev/docs/reference/providers/dispatch/build_and_set_field).
 pub struct BuildAndSetField<Tag, Provider = UseContext>(pub PhantomData<(Tag, Provider)>);
 
 #[cgp_provider]

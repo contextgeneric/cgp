@@ -10,7 +10,7 @@
 //! variations.
 //!
 //! See cgp-knowledge-base/cgp/reference/derives/derive_cgp_data.md,
-//! cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md,
+//! cgp-knowledge-base/cgp/reference/traits/has_fields.md,
 //! cgp-knowledge-base/cgp/reference/traits/has_builder.md, and
 //! cgp-knowledge-base/cgp/concepts/extensible-records.md.
 #![allow(dead_code)]

@@ -6,7 +6,7 @@
 //! This concept owns the enum expansion of the `HasFields` derive; this file
 //! pins the generic-enum variant of that expansion.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::Either;
@@ -97,19 +97,19 @@ snapshot_derive_has_fields! {
                 Self: '__a;
         }
         impl<'a, Name> FromFields for Person<'a, Name> {
-            fn from_fields(rest: <Self as HasFields>::Fields) -> Self {
-                match rest {
-                    Either::Left(field) => {
-                        let field = field.value;
-                        Self::Anonymous(field)
+            fn from_fields(__rest__: <Self as HasFields>::Fields) -> Self {
+                match __rest__ {
+                    Either::Left(__field__) => {
+                        let __field_0__ = __field__.value;
+                        Self::Anonymous(__field_0__)
                     }
-                    Either::Right(rest) => {
-                        match rest {
-                            Either::Left(field) => {
-                                let field = field.value;
-                                Self::Named(field)
+                    Either::Right(__rest__) => {
+                        match __rest__ {
+                            Either::Left(__field__) => {
+                                let __field_0__ = __field__.value;
+                                Self::Named(__field_0__)
                             }
-                            Either::Right(rest) => match rest {}
+                            Either::Right(__rest__) => match __rest__ {}
                         }
                     }
                 }
@@ -118,9 +118,19 @@ snapshot_derive_has_fields! {
         impl<'a, Name> ToFields for Person<'a, Name> {
             fn to_fields(self) -> <Self as HasFields>::Fields {
                 match self {
-                    Self::Anonymous(field) => Either::Left(::core::convert::Into::into(field)),
-                    Self::Named(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Anonymous(__field_0__) => {
+                        Either::Left(Field {
+                            value: __field_0__,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
+                    Self::Named(__field_0__) => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
                     }
                 }
             }
@@ -131,9 +141,19 @@ snapshot_derive_has_fields! {
                 Self: '__a,
             {
                 match self {
-                    Self::Anonymous(field) => Either::Left(::core::convert::Into::into(field)),
-                    Self::Named(field) => {
-                        Either::Right(Either::Left(::core::convert::Into::into(field)))
+                    Self::Anonymous(__field_0__) => {
+                        Either::Left(Field {
+                            value: __field_0__,
+                            phantom: ::core::marker::PhantomData,
+                        })
+                    }
+                    Self::Named(__field_0__) => {
+                        Either::Right(
+                            Either::Left(Field {
+                                value: __field_0__,
+                                phantom: ::core::marker::PhantomData,
+                            }),
+                        )
                     }
                 }
             }

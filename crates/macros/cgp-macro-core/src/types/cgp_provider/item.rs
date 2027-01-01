@@ -1,8 +1,9 @@
 use quote::ToTokens;
 use syn::spanned::Spanned;
-use syn::{Error, Ident, ItemImpl, Path, Type};
+use syn::{Error, ItemImpl, Path, Type};
 
 use crate::functions::parse_internal;
+use crate::names::component_ident;
 use crate::types::cgp_provider::{LoweredCgpProvider, ProviderArgs};
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::ident::{IdentWithTypeGenerics, PathWithTypeArgs};
@@ -64,8 +65,7 @@ impl ItemCgpProvider {
         let mut component_path: Path = provider_trait.path.clone();
 
         if let Some(last_segment) = component_path.segments.last_mut() {
-            last_segment.ident =
-                Ident::new(&format!("{provider_ident}Component"), provider_ident.span());
+            last_segment.ident = component_ident(provider_ident);
         }
 
         parse_internal(component_path.to_token_stream())
@@ -105,6 +105,7 @@ impl ItemCgpProvider {
             ident: provider_type.ident.clone(),
             generics: provider_type.type_generics.to_generics(),
             doc: Some(doc),
+            attributes: Vec::new(),
         };
 
         Ok(Some(provider_struct))

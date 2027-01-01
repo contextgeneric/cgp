@@ -1,6 +1,6 @@
 [package]
 name         = "cgp-base"
-version      = "0.8.0"
+version      = { workspace = true }
 edition      = { workspace = true }
 license      = { workspace = true }
 repository   = { workspace = true }
@@ -9,9 +9,8 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's base layer: the type-level primitives, the component machinery, and the macros."
+description  = "CGP's base layer: the type-level primitives and the component machinery."
 
 [dependencies]
 cgp-base-types  = { workspace = true }
 cgp-component   = { workspace = true }
-cgp-macro       = { workspace = true }

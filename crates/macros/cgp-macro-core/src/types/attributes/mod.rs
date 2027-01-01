@@ -1,18 +1,28 @@
+mod builder;
 mod cgp_component_attributes;
 mod cgp_impl_attributes;
 mod default_impl;
 mod derive_delegate;
+mod derive_dispatch;
+mod derive_dyn;
 mod function;
+mod handle_error;
+mod handle_log;
 mod prefix;
 mod use_provider;
 mod use_type;
 mod uses;
 
+pub use builder::*;
 pub use cgp_component_attributes::*;
 pub use cgp_impl_attributes::*;
 pub use default_impl::*;
 pub use derive_delegate::*;
+pub use derive_dispatch::*;
+pub use derive_dyn::*;
 pub use function::*;
+pub use handle_error::*;
+pub use handle_log::*;
 pub use prefix::*;
 pub use use_provider::*;
 pub use use_type::*;

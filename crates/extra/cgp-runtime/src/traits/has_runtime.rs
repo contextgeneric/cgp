@@ -7,6 +7,7 @@ use crate::HasRuntimeType;
 ///
 /// See [`HasRuntime`](https://contextgeneric.dev/docs/reference/components/has_runtime).
 #[cgp_getter]
+#[prefix(@cgp.extra.runtime in DefaultNamespace)]
 #[use_type(HasRuntimeType.Runtime)]
 pub trait HasRuntime {
     /// Returns the context's runtime.

@@ -7,8 +7,7 @@
 //! access and no builder. This is the reference snapshot for that derive on a
 //! struct; the other `struct_*` files reuse it for the remaining field shapes.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md and
-//! cgp-knowledge-base/cgp/reference/traits/has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use cgp::core::field::traits::{FromFields, ToFields, ToFieldsRef};
 use cgp::core::field::types::{Cons, Nil};
@@ -41,13 +40,19 @@ snapshot_derive_has_fields! {
                 Self: '__a;
         }
         impl FromFields for Person {
-            fn from_fields(Cons(name, Nil): Self::Fields) -> Self {
-                Self { name: name.value }
+            fn from_fields(Cons(__field_0__, Nil): Self::Fields) -> Self {
+                Self { name: __field_0__.value }
             }
         }
         impl ToFields for Person {
             fn to_fields(self) -> Self::Fields {
-                Cons(::core::convert::Into::into(self.name), Nil)
+                Cons(
+                    Field {
+                        value: self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Nil,
+                )
             }
         }
         impl ToFieldsRef for Person {
@@ -55,7 +60,13 @@ snapshot_derive_has_fields! {
             where
                 Self: '__a,
             {
-                Cons(::core::convert::Into::into(&self.name), Nil)
+                Cons(
+                    Field {
+                        value: &self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Nil,
+                )
             }
         }
         ")

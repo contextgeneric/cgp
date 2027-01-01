@@ -1,8 +1,8 @@
 //! `#[cgp_type]` where the abstract type is bounded by *another* abstract-type
 //! component (`type Types: HasScalarType`).
 //!
-//! This variant shows the bound propagating onto the generated `UseType<Types>`
-//! and `WithProvider` impls as `where Types: HasScalarType`, so a context may only
+//! This variant shows the bound propagating onto the generated `UseType<__Type__>`
+//! and `WithProvider` impls as `where __Type__: HasScalarType`, so a context may only
 //! wire a concrete `Types` that itself implements `HasScalarType`. The prerequisite
 //! `HasScalarType` is written with a plain `#[cgp_type]` (its simple expansion is
 //! pinned in `cgp_type_macro`).
@@ -18,6 +18,8 @@ pub trait HasScalarType {
     type Scalar;
 }
 
+// Shows: the bound `HasScalarType` on the type of both traits, and as `__Type__: HasScalarType` on
+// the impls for `UseType` and `WithProvider`.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasTypes {
@@ -53,8 +55,18 @@ snapshot_cgp_type! {
                 TypesTypeProviderComponent,
             >>::Delegate as TypesTypeProvider<__Context__>>::Types;
         }
-        ///Component marker for [`HasTypes`].
-        pub struct TypesTypeProviderComponent;
+        mod __has_types {
+            ///Component marker for [`HasTypes`](super::HasTypes).
+            pub struct TypesTypeProviderComponent;
+            ///The short name of the key of [`HasTypes`](super::HasTypes), for a `type` statement.
+            pub mod types_type_provider {
+                ///The short name of [`TypesTypeProviderComponent`](super::TypesTypeProviderComponent), for a `type` statement.
+                pub type Types = super::TypesTypeProviderComponent;
+            }
+        }
+        pub use __has_types::TypesTypeProviderComponent;
+        pub use __has_types::types_type_provider;
+        impl IsTypeComponent for types_type_provider::Types {}
         impl<__Context__> TypesTypeProvider<__Context__> for UseContext
         where
             __Context__: HasTypes,
@@ -91,34 +103,34 @@ snapshot_cgp_type! {
             >>::Delegate: IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
                 + TypesTypeProvider<__Context__>,
         {}
-        impl<Types, __Context__> TypesTypeProvider<__Context__> for UseType<Types>
+        impl<__Type__, __Context__> TypesTypeProvider<__Context__> for UseType<__Type__>
         where
-            Types: HasScalarType,
+            __Type__: HasScalarType,
         {
-            type Types = Types;
+            type Types = __Type__;
         }
-        impl<Types, __Context__> IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
-        for UseType<Types>
+        impl<__Type__, __Context__> IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
+        for UseType<__Type__>
         where
-            Types: HasScalarType,
+            __Type__: HasScalarType,
         {}
-        impl<__Provider__, Types, __Context__> TypesTypeProvider<__Context__>
+        impl<__Provider__, __Type__, __Context__> TypesTypeProvider<__Context__>
         for WithProvider<__Provider__>
         where
-            Types: HasScalarType,
-            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = Types>,
+            __Type__: HasScalarType,
+            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = __Type__>,
         {
-            type Types = Types;
+            type Types = __Type__;
         }
         impl<
             __Provider__,
-            Types,
+            __Type__,
             __Context__,
         > IsProviderFor<TypesTypeProviderComponent, __Context__, ()>
         for WithProvider<__Provider__>
         where
-            Types: HasScalarType,
-            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = Types>,
+            __Type__: HasScalarType,
+            __Provider__: TypeProvider<__Context__, TypesTypeProviderComponent, Type = __Type__>,
         {}
         ")
     }

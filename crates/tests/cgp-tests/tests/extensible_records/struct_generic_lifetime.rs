@@ -5,7 +5,7 @@
 //! separate `'__a` borrow on top (`&'__a &'a Name`). The derive expansion is
 //! owned by this concept.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_fields.md.
+//! See cgp-knowledge-base/cgp/reference/traits/has_fields.md.
 
 use core::fmt::Display;
 
@@ -56,10 +56,10 @@ snapshot_derive_has_fields! {
         where
             Name: Display,
         {
-            fn from_fields(Cons(name, Cons(age, Nil)): Self::Fields) -> Self {
+            fn from_fields(Cons(__field_0__, Cons(__field_1__, Nil)): Self::Fields) -> Self {
                 Self {
-                    name: name.value,
-                    age: age.value,
+                    name: __field_0__.value,
+                    age: __field_1__.value,
                 }
             }
         }
@@ -69,8 +69,17 @@ snapshot_derive_has_fields! {
         {
             fn to_fields(self) -> Self::Fields {
                 Cons(
-                    ::core::convert::Into::into(self.name),
-                    Cons(::core::convert::Into::into(self.age), Nil),
+                    Field {
+                        value: self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: self.age,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }
@@ -83,8 +92,17 @@ snapshot_derive_has_fields! {
                 Self: '__a,
             {
                 Cons(
-                    ::core::convert::Into::into(&self.name),
-                    Cons(::core::convert::Into::into(&self.age), Nil),
+                    Field {
+                        value: &self.name,
+                        phantom: ::core::marker::PhantomData,
+                    },
+                    Cons(
+                        Field {
+                            value: &self.age,
+                            phantom: ::core::marker::PhantomData,
+                        },
+                        Nil,
+                    ),
                 )
             }
         }

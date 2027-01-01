@@ -60,8 +60,8 @@ pub fn derive_has_extractor_impl(
                 }
             }
 
-            fn from_extractor(extractor: <Self as #HasExtractor>::Extractor) -> Self {
-                match extractor {
+            fn from_extractor(__extractor__: <Self as #HasExtractor>::Extractor) -> Self {
+                match __extractor__ {
                     #(#from_match_arms)*
                 }
             }
@@ -69,7 +69,7 @@ pub fn derive_has_extractor_impl(
     };
 
     // Key the error span on the enum name the user wrote, not the whole derive.
-    // See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // See cgp-knowledge-base/cgp/implementation/spans.md.
     override_item_span(context_ident.span(), &item_impl)
 }
 
@@ -149,7 +149,7 @@ pub fn derive_has_extractor_ref_impl(
     };
 
     // Key the error span on the enum name the user wrote, not the whole derive.
-    // See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // See cgp-knowledge-base/cgp/implementation/spans.md.
     override_item_span(context_ident.span(), &item_impl)
 }
 
@@ -226,6 +226,6 @@ pub fn derive_has_extractor_mut_impl(
     };
 
     // Key the error span on the enum name the user wrote, not the whole derive.
-    // See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // See cgp-knowledge-base/cgp/implementation/spans.md.
     override_item_span(context_ident.span(), &item_impl)
 }

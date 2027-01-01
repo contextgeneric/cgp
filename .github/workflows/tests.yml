@@ -40,6 +40,22 @@ jobs:
         run: rustup toolchain install nightly-2026-11-16 --profile minimal --component rustfmt
       - run: cargo +nightly-2026-11-16 fmt --all -- --check
 
+  versions:
+    name: Versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # Each crate inherits the version of the workspace, and a dependency on a crate of the
+      # workspace repeats it beside the path. This step prints each line that has another one. A
+      # path alone is that of a dev-dependency, which cargo leaves out of the published manifest.
+      - name: Compare each version with the workspace's
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          ! grep -nE '^version *= *"|path *= *"' Cargo.toml crates/*/*/Cargo.toml \
+            | grep -vF "version = \"$version\"" | grep -vE '^Cargo.toml:[0-9]+:version ' \
+            | grep -vE '\{ path = "[^"]*" \}$'
+
   clippy:
     name: Clippy
     runs-on: ubuntu-latest

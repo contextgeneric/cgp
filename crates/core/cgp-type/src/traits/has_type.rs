@@ -1,4 +1,4 @@
-use cgp::macro_prelude::*;
+use cgp_component::{IsTypeComponent, UseDelegate};
 use cgp_macro::cgp_component;
 
 /// CGP's tag-indexed abstract-type component: a context resolves one type per tag through wiring,
@@ -11,6 +11,8 @@ pub trait HasType<Tag> {
     /// The type the context chooses for the tag.
     type Type;
 }
+
+impl IsTypeComponent for TypeProviderComponent {}
 
 /// The type a context chooses for a tag.
 pub type TypeOf<Context, Tag> = <Context as HasType<Tag>>::Type;

@@ -17,6 +17,7 @@ pub trait HasScalarType {
     type Scalar: Copy;
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_auto_getter! {
     #[cgp_auto_getter]
     #[use_type(HasScalarType.Scalar)]
@@ -48,7 +49,7 @@ snapshot_cgp_auto_getter! {
             >,
         {
             fn width(&self) -> <__Context__ as HasScalarType>::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         self,
                         ::core::marker::PhantomData::<
@@ -61,7 +62,7 @@ snapshot_cgp_auto_getter! {
                 )
             }
             fn height(&self) -> <__Context__ as HasScalarType>::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         self,
                         ::core::marker::PhantomData::<
@@ -84,6 +85,7 @@ snapshot_cgp_auto_getter! {
     }
 }
 
+// Shows: the owned return reads through `copy_value`, and the impl's bound is unchanged.
 snapshot_cgp_getter! {
     #[cgp_getter(RectangleFieldsGetter)]
     #[use_type(HasScalarType.Scalar)]
@@ -105,10 +107,10 @@ snapshot_cgp_getter! {
             __Context__: RectangleFieldsGetter<__Context__>,
         {
             fn width(&self) -> <Self as HasScalarType>::Scalar {
-                __Context__::width(self)
+                <__Context__ as RectangleFieldsGetter<__Context__>>::width(self)
             }
             fn height(&self) -> <Self as HasScalarType>::Scalar {
-                __Context__::height(self)
+                <__Context__ as RectangleFieldsGetter<__Context__>>::height(self)
             }
         }
         ///Provider trait for [`HasRectangleFields`]. A provider imports this trait's component key, [`RectangleFieldsGetterComponent`], beside it.
@@ -131,14 +133,14 @@ snapshot_cgp_getter! {
             >>::Delegate: RectangleFieldsGetter<__Context__>,
         {
             fn width(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     RectangleFieldsGetterComponent,
-                >>::Delegate::width(__context__)
+                >>::Delegate as RectangleFieldsGetter<__Context__>>::width(__context__)
             }
             fn height(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     RectangleFieldsGetterComponent,
-                >>::Delegate::height(__context__)
+                >>::Delegate as RectangleFieldsGetter<__Context__>>::height(__context__)
             }
         }
         ///Component marker for [`HasRectangleFields`].
@@ -149,10 +151,10 @@ snapshot_cgp_getter! {
             __Context__: HasRectangleFields,
         {
             fn width(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                __Context__::width(__context__)
+                <__Context__ as HasRectangleFields>::width(__context__)
             }
             fn height(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                __Context__::height(__context__)
+                <__Context__ as HasRectangleFields>::height(__context__)
             }
         }
         impl<__Context__> IsProviderFor<RectangleFieldsGetterComponent, __Context__, ()>
@@ -171,10 +173,14 @@ snapshot_cgp_getter! {
             >>::Delegate: RectangleFieldsGetter<__Context__>,
         {
             fn width(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::width(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as RectangleFieldsGetter<__Context__>>::width(__context__)
             }
             fn height(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::height(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as RectangleFieldsGetter<__Context__>>::height(__context__)
             }
         }
         impl<
@@ -207,7 +213,7 @@ snapshot_cgp_getter! {
             >,
         {
             fn width(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         __context__,
                         ::core::marker::PhantomData::<
@@ -220,7 +226,7 @@ snapshot_cgp_getter! {
                 )
             }
             fn height(__context__: &__Context__) -> <__Context__ as HasScalarType>::Scalar {
-                ::core::clone::Clone::clone(
+                copy_value(
                     HasField::get_field(
                         __context__,
                         ::core::marker::PhantomData::<

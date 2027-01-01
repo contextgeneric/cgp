@@ -29,7 +29,7 @@ snapshot_cgp_impl! {
         where
             __Context__: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {
             fn greet(__context__: &__Context__) -> String {
@@ -48,7 +48,7 @@ snapshot_cgp_impl! {
         where
             __Context__: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {}
         ///Provider `GreetHello` for [`Greeter`].

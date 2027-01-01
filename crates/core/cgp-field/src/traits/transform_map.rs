@@ -17,8 +17,7 @@ pub trait TransformMap<M1: MapType, M2: MapType, T> {
 /// marker in one call; the optional layer is built on it.
 ///
 /// See
-/// [`TransformMapFields`](https://contextgeneric.dev/docs/reference/traits/type-level/transform_map_fields)
-/// .
+/// [`TransformMapFields`](https://contextgeneric.dev/docs/reference/traits/type-level/transform_map_fields).
 pub trait TransformMapFields<Transform, TargetMap> {
     /// The transformed value.
     type Output;

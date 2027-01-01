@@ -1,13 +1,14 @@
 //! Shapes that look alike are distinct types. Field order is part of the type,
 //! a positional field and a named field are keyed differently, a tuple body is
-//! not the plain list of its types, and only a single *positional* field is
-//! unwrapped to its bare type.
+//! not the plain list of its types, and a struct with one field is not that
+//! field's type.
 //!
 //! The compiler cannot assert that two types differ, so these compare `TypeId`s
 //! at run time.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
+use cgp::core::field::types::Nil;
 use cgp::prelude::*;
 
 use crate::shape_macros::assertions::assert_type_ne;
@@ -30,7 +31,14 @@ fn a_tuple_body_is_not_the_plain_list_of_its_types() {
 }
 
 #[test]
-fn only_a_single_positional_field_is_unwrapped() {
+fn one_field_is_not_its_bare_type() {
     assert_type_ne::<Struct! { value: u64 }, u64>();
+    assert_type_ne::<Struct!(u64), u64>();
     assert_type_ne::<Struct!(u64), Product![u64]>();
+}
+
+#[test]
+fn a_field_that_is_a_list_is_not_the_list() {
+    assert_type_ne::<Struct!(Nil), Struct!()>();
+    assert_type_ne::<Struct!(Struct! { a: u8, b: u8 }), Struct! { a: u8, b: u8 }>();
 }

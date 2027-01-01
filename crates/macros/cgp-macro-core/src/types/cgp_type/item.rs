@@ -1,11 +1,12 @@
 use syn::spanned::Spanned;
-use syn::{Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
+use syn::{Attribute, Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
 
 use crate::exports::{TypeProvider, UseType, WithProvider};
 use crate::parse_internal;
+use crate::types::assoc_type_param::AssocTypeParam;
 use crate::types::cgp_component::EvaluatedCgpComponent;
+use crate::types::cgp_type::type_key_items;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
-use crate::visitors::get_bounds_and_replace_self_assoc_type;
 
 /// The evaluated `#[cgp_type]` component.
 pub struct ItemCgpType {
@@ -14,9 +15,32 @@ pub struct ItemCgpType {
 }
 
 impl ItemCgpType {
-    /// Emits the component's items.
+    /// Emits the component's items, then the `UseType` and `WithProvider` impls. The key and its
+    /// short name stand in [modules of their own](type_key_items).
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
-        let mut items = self.item_component.to_items()?;
+        if self.item_component.attributes.derive_dyn.is_some() {
+            return Err(Error::new_spanned(
+                &self.item_component.consumer_trait.ident,
+                "`#[derive_dyn]` does not apply to a `#[cgp_type]` trait, which declares an \
+                 abstract type and no method to call through a dyn value",
+            ));
+        }
+
+        let consumer_trait = &self.item_component.consumer_trait;
+        let item_type = extract_item_type_from_trait(consumer_trait)?;
+        let attributes = consumer_trait.attrs.iter().chain(&item_type.attrs);
+        let key_items = type_key_items(
+            &self.item_component.provider_trait.ident,
+            &consumer_trait.ident,
+            &item_type.ident,
+            &self.item_component.args.component_name,
+            attributes
+                .filter(|attr| is_lint_level(attr))
+                .cloned()
+                .collect(),
+        )?;
+
+        let mut items = self.item_component.to_items_with_key(key_items)?;
 
         let item_impls = self.to_item_provider_impls()?.to_item_impls()?;
 
@@ -25,12 +49,7 @@ impl ItemCgpType {
         Ok(items)
     }
 
-    /// Extracts the trait's associated type.
-    pub fn to_trait_item_type(&self) -> syn::Result<TraitItemType> {
-        extract_item_type_from_trait(&self.item_component.consumer_trait)
-    }
-
-    /// Emits the `UseType` and `WithProvider` impls.
+    /// Emits the `UseType` and `WithProvider` impls, over one parameter that stands for the type.
     pub fn to_item_provider_impls(&self) -> syn::Result<ItemProviderImpls> {
         let context_name = &self.item_component.args.context_ident;
         let component_type = self.item_component.args.component_name.to_type();
@@ -38,26 +57,23 @@ impl ItemCgpType {
         let provider_trait = &self.item_component.provider_trait;
         let provider_trait_name = &provider_trait.ident;
 
-        let item_type = self.to_trait_item_type()?;
-
-        let type_name = &item_type.ident;
-
-        let type_bounds = get_bounds_and_replace_self_assoc_type(&item_type);
+        // The bounds come from the provider trait, where a `Self` for the context is the context
+        // already.
+        let AssocTypeParam {
+            ident: type_param,
+            predicate,
+            item: type_item,
+        } = AssocTypeParam::new(&extract_item_type_from_trait(provider_trait)?)?;
 
         let mut generics = provider_trait.generics.clone();
         // Insert the abstract type as the leading generic. Position 0 is safe
         // with a lifetime present because `syn::Generics::to_tokens` emits
-        // lifetimes first. See cgp-knowledge-base/cgp/implementation/README.md, "Generic-parameter
-        // insertion and lifetime ordering".
-        generics.params.insert(0, parse_internal!(#type_name));
+        // lifetimes first. See
+        // cgp-knowledge-base/cgp/implementation/framework.md#the-order-of-lifetimes.
+        generics.params.insert(0, parse_internal!(#type_param));
 
-        if !type_bounds.is_empty() {
-            generics
-                .make_where_clause()
-                .predicates
-                .push(parse_internal! {
-                        #type_name: #type_bounds
-                });
+        if let Some(predicate) = predicate {
+            generics.make_where_clause().predicates.push(predicate);
         }
 
         let (_, type_generics, _) = provider_trait.generics.split_for_impl();
@@ -66,10 +82,10 @@ impl ItemCgpType {
         let use_type_impl: ItemImpl = parse_internal! {
             impl #impl_generics
                 #provider_trait_name #type_generics
-                for #UseType< #type_name >
+                for #UseType< #type_param >
             #where_clause
             {
-                type #type_name = #type_name;
+                #type_item
             }
         };
 
@@ -85,7 +101,7 @@ impl ItemCgpType {
             .make_where_clause()
             .predicates
             .push(parse_internal! {
-                __Provider__: #TypeProvider< #context_name, #component_type, Type = #type_name >
+                __Provider__: #TypeProvider< #context_name, #component_type, Type = #type_param >
             });
 
         let (impl_generics, _, where_clause) = generics.split_for_impl();
@@ -96,12 +112,12 @@ impl ItemCgpType {
                 for #WithProvider< __Provider__ >
             #where_clause
             {
-                type #type_name = #type_name;
+                #type_item
             }
         };
 
         let with_provider_provider = ItemProviderImpl {
-            component_type: component_type.clone(),
+            component_type,
             item_impl: with_provider_impl,
         };
 
@@ -136,4 +152,12 @@ pub fn extract_item_type_from_trait(consumer_trait: &ItemTrait) -> syn::Result<T
             "type trait should contain exactly one associated type item",
         )),
     }
+}
+
+/// Whether `attr` sets the level of a lint. `expect` is left out, since it warns on a copy of an
+/// item where the lint does not fire.
+fn is_lint_level(attr: &Attribute) -> bool {
+    ["allow", "warn", "deny", "forbid"]
+        .iter()
+        .any(|level| attr.path().is_ident(level))
 }

@@ -2,7 +2,7 @@
 //! name, so the derive keys each one by the type-level number `Index<N>`
 //! (`Index<0>` for `.0`, `Index<1>` for `.1`) instead of a `Symbol!`.
 //!
-//! See cgp-knowledge-base/cgp/reference/derives/derive_has_field.md and
+//! See cgp-knowledge-base/cgp/reference/traits/has_field.md and
 //! cgp-knowledge-base/cgp/reference/types/index.md.
 
 use cgp::core::field::traits::HasField;

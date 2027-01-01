@@ -4,7 +4,7 @@ use core::marker::PhantomData;
 use crate::types::Void;
 
 /// Turn an enum into the extractor the variant-narrowing traits operate on, and back, since
-/// ExtractField narrows an extractor rather than an enum.
+/// `ExtractField` narrows an extractor rather than an enum.
 ///
 /// See [`HasExtractor`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor).
 pub trait HasExtractor {
@@ -22,8 +22,7 @@ pub trait HasExtractor {
 /// as shared references and the value left intact.
 ///
 /// See
-/// [`HasExtractorRef`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_ref)
-/// .
+/// [`HasExtractorRef`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_ref).
 pub trait HasExtractorRef {
     /// The borrowed extractor type.
     type ExtractorRef<'a>
@@ -34,12 +33,11 @@ pub trait HasExtractorRef {
     fn extractor_ref(&self) -> Self::ExtractorRef<'_>;
 }
 
-/// Obtain an extractor that borrows an enum mutably, so a named variant's payload can be changed in
-/// place without consuming or rebuilding the value.
+/// Obtain an extractor that borrows an enum mutably, so a named variant's payload can be changed
+/// in place without consuming or rebuilding the value.
 ///
 /// See
-/// [`HasExtractorMut`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_mut)
-/// .
+/// [`HasExtractorMut`](https://contextgeneric.dev/docs/reference/traits/variant/has_extractor_mut).
 pub trait HasExtractorMut {
     /// The mutably borrowed extractor type.
     type ExtractorMut<'a>
@@ -69,7 +67,7 @@ pub trait ExtractField<Tag> {
 /// returns any type and closes the match without a wildcard.
 ///
 /// See
-/// [`FinalizeExtract`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract) .
+/// [`FinalizeExtract`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract).
 pub trait FinalizeExtract {
     /// Finalizes the extraction.
     fn finalize_extract<T>(self) -> T;
@@ -87,12 +85,11 @@ impl FinalizeExtract for Infallible {
     }
 }
 
-/// Collapse the Result the last step of an extraction chain returns, returning the payload and
+/// Collapse the `Result` the last step of an extraction chain returns, returning the payload and
 /// discharging the uninhabited remainder at the type level.
 ///
 /// See
-/// [`FinalizeExtractResult`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract_result)
-/// .
+/// [`FinalizeExtractResult`](https://contextgeneric.dev/docs/reference/traits/variant/finalize_extract_result).
 pub trait FinalizeExtractResult {
     /// The extracted value.
     type Output;

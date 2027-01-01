@@ -5,6 +5,7 @@ use syn::Ident;
 use crate::types::field::{Index, Symbol};
 
 /// A field's type-level name.
+#[derive(Clone)]
 pub enum FieldName {
     /// A named field.
     Ident(Symbol),

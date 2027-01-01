@@ -44,7 +44,7 @@ snapshot_cgp_impl! {
                         >,
                     >,
                 >,
-                Value: OptionAsRef<str> + 'static,
+                Value: OptionAsRef<str>,
             >,
         {
             fn greet(__context__: &__Context__) -> String {
@@ -93,7 +93,7 @@ snapshot_cgp_impl! {
                         >,
                     >,
                 >,
-                Value: OptionAsRef<str> + 'static,
+                Value: OptionAsRef<str>,
             >,
         {}
         ///Provider `GreetNickname` for [`Greeter`].

@@ -1,7 +1,7 @@
 use crate::types::delegate_and_check_components::{CheckParamsAttribute, KeyWithCheckParams};
 use crate::types::delegate_component::{
-    DelegateEntries, DelegateKey, DelegateMapping, MultiDelegateKey, SingleDelegateKey,
-    ValidateAttributes,
+    DelegateEntries, DelegateKey, DelegateMapping, DelegateStatement, MultiDelegateKey,
+    SingleDelegateKey, ValidateAttributes,
 };
 
 /// Converts a construct into keys paired with their check control.
@@ -81,12 +81,18 @@ impl ToKeysWithCheckParams for DelegateEntries {
     fn to_keys_with_check_params(&self) -> syn::Result<Vec<KeyWithCheckParams>> {
         let mut out = Vec::new();
 
-        // Statement forms (`for`/`namespace`/`open`) are intentionally not checked
-        // for now. They still produce delegate impls via `eval`, but no check
-        // entries are generated for them. Since they cannot carry check params,
-        // reject any attribute on their keys rather than silently ignoring it.
+        // A `type` statement is checked like the entry it stands for. The other statements
+        // (`for`/`namespace`/`open`) are intentionally not checked for now. They still produce
+        // delegate impls via `eval`, but no check entries are generated for them. Since they
+        // cannot carry check params, reject any attribute on their keys rather than silently
+        // ignoring it.
         for statement in &self.statements {
-            statement.validate_attributes()?;
+            match statement {
+                DelegateStatement::Type(binding) => {
+                    out.extend(binding.key.to_keys_with_check_params()?);
+                }
+                _ => statement.validate_attributes()?,
+            }
         }
 
         for entry in &self.entries {

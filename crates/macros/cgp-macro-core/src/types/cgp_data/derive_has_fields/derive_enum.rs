@@ -7,18 +7,18 @@ use crate::functions::override_item_span;
 use crate::parse_internal;
 use crate::types::cgp_data::{
     derive_from_fields_for_enum, derive_to_fields_for_enum, derive_to_fields_ref_for_enum,
-    variants_to_sum_type,
 };
+use crate::types::shape::enum_shape;
 
 /// Derives the `HasFields` impls for an enum.
 pub fn derive_has_fields_impls_from_enum(item_enum: &ItemEnum) -> syn::Result<Vec<ItemImpl>> {
     let struct_name = &item_enum.ident;
     let (impl_generics, type_generics, where_clause) = item_enum.generics.split_for_impl();
 
-    let sum_type = variants_to_sum_type(&item_enum.variants, &TokenStream::new())?;
+    let sum_type = enum_shape(&item_enum.variants, &TokenStream::new())?;
 
     let life = quote! { '__a };
-    let sum_type_ref = variants_to_sum_type(&item_enum.variants, &quote! { & #life })?;
+    let sum_type_ref = enum_shape(&item_enum.variants, &quote! { & #life })?;
 
     let has_fields_impl: ItemImpl = parse_internal! {
         impl #impl_generics
@@ -49,7 +49,7 @@ pub fn derive_has_fields_impls_from_enum(item_enum: &ItemEnum) -> syn::Result<Ve
 
     // These impls are all keyed on the whole enum, so aim an error on any of
     // their headers at the enum name the user wrote rather than at the whole
-    // `#[derive(...)]`. See cgp-knowledge-base/cgp/implementation/README.md#spans.
+    // `#[derive(...)]`. See cgp-knowledge-base/cgp/implementation/spans.md.
     [
         has_fields_impl,
         has_fields_ref_impl,

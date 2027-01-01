@@ -1,12 +1,11 @@
+use cgp_macro_core::names::type_provider_ident;
 use cgp_macro_core::types::cgp_component::{CgpComponentRawArgs, ItemCgpComponent};
 use cgp_macro_core::types::cgp_type::{ItemCgpType, extract_item_type_from_trait};
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::{Ident, ItemTrait, parse2};
+use syn::{ItemTrait, parse2};
 
-/// Define an abstract-type component whose concrete type each context chooses for itself, for an error type, a runtime, or any type generic code has to name.
-///
-/// See [`cgp_type`](https://contextgeneric.dev/docs/reference/macros/cgp_type).
+/// Expands `#[cgp_type]`, which `cgp-macro` exports and documents.
 pub fn cgp_type(attrs: TokenStream, body: TokenStream) -> syn::Result<TokenStream> {
     let mut raw_args: CgpComponentRawArgs = parse2(attrs.clone())?;
 
@@ -15,10 +14,7 @@ pub fn cgp_type(attrs: TokenStream, body: TokenStream) -> syn::Result<TokenStrea
     let item_type = extract_item_type_from_trait(&item_trait)?.clone();
 
     if raw_args.provider_ident.is_none() {
-        raw_args.provider_ident = Some(Ident::new(
-            &format!("{}TypeProvider", item_type.ident),
-            item_type.ident.span(),
-        ));
+        raw_args.provider_ident = Some(type_provider_ident(&item_type.ident));
     }
 
     let item_cgp_component = ItemCgpComponent {

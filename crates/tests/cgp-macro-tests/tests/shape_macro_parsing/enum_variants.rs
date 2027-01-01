@@ -2,7 +2,7 @@
 //! the body, so braces hold named fields and parentheses positional ones, as in
 //! a Rust enum, and a bare name is a unit variant.
 //!
-//! See cgp-knowledge-base/cgp/implementation/asts/shape.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp_macro_core::types::shape::EnumType;
 use quote::quote;

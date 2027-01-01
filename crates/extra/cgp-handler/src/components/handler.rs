@@ -5,8 +5,8 @@ use cgp::prelude::*;
 
 use crate::UseInputDelegate;
 
-/// The general handler-family component: an async computation that can fail, returning a Result in
-/// the context's error type. Simpler members promote into it.
+/// The general handler-family component: an async computation that can fail, returning a `Result`
+/// in the context's error type. Simpler members promote into it.
 ///
 /// See [`CanHandle`](https://contextgeneric.dev/docs/reference/components/handler/handler).
 #[async_trait]
@@ -14,13 +14,18 @@ use crate::UseInputDelegate;
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanHandle<Code, Input> {
     /// The handler's output.
     type Output;
 
     /// Handles the input.
-    async fn handle(&self, _tag: PhantomData<Code>, input: Input) -> Result<Self::Output, Error>;
+    async fn handle(
+        &self,
+        _tag: PhantomData<Code>,
+        #[dispatch] input: Input,
+    ) -> Result<Self::Output, Error>;
 }
 
 /// The handler-family component for an async computation that can fail and only reads its input,
@@ -32,8 +37,9 @@ pub trait CanHandle<Code, Input> {
 #[prefix(@cgp.extra.handler in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
+#[derive_dispatch]
 #[use_type(HasErrorType.Error)]
-pub trait CanHandleRef<Code, Input> {
+pub trait CanHandleRef<Code, Input: ?Sized> {
     /// The handler's output.
     type Output;
 
@@ -41,6 +47,6 @@ pub trait CanHandleRef<Code, Input> {
     async fn handle_ref(
         &self,
         _tag: PhantomData<Code>,
-        input: &Input,
+        #[dispatch] input: &Input,
     ) -> Result<Self::Output, Error>;
 }

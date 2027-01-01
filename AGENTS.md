@@ -25,14 +25,17 @@ holds their canonical wording: read it first, and change a rule there before upd
 
 Each kind of task has a guide that holds its rules. Read the guide before the task:
 
-- **Changing a macro crate:** [crates/macros/README.md](crates/macros/README.md).
+- **Changing a macro crate:** [crates/macros/README.md](crates/macros/README.md), and first of all
+  [how to keep the macros simple](crates/macros/README.md#keep-the-macros-simple).
 - **Adding, moving, or refactoring a test, or adding a failure case:**
   [crates/tests/README.md](crates/tests/README.md#rules-for-the-test-suite).
 - **Reviewing a macro:** the knowledge base's
   [cgp/implementation/review.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/implementation/review.md),
   as [Macro review workflow](#macro-review-workflow) says.
-- **Adding a fixture for a post-codegen failure:** `cargo-cgp`'s
-  [tests/README.md](https://github.com/contextgeneric/cargo-cgp/blob/main/tests/README.md).
+- **Adding a fixture for a semantic error,** where each definition compiles by itself and the error
+  appears only where they meet: `cargo-cgp`'s
+  [tests/README.md](https://github.com/contextgeneric/cargo-cgp/blob/main/tests/README.md). Any
+  other input whose expansion fails to compile is documented with its macro, without a fixture.
 - **Writing a reference or implementation document:** the knowledge base's
   [cgp/writing-guide.md](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/cgp/writing-guide.md)
   and
@@ -61,10 +64,15 @@ The crates stay layered and `no_std`, and each change keeps its docs, snapshots,
   features.
 - Place functionality in the lowest layer that makes sense and re-export it upward.
 - Do not add a cross-layer dependency that skips the hierarchy.
-- Keep all crate versions in lockstep at the workspace level.
+- Keep all crate versions in lockstep: set the version in `[workspace.package]`, which every crate
+  inherits.
 - Declare inter-crate dependencies once in `[workspace.dependencies]` and reference them with
-  `{ workspace = true }`.
-- Mark a test-only crate `publish = false`.
+  `{ workspace = true }`. A crate that depends on a lower facade under the name `cgp` repeats its
+  version and path, since the table has one entry of that name. CI compares each repeated version.
+  The crates that export the macros name `cgp` by its path alone, as a dev-dependency for their
+  doctests.
+- Mark a test-only crate `publish = false`, apart from `cgp-macro-test-util` and its library, which
+  stay published.
 - Treat the knowledge base's
   [removal ledger](https://github.com/contextgeneric/cgp-knowledge-base/blob/main/releases/README.md#the-removal-ledger)
   as the record of which macro forms are current and which are removed.

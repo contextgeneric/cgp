@@ -1,7 +1,7 @@
 use quote::{ToTokens, quote_spanned};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
-use syn::{GenericParam, Generics, Ident, ItemStruct, Type, parse_quote};
+use syn::{Attribute, GenericParam, Generics, Ident, ItemStruct, Type, parse_quote};
 
 use crate::exports::Life;
 
@@ -14,6 +14,8 @@ pub struct EmptyStruct {
     /// The doc line emitted above the struct, so a crate that enables
     /// `missing_docs` does not report the generated item.
     pub doc: Option<String>,
+    /// The author's own attributes for the struct, emitted below `doc`.
+    pub attributes: Vec<Attribute>,
 }
 
 impl EmptyStruct {
@@ -32,6 +34,8 @@ impl ToTokens for EmptyStruct {
             .as_ref()
             .map(|doc| quote_spanned! { struct_ident.span() => #[doc = #doc] });
 
+        let attributes = &self.attributes;
+
         // Stamp the synthesized `pub struct … ;` tokens with the struct ident's
         // span rather than the macro `call_site`, so a redefinition error
         // (`E0428`) when two providers share a name points at the offending name
@@ -42,6 +46,7 @@ impl ToTokens for EmptyStruct {
         if struct_generics.params.is_empty() {
             tokens.extend(quote_spanned! { span =>
                 #struct_doc
+                #( #attributes )*
                 pub struct #struct_ident;
             });
         } else {
@@ -81,6 +86,7 @@ impl ToTokens for EmptyStruct {
 
             tokens.extend(quote_spanned! { span =>
                 #struct_doc
+                #( #attributes )*
                 pub struct #struct_ident < #generic_params > (
                     pub ::core::marker::PhantomData< #phantom_type >
                 );

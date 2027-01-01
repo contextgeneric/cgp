@@ -6,7 +6,7 @@
 //! provider trait, whose generated line naming its component key follows the
 //! user's doc after an empty line; the impls carry only the user's doc.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#doc-comments-on-generated-items.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#doc-comments.
 
 // The doc comment inside the invocation is consumed by the macro, which emits it
 // on the generated items, so rustdoc never sees it here.
@@ -35,7 +35,7 @@ snapshot_cgp_component! {
             __Context__: Greeter<__Context__>,
         {
             fn greet(&self) -> String {
-                __Context__::greet(self)
+                <__Context__ as Greeter<__Context__>>::greet(self)
             }
         }
         /// The user's doc for the consumer trait.
@@ -55,9 +55,9 @@ snapshot_cgp_component! {
             >>::Delegate: Greeter<__Context__>,
         {
             fn greet(__context__: &__Context__) -> String {
-                <__Provider__ as DelegateComponent<
+                <<__Provider__ as DelegateComponent<
                     GreeterComponent,
-                >>::Delegate::greet(__context__)
+                >>::Delegate as Greeter<__Context__>>::greet(__context__)
             }
         }
         ///Component marker for [`CanGreet`].
@@ -68,7 +68,7 @@ snapshot_cgp_component! {
             __Context__: CanGreet,
         {
             fn greet(__context__: &__Context__) -> String {
-                __Context__::greet(__context__)
+                <__Context__ as CanGreet>::greet(__context__)
             }
         }
         impl<__Context__> IsProviderFor<GreeterComponent, __Context__, ()> for UseContext
@@ -83,7 +83,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: Greeter<__Context__>,
         {
             fn greet(__context__: &__Context__) -> String {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::greet(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as Greeter<__Context__>>::greet(__context__)
             }
         }
         impl<

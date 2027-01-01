@@ -2,13 +2,13 @@
 //! non-trait item, a trait carrying a const generic parameter, attribute
 //! arguments with a repeated key, an unknown key, or no `provider` key, a
 //! `name` whose parameters the trait does not declare, a `#[uses]`
-//! attribute, which belongs on a provider (`#[extend]` adds a supertrait), and
-//! a method parameter that is not a plain name, which the generated impls could
-//! not forward.
+//! attribute, which belongs on a provider (`#[extend]` adds a supertrait), a
+//! `#[prefix]` path that ends in the component's own marker, and a method
+//! parameter that is not a plain name, which the generated impls could not
+//! forward.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md (Tests) for these failure
-//! cases, and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing
-//! semantics.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/cgp_component.md for these failure cases,
+//! and cgp-knowledge-base/cgp/reference/macros/cgp_component.md for the user-facing semantics.
 
 use quote::quote;
 
@@ -141,6 +141,59 @@ fn rejects_uses_attribute() {
             )
         },
     );
+}
+
+/// The attribute adds the component's marker to the path, so a path that ends in
+/// the marker would hold it twice. For a component with type parameters, an entry
+/// such as `@app.GreeterComponent.String` would then not match the route.
+#[test]
+fn rejects_prefix_that_ends_in_the_marker() {
+    for (args, path) in [
+        (quote!(Greeter), quote!(@app.GreeterComponent)),
+        (quote!(Greeter), quote!(@GreeterComponent)),
+        (
+            quote!(provider: Greeter, name: GreeterComponent<T>),
+            quote!(@app.GreeterComponent<T>),
+        ),
+    ] {
+        assert_macro_rejects_with(
+            "cgp_component with a prefix that ends in its marker",
+            "a prefix must not end in `GreeterComponent`: the macro adds the component's marker to the path",
+            || {
+                cgp_macro_lib::cgp_component(
+                    args,
+                    quote!(
+                        #[prefix(#path in DefaultNamespace)]
+                        pub trait CanGreet<T> {
+                            fn greet(&self, value: &T);
+                        }
+                    ),
+                )
+            },
+        );
+    }
+}
+
+/// Only the last segment is read, and only its plain name: the marker may stand
+/// earlier in a path, and a type of another module may share its name.
+#[test]
+fn accepts_prefix_that_names_the_marker_elsewhere() {
+    for path in [
+        quote!(@GreeterComponent.app),
+        quote!(@app.other::GreeterComponent),
+        quote!(@app.OtherComponent),
+    ] {
+        let result = cgp_macro_lib::cgp_component(
+            quote!(Greeter),
+            quote!(
+                #[prefix(#path in DefaultNamespace)]
+                pub trait CanGreet {
+                    fn greet(&self);
+                }
+            ),
+        );
+        assert!(result.is_ok(), "`{path}` is a prefix of its own");
+    }
 }
 
 const UNNAMED_PARAMETER: &str = "a component method parameter needs a plain name, since the generated impls forward each argument by name; write a name such as `_value`, and destructure inside a default body";

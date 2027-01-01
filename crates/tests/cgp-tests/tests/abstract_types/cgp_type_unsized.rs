@@ -14,6 +14,8 @@
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_type;
 
+// Shows: the names after `ProvideFooType`, those of the key and of the public module included, the
+// private module named after the trait, and `T: ?Sized` on each trait and impl.
 snapshot_cgp_type! {
     #[cgp_type(ProvideFooType)]
     pub trait HasFooType<T: ?Sized> {
@@ -51,8 +53,18 @@ snapshot_cgp_type! {
                 ProvideFooTypeComponent,
             >>::Delegate as ProvideFooType<__Context__, T>>::Foo;
         }
-        ///Component marker for [`HasFooType`].
-        pub struct ProvideFooTypeComponent;
+        mod __has_foo_type {
+            ///Component marker for [`HasFooType`](super::HasFooType).
+            pub struct ProvideFooTypeComponent;
+            ///The short name of the key of [`HasFooType`](super::HasFooType), for a `type` statement.
+            pub mod provide_foo_type {
+                ///The short name of [`ProvideFooTypeComponent`](super::ProvideFooTypeComponent), for a `type` statement.
+                pub type Foo = super::ProvideFooTypeComponent;
+            }
+        }
+        pub use __has_foo_type::ProvideFooTypeComponent;
+        pub use __has_foo_type::provide_foo_type;
+        impl IsTypeComponent for provide_foo_type::Foo {}
         impl<__Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseContext
         where
             __Context__: HasFooType<T>,
@@ -96,29 +108,30 @@ snapshot_cgp_type! {
             >>::Delegate: IsProviderFor<ProvideFooTypeComponent, __Context__, (T)>
                 + ProvideFooType<__Context__, T>,
         {}
-        impl<Foo, __Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseType<Foo> {
-            type Foo = Foo;
+        impl<__Type__, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
+        for UseType<__Type__> {
+            type Foo = __Type__;
         }
         impl<
-            Foo,
+            __Type__,
             __Context__,
             T: ?Sized,
-        > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for UseType<Foo> {}
-        impl<__Provider__, Foo, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
+        > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for UseType<__Type__> {}
+        impl<__Provider__, __Type__, __Context__, T: ?Sized> ProvideFooType<__Context__, T>
         for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = __Type__>,
         {
-            type Foo = Foo;
+            type Foo = __Type__;
         }
         impl<
             __Provider__,
-            Foo,
+            __Type__,
             __Context__,
             T: ?Sized,
         > IsProviderFor<ProvideFooTypeComponent, __Context__, (T)> for WithProvider<__Provider__>
         where
-            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = Foo>,
+            __Provider__: TypeProvider<__Context__, ProvideFooTypeComponent, Type = __Type__>,
         {}
         ")
     }

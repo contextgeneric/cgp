@@ -7,7 +7,7 @@
 //! never appended after a user's doc, and it is added only where the item would
 //! otherwise have none.
 //!
-//! See cgp-knowledge-base/cgp/implementation/README.md#doc-comments-on-generated-items.
+//! See cgp-knowledge-base/cgp/implementation/framework.md#doc-comments.
 
 use cgp_macro_test_util::snapshot_cgp_fn;
 
@@ -28,7 +28,7 @@ snapshot_cgp_fn! {
         where
             Self: HasField<
                 Symbol<4, Chars<'n', Chars<'a', Chars<'m', Chars<'e', Nil>>>>>,
-                Value: ::core::convert::AsRef<str> + 'static,
+                Value: ::core::convert::AsRef<str>,
             >,
         {
             fn greet_fn(&self) -> String {

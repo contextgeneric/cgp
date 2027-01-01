@@ -22,14 +22,20 @@ pub mod open_dispatch;
 pub mod open_later_param;
 pub mod prefix_default_namespace;
 pub mod redirect_lookup;
+pub mod runner_and_runtime_paths;
 
 // The rest of the shared `delegate_components!` body grammar: the `=>` operator
 // written on a context (and its equivalence to `open`), every form combined in one
 // block, and a nested `UseDelegate` table lifted out of a `cgp_namespace!` body.
 pub mod combined_forms;
 pub mod for_loop_nested_table;
+pub mod for_loop_wrapped_value;
 pub mod namespace_nested_table;
 pub mod redirect_mapping;
+
+// The `type Key = Type;` statement in a namespace, and in a context that joins one.
+pub mod type_statement;
+pub mod type_statement_expansion;
 
 // Namespace inheritance and per-type default impls. `default_impls` and
 // `extended` define reusable namespaces/providers (with `cgp_namespace!`,

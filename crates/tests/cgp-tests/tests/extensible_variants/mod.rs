@@ -13,6 +13,10 @@ pub mod has_fields_enum;
 pub mod has_fields_enum_generic;
 pub mod has_fields_enum_shapes;
 
+// Regression: an `Into` bound of the author's on a parameter of the enum, which the
+// conversions of `#[derive(HasFields)]` must not use.
+pub mod into_bound;
+
 // `#[derive(CgpData)]` snapshots for enums (this concept owns the variant
 // expansion of the derive): the full extractor/extractor-ref machinery for a
 // concrete enum, a generic enum, and an enum whose variants carry struct
@@ -28,6 +32,10 @@ pub mod derive_cgp_data_shape;
 // constructor slice alone.
 pub mod extract_field_derive;
 pub mod from_variant_derive;
+
+// The extractors' wiring: every provider wired on a `CgpData` or `CgpVariant`
+// enum serves both of its extractors, through the forwarding impls the derives emit.
+pub mod partial_extractor_wiring;
 
 // Regression: `#[derive(CgpData)]` on an enum whose own lifetime is named `'a`,
 // which the borrowed extractor's reserved `'__a__` lifetime must not collide
@@ -49,6 +57,7 @@ pub mod empty_variants;
 
 // Dispatching an extensible-variant input to per-variant handlers (the derives
 // here are plain scaffolding — the dispatch combinators are owned elsewhere).
+pub mod matcher_tables;
 pub mod shape_dispatch;
 pub mod shape_dispatch_ref;
 pub mod variant_dispatch;

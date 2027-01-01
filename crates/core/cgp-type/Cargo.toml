@@ -1,6 +1,6 @@
 [package]
 name         = "cgp-type"
-version      = "0.8.0"
+version      = { workspace = true }
 edition      = { workspace = true }
 license      = { workspace = true }
 repository   = { workspace = true }
@@ -12,6 +12,7 @@ categories   = { workspace = true }
 description  = "CGP's abstract types: a type the context chooses behind a trait."
 
 [dependencies]
+# The workspace table has one entry called `cgp`, so this one names its version and path.
 cgp                 = { version = "0.8.0", path = "../../main/cgp-base", package = "cgp-base" }
 cgp-component       = { workspace = true }
 cgp-macro           = { workspace = true }

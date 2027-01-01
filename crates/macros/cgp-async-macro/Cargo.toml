@@ -1,6 +1,6 @@
 [package]
 name         = "cgp-async-macro"
-version      = "0.8.0"
+version      = { workspace = true }
 edition      = { workspace = true }
 license      = { workspace = true }
 repository   = { workspace = true }
@@ -9,17 +9,20 @@ rust-version = { workspace = true }
 homepage     = { workspace = true }
 keywords     = { workspace = true }
 categories   = { workspace = true }
-description  = "CGP's #[async_trait] macro, which rewrites a trait's async fn to return impl Future."
+description  = "CGP's #[async_trait] macro, which lets a trait declare async fn without a warning."
 
 [lib]
 proc-macro = true
-
-[features]
 
 [dependencies]
 syn             = { version = "2.0.119", features = [ "full" ] }
 quote           = "1.0.47"
 proc-macro2     = "1.0.107"
+
+# The examples in the documentation use the macros through `cgp`. The entry has no version, so cargo
+# leaves it out of the published manifest.
+[dev-dependencies]
+cgp = { path = "../../main/cgp" }
 
 [package.metadata.docs.rs]
 all-features = true

@@ -10,8 +10,7 @@ use crate::DispatchMatchers;
 /// extra arguments to every per-variant handler.
 ///
 /// See
-/// [`MatchFirstWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_first_with_handlers)
-/// .
+/// [`MatchFirstWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_first_with_handlers).
 pub struct MatchFirstWithHandlers<Handlers>(pub PhantomData<Handlers>);
 
 #[cgp_provider]

@@ -8,7 +8,7 @@
 //!
 //! See cgp-knowledge-base/cgp/reference/macros/struct.md,
 //! cgp-knowledge-base/cgp/reference/macros/enum.md, and
-//! cgp-knowledge-base/cgp/implementation/entrypoints/struct.md.
+//! cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 #![allow(dead_code)]
 // Clippy measures a shape by its expansion, where each field name is a deep
 // `Symbol<N, Chars<…>>` chain, so `type_complexity` fires on ordinary shapes.

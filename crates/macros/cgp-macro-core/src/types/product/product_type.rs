@@ -1,11 +1,10 @@
-use quote::quote;
 use syn::Type;
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
 
-use crate::exports::{Cons, Nil};
 use crate::functions::parse_internal;
+use crate::types::shape::cons_type;
 
 /// The parsed `Product!` list.
 pub struct ProductType {
@@ -16,15 +15,7 @@ pub struct ProductType {
 impl ProductType {
     /// Expands the list into nested `Cons` types.
     pub fn eval(&self) -> syn::Result<Type> {
-        let mut out = quote!(#Nil);
-
-        for ty in self.types.iter().rev() {
-            out = quote! {
-                #Cons< #ty, #out >
-            };
-        }
-
-        parse_internal(out)
+        parse_internal(cons_type(&self.types))
     }
 }
 

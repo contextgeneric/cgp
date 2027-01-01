@@ -4,59 +4,53 @@
 
 use proc_macro::TokenStream;
 
-/**
-    `#[cgp_component]` is the most basic macro used to define a CGP component.
-
-    The macro can be used on a Rust trait, which would be used as the base consumer
-    trait for the macro to generate the other constructs, including the provider
-    trait and the blanket implementations.
-
-    The macro accepts two forms of attribute arguments. If only an identifier is
-    provided, the identifier is used as the name of the provider trait. Otherwise,
-    the macro accepts a list of key/value pairs, with the following keys allowed:
-
-    - `name` - the name of the component. If not provided, the name would be in the
-      format `{provider_trait_name}Component`.
-
-    - `provider` - the name of the provider trait.
-
-    - `context` - the identifier used for the generic context type. If not provided,
-      the default identifier `Context` would be used.
-
-    ## Extension Macros
-
-    There are two other macros that extends `#[cgp_component]` that can be used for
-    deriving specialized CGP components: [`#[cgp_type]`](macro@cgp_type) can be used to
-    define abstract type components, and [`#[cgp_getter]`](macro@cgp_getter) can be used
-    to define getter components.
-
-    These macros share the same arguments and expansion as `#[cgp_component]`,
-    but also derive additional constructs for the specialized use cases.
-
-    ## Example
-
-    Given the following simplified component definition:
-
-    ```rust,ignore
-    #[cgp_component(Greeter)]
-    pub trait CanGreet {
-        fn greet(&self);
-    }
-    ```
-
-    is equivalent to the fully explicit definition:
-
-    ```rust,ignore
-    #[cgp_component {
-        name: GreeterComponent,
-        provider: Greeter,
-        context: Context,
-    }]
-    pub trait CanGreet {
-        fn greet(&self);
-    }
-    ```
-*/
+/// Turn a trait into a CGP component, whose implementation each context chooses by its wiring.
+///
+/// Callers use the trait as it is written, which makes it the *consumer trait*. The macro adds a
+/// *provider trait*, which any number of types can implement for the same context, and a key that
+/// stands for the component in a wiring table. The argument names the provider trait, and the key
+/// has that name with `Component` after it.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_impl(new GreetHello)]
+/// impl Greeter {
+///     fn greet(&self, #[implicit] name: &str) -> String {
+///         format!("Hello, {name}!")
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// delegate_components! {
+///     Person {
+///         GreeterComponent: GreetHello,
+///     }
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.greet(), "Hello, Ada!");
+/// ```
+///
+/// The argument also has a longer form, in which `name` and `context` may be left out:
+/// `#[cgp_component { name: GreeterComponent, provider: Greeter, context: __Context__ }]`.
+///
+/// [`#[cgp_type]`](macro@cgp_type) defines a component for an abstract type, and
+/// [`#[cgp_getter]`](macro@cgp_getter) one for a getter. See the [reference] for the generated
+/// code and the attributes that the trait can carry.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_component
 #[proc_macro_attribute]
 pub fn cgp_component(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_component(attr.into(), item.into())
@@ -64,71 +58,49 @@ pub fn cgp_component(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    `#[cgp_provider]` is used for implementing a provider trait.
-
-    It is applied on a provider trait `impl` block, and generates the accompanying
-    `IsProviderFor` trait implementation that captures the same constraints as
-    specified in the provider trait implementation.
-
-    The macro is mainly used to propagate the provider implementation constraints
-    through the `IsProviderFor` trait, so that Rust would print out any unsatisfied
-    constraints in the error messages.
-
-    In an ideal world, Rust should be able to print out the unsatisfied constraints,
-    even if we don't have an `IsProviderFor` trait. However, since that is not the case,
-    the use of this macro is required on all provider trait implementations to ensure
-    that the unsatisfied constraints are always printed out.
-
-    The macro accepts an optional identifier as its argument, which is used as the
-    component name identifier. If not provided, the component name would default to
-    the format `{provider_trait_name}Component`.
-
-    Although the component name may be omitted when using `#[cgp_provider]`, a issue
-    that arises is that the default component name identifier cannot be imported
-    automatically by Rust Analyzer, due to it being an identifier generated by the
-    macro. This means that the user cannot use the quick fix feature to auto import
-    the component name, but instead has to add the import statement manually.
-
-    ## Example
-
-    Given the following provider trait implementation:
-
-    ```rust,ignore
-    #[cgp_provider]
-    impl<Context> Greeter<Context> for GreetName
-    where
-        Context: HasName,
-    {
-        fn greet(context: &Context) {
-            println!("Hello, {}!", context.name());
-        }
-    }
-    ```
-
-    Is equivalent to the following fully explicit implementation:
-
-    ```rust,ignore
-    #[cgp_provider(GreeterComponent)]
-    impl<Context> Greeter<Context> for GreetName
-    where
-        Context: HasName,
-    {
-        fn greet(context: &Context) {
-            println!("Hello, {}!", context.name());
-        }
-    }
-    ```
-
-    Which would generate the following `IsProviderFor` trait implementation:
-
-    ```rust,ignore
-    impl<Context> IsProviderFor<GreeterComponent, Context> for GreetName
-    where
-        Context: HasName,
-    {}
-    ```
-*/
+/// Implement a provider trait for a provider struct that exists, in the form that the other
+/// provider macros expand to.
+///
+/// The impl names the context as the first parameter of the provider trait, and its methods take
+/// the context as an argument. The macro adds an impl of `IsProviderFor` with the same `where`
+/// clause, from which the compiler names a missing dependency when a context uses the provider.
+/// Prefer [`#[cgp_impl]`](macro@cgp_impl), which writes the same provider with `self`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_auto_getter]
+/// pub trait HasName {
+///     fn name(&self) -> &str;
+/// }
+///
+/// pub struct GreetHello;
+///
+/// #[cgp_provider]
+/// impl<Context> Greeter<Context> for GreetHello
+/// where
+///     Context: HasName,
+/// {
+///     fn greet(context: &Context) -> String {
+///         format!("Hello, {}!", context.name())
+///     }
+/// }
+/// ```
+///
+/// The macro takes the component's key from the name of the provider trait, here
+/// `GreeterComponent`, which has to be in scope. The argument names another key, as in
+/// `#[cgp_provider(GreeterComponent)]`.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_provider
 #[proc_macro_attribute]
 pub fn cgp_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_provider(attr.into(), item.into())
@@ -136,65 +108,55 @@ pub fn cgp_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    `#[cgp_impl]` provides a simplified ergonomic implementing a provider trait,
-    by making it look like we are writing blanket implementations on a generic context.
-
-    The macro accepts a provider type in its attribute argument, along with an optional `new`
-    keyword at the front. If `new` is specified, a provider struct is defined along with
-    the trait impl.
-
-    The macro can be applied with a trait `impl` body, where the provider trait is implemented
-    as if it has the same trait signature as the consumer trait. Behind the scene, it moves
-    the `Self` type in the trait impl to the first position of the generic parameter
-    in the trait path, and use the given provider type as the new `Self` type.
-
-    The macro also replaces all references to `Self` and `self` in the trait body to explicitly
-    refer to the original context type.
-
-    After the transformation of the trait `impl`, `#[cgp_impl]` works the same way as
-    [`#[cgp_provider]`](cgp_provider), and also generates the corresponding `IsProviderFor`
-    implementation for the provider.
-
-    ## Example
-
-    Given the following provider trait implementation:
-
-    ```rust,ignore
-    #[cgp_impl(GreetName)]
-    impl<Context> Greeter for Context
-    where
-        Context: HasName,
-    {
-        fn greet(context: &Context) {
-            println!("Hello, {}!", context.name());
-        }
-    }
-    ```
-
-    would be equivalent to the following provider implementation using `#[cgp_provider]`:
-
-    ```rust,ignore
-    #[cgp_provider]
-    impl<Context> Greeter<Context> for GreetName
-    where
-        Context: HasName,
-    {
-        fn greet(context: &Context) {
-            println!("Hello, {}!", context.name());
-        }
-    }
-    ```
-
-    Which would generate the following `IsProviderFor` trait implementation:
-
-    ```rust,ignore
-    impl<Context> IsProviderFor<GreeterComponent, Context> for GreetName
-    where
-        Context: HasName,
-    {}
-    ```
-*/
+/// Write a provider for a component as if it implemented the consumer trait, with `self` and
+/// `Self`.
+///
+/// The argument names the provider, and `new` before the name also declares its struct. Inside the
+/// impl, `self` and `Self` are the context that uses the provider, and not the provider itself. An
+/// argument marked `#[implicit]` is read from the context's field of that name, and `#[uses(...)]`
+/// names the traits that the provider needs from the context.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(AreaCalculator)]
+/// pub trait CanCalculateArea {
+///     fn area(&self) -> f64;
+/// }
+///
+/// #[cgp_impl(new RectangleArea)]
+/// impl AreaCalculator {
+///     fn area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64 {
+///         width * height
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Rectangle {
+///     pub width: f64,
+///     pub height: f64,
+/// }
+///
+/// delegate_components! {
+///     Rectangle {
+///         AreaCalculatorComponent: RectangleArea,
+///     }
+/// }
+///
+/// let rectangle = Rectangle { width: 2.0, height: 3.0 };
+/// assert_eq!(rectangle.area(), 6.0);
+/// ```
+///
+/// The macro takes the component's key from the name of the provider trait, so a provider in
+/// another module imports `AreaCalculatorComponent` beside `AreaCalculator`. With `Self` as the
+/// argument, the macro implements the consumer trait directly for one context, as in
+/// `#[cgp_impl(Self)] impl CanCalculateArea for Rectangle`.
+///
+/// See the [reference] for the attributes that the impl can carry.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_impl
 #[proc_macro_attribute]
 pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_impl(attr.into(), item.into())
@@ -202,9 +164,94 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Turn a plain Rust function into a trait with a single blanket implementation, so it runs on any context that supplies the fields it needs.
+/// Turn a function that calls builder steps into a composite builder step.
 ///
-/// See [`cgp_fn`](https://contextgeneric.dev/docs/reference/macros/cgp_fn).
+/// A builder step is a function that adds a field to a record under construction, as
+/// [`#[cgp_fn]`](macro@cgp_fn) makes one with `#[builder(field => method)]`. `#[use_builder(...)]`
+/// declares the steps that the composite chains, and `#[finalize]` also finishes the build.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_fn]
+/// #[builder(port => init_port)]
+/// pub fn choose_port(offset: u16) -> u16 {
+///     8000 + offset
+/// }
+///
+/// #[cgp_fn]
+/// #[builder(address => build_address)]
+/// pub fn format_address(&self, #[implicit] port: u16) -> String {
+///     format!("localhost:{port}")
+/// }
+///
+/// #[cgp_builder]
+/// #[finalize]
+/// #[use_builder(InitPort, BuildAddress)]
+/// pub fn load_app(offset: u16) -> Self {
+///     Self::init_port(offset).build_address()
+/// }
+///
+/// #[derive(CgpData)]
+/// pub struct App {
+///     pub port: u16,
+///     pub address: String,
+/// }
+///
+/// let app = App::load_app(80);
+/// assert_eq!(app.address, "localhost:8080");
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_builder
+#[proc_macro_attribute]
+pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_builder(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Turn a function into a method of every context that has what the function needs.
+///
+/// The macro generates a trait with the function as its method, and one blanket impl. The trait
+/// has the function's name in PascalCase, unless the argument names it, as in
+/// `#[cgp_fn(CanCalculateArea)]`. An argument marked `#[implicit]` is read from the context's
+/// field of that name, and leaves the method's signature.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_fn]
+/// pub fn rectangle_area(&self, #[implicit] width: f64, #[implicit] height: f64) -> f64 {
+///     width * height
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Rectangle {
+///     pub width: f64,
+///     pub height: f64,
+/// }
+///
+/// let rectangle = Rectangle { width: 2.0, height: 3.0 };
+/// assert_eq!(rectangle.rectangle_area(), 6.0);
+/// ```
+///
+/// The function has this one implementation. Where contexts choose among several, define a
+/// component with [`#[cgp_component]`](macro@cgp_component). With `#[builder(field => method)]`,
+/// the function also becomes a
+/// [builder step](https://contextgeneric.dev/docs/reference/attributes/builder).
+///
+/// The default name can hide a trait of Rust's prelude: a function `send` gives a trait `Send`.
+/// Name the trait in such a case.
+///
+/// See the [reference] for the attributes that the function can carry.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_fn
 #[proc_macro_attribute]
 pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_fn(attr.into(), item.into())
@@ -212,41 +259,102 @@ pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    The `#[cgp_new_provider]` macro is an extension to [`#[cgp_provider]`](macro@cgp_provider)
-    that in addition to the derivation of `IsProviderFor`, also generates a new provider
-    struct based on the `Self` type.
+/// Turn an inline module into one trait, whose methods are the module's public functions and whose
+/// associated types are its public types.
+///
+/// The trait has the module's name in PascalCase, unless the argument names it, and one blanket
+/// impl. The types of the module can hold the abstract types of the context, which
+/// `#[use_type(...)]` imports. Outside the module, `Amount<App>` is the type `Amount` for the
+/// context `App`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_type]
+/// pub trait HasQuantityType {
+///     type Quantity: PartialOrd;
+/// }
+///
+/// #[cgp_module]
+/// #[use_type(HasQuantityType.Quantity)]
+/// pub mod orders {
+///     use super::HasQuantityType;
+///
+///     pub struct Amount {
+///         pub quantity: Quantity,
+///     }
+///
+///     pub fn new_amount(quantity: Quantity) -> Amount {
+///         Amount { quantity }
+///     }
+///
+///     pub fn within_limit(&self, #[implicit] limit: &Quantity, amount: &Amount) -> bool {
+///         amount.quantity <= *limit
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct App {
+///     pub limit: u32,
+/// }
+///
+/// delegate_components! {
+///     App {
+///         QuantityTypeProviderComponent: UseType<u32>,
+///     }
+/// }
+///
+/// fn main() {
+///     let app = App { limit: 10 };
+///     let amount: Amount<App> = App::new_amount(5);
+///     assert!(app.within_limit(&amount));
+/// }
+/// ```
+///
+/// A type that holds an abstract type stands in an inner module, which an impl by hand names, as
+/// `orders_types::Amount<Quantity>` here. With `#[builder(field => method)]`, a public function
+/// also becomes a [builder step](https://contextgeneric.dev/docs/reference/attributes/builder).
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_module
+#[proc_macro_attribute]
+pub fn cgp_module(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_module(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
 
-    This macro is a convenient shorthand for users to skip the manual definition of
-    the provider struct. It is commonly used when user only wants to implement one
-    provider trait for each provider struct.
-
-    When the user wants to implement multiple provider traits for the same provider struct,
-    the user should still explicitly define the provider struct, and use `#[cgp_provider]`
-    instead.
-
-    ## Example
-
-    Given the following provider trait implementation:
-
-    ```rust,ignore
-    #[cgp_provider]
-    impl<Context> Greeter<Context> for GreetName
-    where
-        Context: HasName,
-    {
-        fn greet(context: &Context) {
-            println!("Hello, {}!", context.name());
-        }
-    }
-    ```
-
-    The provider struct `GreetName` is also generated as follows:
-
-    ```rust
-    struct GreetName;
-    ```
-*/
+/// Implement a provider trait as [`#[cgp_provider]`](macro@cgp_provider) does, and declare the
+/// provider struct too.
+///
+/// The struct is public. Prefer [`#[cgp_impl(new ...)]`](macro@cgp_impl), which writes the same
+/// provider with `self`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// // Declares `pub struct GreetHello;` beside the impl.
+/// #[cgp_new_provider]
+/// impl<Context> Greeter<Context> for GreetHello {
+///     fn greet(_context: &Context) -> String {
+///         "Hello!".to_owned()
+///     }
+/// }
+/// ```
+///
+/// See the [reference], which covers both macros.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_provider
 #[proc_macro_attribute]
 pub fn cgp_new_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_new_provider(attr.into(), item.into())
@@ -254,67 +362,42 @@ pub fn cgp_new_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    `#[cgp_getter]` is an extension to [`#[cgp_component]`](macro@cgp_component) that
-    derives additional getter constructs.
-
-    This macro can only be used on traits that contains only getter-like methods.
-
-    The macro accepts the same arguments as `#[cgp_component]`, and generates the same
-    CGP component constructs. Additionally, it also generates implementation for the
-    following getter providers:
-
-    - `UseField<Tag>` - implements the provider trait using `HasField<Tag>`.
-    - `UseFields` - implements the provider trait using `HasField`, with the tag
-      being the same name as the getter methods.
-    - `WithProvider<Provider>` - implements the provider trait if the given
-      `Provider` implements `FieldGetter<ComponentName>`.
-
-    ## Example
-
-    Given the following getter component definition:
-
-    ```rust,ignore
-    #[cgp_component(NameGetter)]
-    pub trait HasName {
-        fn name(&self) -> &str;
-    }
-    ```
-
-    The following getter providers are generated:
-
-    ```rust,ignore
-    #[cgp_provider]
-    impl<Context, Tag> NameGetter<Context> for UseField<Tag>
-    where
-        Context: HasField<Tag, Value = String>,
-    {
-        fn get(context: &Context) -> &str {
-            context.get_field(PhantomData).as_str()
-        }
-    }
-
-    #[cgp_provider]
-    impl<Context> NameGetter<Context> for UseFields
-    where
-        Context: HasField<Symbol!("name"), Value = String>,
-    {
-        fn get(context: &Context) -> &str {
-            context.get_field(PhantomData).as_str()
-        }
-    }
-
-    #[cgp_provider]
-    impl<Context, Provider> NameGetter<Context> for WithProvider<Provider>
-    where
-        Provider: FieldGetter<Context, NameGetterComponent, Value = String>,
-    {
-        fn get(context: &Context) -> &str {
-            Provider::get_field(context, PhantomData).as_str()
-        }
-    }
-    ```
-*/
+/// Define a getter as a component, so that a context's wiring chooses the field that it reads.
+///
+/// The provider trait of `HasName` is called `NameGetter`, unless the argument names it. The
+/// provider `UseField` reads the field that its tag names. Most getters read a field of their own
+/// name, for which [`#[cgp_auto_getter]`](macro@cgp_auto_getter) or an `#[implicit]` argument
+/// needs no wiring.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::impls::UseField;
+/// use cgp::prelude::*;
+///
+/// #[cgp_getter]
+/// pub trait HasName {
+///     fn name(&self) -> &str;
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub first_name: String,
+/// }
+///
+/// delegate_components! {
+///     Person {
+///         NameGetterComponent: UseField<Symbol!("first_name")>,
+///     }
+/// }
+///
+/// let person = Person { first_name: "Ada".to_owned() };
+/// assert_eq!(person.name(), "Ada");
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_getter
 #[proc_macro_attribute]
 pub fn cgp_getter(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_getter(attr.into(), item.into())
@@ -322,57 +405,35 @@ pub fn cgp_getter(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    `#[cgp_auto_getter]` is used on a regular getter Rust trait without turnning it
-    into a CGP component. Instead, a blanket implementation is derived directly on
-    that trait.
-
-    This macro can only be used on traits that contains only getter-like methods.
-
-    This macro is a simplified version of [`#[cgp_getter]`](macro@cgp_getter) that does
-    not require explicit implementation or wiring. Instead, the trait would have a blanket
-    implementation that is implemented only if the context implements `HasField` with the
-    field having the exact same name as the getter methods.
-
-    This macro serves as a convenient alternative, so that whenever there is a need to
-    use the `HasField` trait directly, one can instead define a getter trait that is
-    applied with `#[cgp_auto_getter]`.
-
-    This can significantly improve developer experience, as the `HasField` trait can be
-    confusing to new users, who may not be familiar with how the field tag being used
-    as a type-level string instead of regular values.
-
-    ## Example
-
-    Given the following getter trait definition:
-
-    ```rust,ignore
-    #[cgp_auto_getter]
-    pub trait HasName {
-        fn name(&self) -> &str;
-    }
-    ```
-
-    The trait will always be implemented for any struct that derives `HasField` with
-    a `name` field of type `String`, without requiring further wiring. For example:
-
-    ```rust,ignore
-    #[derive(HasField)]
-    struct Person {
-        name: String,
-    }
-    ```
-
-    or:
-
-    ```rust,ignore
-    #[derive(HasField)]
-    struct Person {
-        name: String,
-        age: u8,
-    }
-    ```
-*/
+/// Implement a getter trait for every context that has a field with the name of each method.
+///
+/// The return type decides how the field is read: `&str` borrows a `String`, `&T` borrows a `T`,
+/// and an owned type copies the field. A provider that only reads a field of its own context needs
+/// no trait for it, since an `#[implicit]` argument reads the field too.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_auto_getter]
+/// pub trait HasName {
+///     fn name(&self) -> &str;
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.name(), "Ada");
+/// ```
+///
+/// [`#[cgp_getter]`](macro@cgp_getter) lets each context choose the field instead. See the
+/// [reference] for the forms of the return type.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_auto_getter
 #[proc_macro_attribute]
 pub fn cgp_auto_getter(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_auto_getter(attr.into(), item.into())
@@ -380,155 +441,75 @@ pub fn cgp_auto_getter(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    The `delegate_components!` macro is used to define wiring of CGP components
-    on a provider type.
-
-    ## Type-Level Maps
-
-    Conceptually, we can think of the use of `delegate_components!` as defining a
-    type-level map, with the keys and values being types. When the keys are the
-    CGP component name types and the values are the CGP providers, then
-    `delegate_components!` is effectively implementing the specified providers
-    on the target type by delegating them to the providers specified in the
-    type-level map.
-
-    The macro is implemented by having the target type implement the `DelegateComponent`
-    trait, with the key used in the `Name` parameter and the value being set as the
-    `Delegate` associated type.
-
-    Additionally, for each key/value entry, the macro also generates implementation for
-    the `IsProviderFor` trait, which would be used during provider trait implementation
-    to propagate any unsatisfied constraints error to be shown to the user.
-
-    ## Basic Syntax
-
-    In its most basic form, the macro can be used by specifying a list of key/value pairs
-    as follows:
-
-    ```rust,ignore
-    delegate_components! {
-        MyComponents {
-            KeyA: ValueA,
-            KeyB: ValueB,
-            ...
-        }
-    }
-    ```
-
-    This would turn the target type into a type-level map, which would contain the entries
-    `KeyA` -> `ValueA`, `KeyB` -> `ValueB`, etc. For each `Key` and `Value`, the macro
-    would generate the following implementation:
-
-    ```rust,ignore
-    impl DelegateComponent<Key> for MyComponents
-    {
-        type Delegate = Value;
-    }
-
-    impl<Context, Params> IsProviderFor<Key, Context, Params> for Value
-    where
-        Value: IsProviderFor<Key, Context, Params>,
-    {
-    }
-    ```
-
-    ## Grouping Keys
-
-    The macro also supports grouping multiple keys together using the list syntax,
-    when the grouped keys all map to the same value. This is useful when we want to
-    delegate multiple CGP components to the same target provider.
-
-    For example, given the following:
-
-    ```rust,ignore
-    delegate_components! {
-        MyComponents {
-            [
-                KeyA,
-                KeyB,
-                ...
-            ]:
-                Value,
-        }
-    }
-    ```
-
-    It would be equivalent to the following:
-
-    ```rust,ignore
-    delegate_components! {
-        MyComponents {
-            KeyA: Value,
-            KeyB: Value,
-            ...
-        }
-    }
-    ```
-
-    ## Generating Mapping Struct
-
-    By default, mapping types like `MyComponents` would be defined outside of `delegate_components!`
-    as a dummy struct, or generated through other macros such as `#[cgp_context]`. However,
-    `delegate_components!` also accepts an optional `new` keyword in front of the map type,
-    in which it would also generate the struct definition for the mapping type.
-
-    For example, given the following:
-
-    ```rust,ignore
-    delegate_components! {
-        new MyComponents {
-            KeyA: ValueA,
-            KeyB: ValueB,
-            ...
-        }
-    }
-    ```
-
-    The macro would also generate the `MyComponents` struct as follows:
-
-    ```rust,ignore
-    pub struct MyComponents;
-    ```
-
-    ## Inner Maps
-
-    When defining component wiring that involves inner maps, such as with the use of
-    `UseDelegate`, `delegate_components!` also supports defining the inner map type
-    as well as the definition of inner key/value pairs all within the same macro invocation.
-
-    For example, given the following:
-
-    ```rust,ignore
-    delegate_components! {
-        MyComponents {
-            OuterKey: UseDelegate<new InnerMap {
-                InnerKeyA: InnerValueA,
-                InnerKeyB: InnerValueB,
-                ...
-            }>,
-        }
-    }
-    ```
-
-    It would be the same as writing two separate calls to `delegate_components!` as follows:
-
-    ```rust,ignore
-    delegate_components! {
-        MyComponents {
-            OuterKey: UseDelegate<InnerMap>,
-        }
-    }
-
-    delegate_components! {
-        new InnerMap {
-            InnerKeyA: InnerValueA,
-            InnerKeyB: InnerValueB,
-            ...
-        }
-    }
-    ```
-*/
+/// Wire a context: name the provider that implements each of its components.
+///
+/// Each entry maps the key of a component to a provider. The compiler looks the provider up when
+/// it checks a call, so the table itself costs nothing at run time. An entry is not checked by
+/// itself, so add a [`check_components!`](macro@check_components) for the context.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_impl(new GreetHello)]
+/// impl Greeter {
+///     fn greet(&self, #[implicit] name: &str) -> String {
+///         format!("Hello, {name}!")
+///     }
+/// }
+///
+/// #[cgp_impl(new GreetBriefly)]
+/// impl Greeter {
+///     fn greet(&self) -> String {
+///         "Hi!".to_owned()
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// pub struct Robot;
+///
+/// delegate_components! {
+///     Person {
+///         GreeterComponent: GreetHello,
+///     }
+/// }
+///
+/// delegate_components! {
+///     Robot {
+///         GreeterComponent: GreetBriefly,
+///     }
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.greet(), "Hello, Ada!");
+/// assert_eq!(Robot.greet(), "Hi!");
+/// ```
+///
+/// A table can also take these forms:
+///
+/// - `type Error = AppError;` at the start of the table binds an abstract type, by the short name
+///   that [`#[cgp_type]`](macro@cgp_type) gives its key.
+/// - `[FirstComponent, SecondComponent]: Provider` gives several components one provider.
+/// - `new MyComponents { ... }` declares the struct `MyComponents` too, for a table that contexts
+///   use as a provider.
+/// - `open AreaCalculatorComponent;` at the start of the table lets entries such as
+///   `@AreaCalculatorComponent.Circle: CircleArea` choose a provider for each type.
+/// - `namespace DefaultNamespace;` at the start joins a namespace, as
+///   [`cgp_namespace!`](macro@cgp_namespace) defines one.
+///
+/// See the [reference] for every form.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/delegate_components
 #[proc_macro]
 pub fn delegate_components(body: TokenStream) -> TokenStream {
     cgp_macro_lib::delegate_components(body.into())
@@ -536,9 +517,55 @@ pub fn delegate_components(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Define a reusable, inheritable wiring table that many contexts can join, so a configuration stays short as the component count grows.
+/// Define a namespace: a wiring table that several contexts can join.
 ///
-/// See [`cgp_namespace`](https://contextgeneric.dev/docs/reference/macros/cgp_namespace).
+/// A context joins it with a `namespace` statement in
+/// [`delegate_components!`](macro@delegate_components), and then has the namespace's entries
+/// beside its own. It cannot replace an entry of the namespace, so a namespace holds what its
+/// contexts share. A namespace can take the entries of another one, as in
+/// `new AppNamespace: DefaultNamespace { ... }`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_impl(new GreetHello)]
+/// impl Greeter {
+///     fn greet(&self, #[implicit] name: &str) -> String {
+///         format!("Hello, {name}!")
+///     }
+/// }
+///
+/// cgp_namespace! {
+///     new AppNamespace {
+///         GreeterComponent: GreetHello,
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// delegate_components! {
+///     Person {
+///         namespace AppNamespace;
+///     }
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.greet(), "Hello, Ada!");
+/// ```
+///
+/// See the [reference] for entries that lead to a path, which each context wires by itself.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_namespace
 #[proc_macro]
 pub fn cgp_namespace(body: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_namespace(body.into())
@@ -546,33 +573,56 @@ pub fn cgp_namespace(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `check_components!` macro allows users to write compile-time tests to check
-   for the correctness of component wiring for a CGP context.
-
-   ## Example
-
-   Given the following:
-
-   ```rust,ignore
-   check_components! {
-       CanUsePerson for Person {
-           GreeterComponent,
-       }
-   }
-   ```
-
-
-   The code above generates a *check trait* called `CanUsePerson`, which verifies
-   whether the `Person` context implements the consumer trait for
-   `GreeterComponent` (i.e., `CanGreet`):
-
-   ```rust,ignore
-   trait CanUsePerson<Component, Params>: CanUseComponent<Component, Params> {}
-
-   impl CanUsePerson<GreeterComponent, ()> for Person {}
-   ```
-*/
+/// Check at compile time that a context can use the components that it wires.
+///
+/// [`delegate_components!`](macro@delegate_components) accepts an entry whose provider needs
+/// something that the context lacks, and the error comes at the first use. A check reports it at
+/// once, and names what is missing.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_impl(new GreetHello)]
+/// impl Greeter {
+///     fn greet(&self, #[implicit] name: &str) -> String {
+///         format!("Hello, {name}!")
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// delegate_components! {
+///     Person {
+///         GreeterComponent: GreetHello,
+///     }
+/// }
+///
+/// // Without the field `name`, `Person` would fail here.
+/// check_components! {
+///     Person {
+///         GreeterComponent,
+///     }
+/// }
+/// ```
+///
+/// A component with type parameters takes the types to check after a colon, as
+/// `AreaCalculatorComponent: Rectangle`, or as a tuple for several parameters. The macro generates
+/// a trait `__CheckPerson`. A second check of `Person` in the module needs a name of its own, by
+/// `#[check_trait(CheckPersonAgain)]` above `Person`.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/check_components
 #[proc_macro]
 pub fn check_components(body: TokenStream) -> TokenStream {
     cgp_macro_lib::check_components(body.into())
@@ -580,47 +630,50 @@ pub fn check_components(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `delegate_and_check_components!` macro combines both `delegate_components!`
-   and `check_components!`, allowing both delegation and checks within a single
-   macro call.
-
-   This is useful for the majority of simple cases, providing immediate feedback on
-   whether the wiring works as intended.
-
-   ## Example
-
-   Given the following code:
-
-   ```rust,ignore
-   delegate_and_check_components! {
-       CanUsePerson for Person;
-       PersonComponents {
-           GreeterComponent: GreetHello,
-       }
-   }
-   ```
-
-   is equivalent to writing the two separate macro calls:
-
-   ```rust,ignore
-   delegate_components! {
-       PersonComponents {
-           GreeterComponent: GreetHello,
-       }
-   }
-
-   check_components! {
-       CanUsePerson for Person {
-           GreeterComponent,
-       }
-   }
-   ```
-
-   In more advanced cases, it may still be necessary to call `delegate_components!`
-   and `check_components` separately. This applies to cases where the CGP traits
-   contain additional generic parameters, or when presets are used.
-*/
+/// Wire a context as [`delegate_components!`](macro@delegate_components) does, and check each
+/// entry as [`check_components!`](macro@check_components) does.
+///
+/// The macro suits a first context and simple tables. It checks only `type` statements and the
+/// entries that give a component a provider, so paths, redirects, `open` statements, and namespaces
+/// stay unchecked. Write the two macros apart for those, and for a table that contexts use as a
+/// provider.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_component(Greeter)]
+/// pub trait CanGreet {
+///     fn greet(&self) -> String;
+/// }
+///
+/// #[cgp_impl(new GreetHello)]
+/// impl Greeter {
+///     fn greet(&self, #[implicit] name: &str) -> String {
+///         format!("Hello, {name}!")
+///     }
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// // Without the field `name`, `Person` would fail here.
+/// delegate_and_check_components! {
+///     Person {
+///         GreeterComponent: GreetHello,
+///     }
+/// }
+/// ```
+///
+/// `#[check_params(Rectangle)]` on an entry names the types to check for a component with type
+/// parameters, and `#[skip_check]` leaves the entry's check out.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/delegate_and_check_components
 #[proc_macro]
 pub fn delegate_and_check_components(body: TokenStream) -> TokenStream {
     cgp_macro_lib::delegate_and_check_components(body.into())
@@ -628,72 +681,55 @@ pub fn delegate_and_check_components(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    `#[cgp_type]` is an extension to [`#[cgp_component]`](macro@cgp_component) that
-    derives additional constructs for abstract type components.
-
-    This macro can only be used on an abstract type trait that contains a single
-    associated type as its item, and nothing else.
-
-    The macro can be used with no attribute argument, in which case the provider
-    type would be named in the format `{associated_type_name}TypeProvider`.
-
-    In addition to the component constructs generated by `#[cgp_component]`, the macro
-    also generates a provider for `UseType<Type>`, that implements the provider trait
-    using `Type`.
-
-    The macro also generates a type alias for accessing the associated type, with the
-    type alias named in the format `{associated_type_name}Of`.
-
-    For advanced use cases, the macro also generates an implementation of
-    `WithProvider<Provider>`, which implements the provider trait if the given
-    `Provider` implements  `TypeProvider<Context, ComponentName>`.
-
-    ## Example
-
-    Given the following abstract type trait definition:
-
-    ```rust,ignore
-    #[cgp_type]
-    pub trait HasNameType {
-        type Name: Display;
-    }
-    ```
-
-    would be equivalent to the following fully explicit definition:
-
-    ```rust,ignore
-    #[cgp_type {
-        name: NameTypeProviderComponent,
-        provider: NameTypeProvider,
-        context: Context,
-    }]
-    pub trait HasNameType {
-        type Name: Display;
-    }
-    ```
-
-    Which would generate the following constructs:
-
-    ```rust,ignore
-    impl<Context, Type> NameTypeProvider<Context> for UseType<Type>
-    where
-        Type: Display,
-    {
-        type Name = Type;
-    }
-
-    type NameOf<Context> = <Context as HasNameType>::Name;
-
-    impl<Context, Provider> HasNameType<Context> for WithProvider<Provider>
-    where
-        Provider: TypeProvider<Context, NameTypeProviderComponent>,
-        Provider::Type: Display,
-    {
-        type Name = Provider::Type;
-    }
-    ```
-*/
+/// Define an abstract type: a component with one associated type, which each context chooses.
+///
+/// The trait has that type as its only item. The provider trait of `type Quantity` is called
+/// `QuantityTypeProvider`, unless the argument names it, so the key is
+/// `QuantityTypeProviderComponent`. The key also has the short name `Quantity`, in the module
+/// `quantity_type_provider` that the macro writes. A context binds its own type to that name with a
+/// `type` statement, and generic code imports the abstract type with
+/// `#[use_type(HasQuantityType.Quantity)]`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_type]
+/// pub trait HasQuantityType {
+///     type Quantity: Copy;
+/// }
+///
+/// #[cgp_fn]
+/// #[use_type(HasQuantityType.Quantity)]
+/// pub fn stock_left(&self, #[implicit] stock: Quantity) -> Quantity {
+///     stock
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Shop {
+///     pub stock: u32,
+/// }
+///
+/// delegate_components! {
+///     Shop {
+///         type quantity_type_provider::Quantity = u32;
+///     }
+/// }
+///
+/// assert_eq!(Shop { stock: 7 }.stock_left(), 7);
+/// ```
+///
+/// The statement means the same as the entry `QuantityTypeProviderComponent: UseType<u32>`. A
+/// module that only wires contexts can import `quantity_type_provider::Quantity`, and write
+/// `type Quantity = u32;`.
+///
+/// A context can also implement the trait directly, as
+/// `impl HasQuantityType for Shop { type Quantity = u32; }`.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_type
 #[proc_macro_attribute]
 pub fn cgp_type(attrs: TokenStream, body: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_type(attrs.into(), body.into())
@@ -701,30 +737,32 @@ pub fn cgp_type(attrs: TokenStream, body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `#[blanket_trait]` macro can be used to define trait aliases that contain
-   empty body and trivial blanket implementations.
-
-   Developers can use the `#[blanket_trait]` macro to define trait aliases,
-   as well as abstract type aliases for more advanced cases.
-
-   ## Example
-
-   Given the following:
-
-   ```rust,ignore
-   #[blanket_trait]
-   pub trait HasSendError: HasErrorType<Error: Send + Sync> {}
-   ```
-
-   automatically generates the following blanket implementation:
-
-   ```rust,ignore
-   impl<__Context__> HasSendError for __Context__
-   where
-       __Context__: HasErrorType<Error: Send + Sync> {}
-   ```
-*/
+/// Implement a trait for every type that has its supertraits, from the default definitions of its
+/// items.
+///
+/// The trait then acts as an extension trait, or, without items, as an alias for its supertraits.
+/// Each method and constant needs a default. The macro is not in `cgp::prelude`.
+///
+/// # Example
+///
+/// ```rust
+/// use std::fmt::Display;
+///
+/// use cgp::core::macros::blanket_trait;
+///
+/// #[blanket_trait]
+/// pub trait InBrackets: Display {
+///     fn in_brackets(&self) -> String {
+///         format!("[{self}]")
+///     }
+/// }
+///
+/// assert_eq!(42.in_brackets(), "[42]");
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/blanket_trait
 #[proc_macro_attribute]
 pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::blanket_trait(attr.into(), item.into())
@@ -732,31 +770,90 @@ pub fn blanket_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    The `Symbol!` macro is used to create a type-level string through the string literal
-    given to the macro.
+/// Implement a trait for every extensible enum whose variants' payloads implement it.
+///
+/// The trait stays as it is written. The macro adds a blanket impl, in which each method finds the
+/// variant that the value holds and calls the same method on its payload. So the trait needs no
+/// component and no wiring.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_auto_dispatch]
+/// pub trait HasArea {
+///     fn area(&self) -> f64;
+/// }
+///
+/// pub struct Square {
+///     pub side: f64,
+/// }
+///
+/// impl HasArea for Square {
+///     fn area(&self) -> f64 {
+///         self.side * self.side
+///     }
+/// }
+///
+/// pub struct Rectangle {
+///     pub width: f64,
+///     pub height: f64,
+/// }
+///
+/// impl HasArea for Rectangle {
+///     fn area(&self) -> f64 {
+///         self.width * self.height
+///     }
+/// }
+///
+/// #[derive(CgpData)]
+/// pub enum Shape {
+///     Square(Square),
+///     Rectangle(Rectangle),
+/// }
+///
+/// let shape = Shape::Rectangle(Rectangle { width: 2.0, height: 3.0 });
+/// assert_eq!(shape.area(), 6.0);
+/// ```
+///
+/// The trait needs at least one method, and each method takes `self`, `&self`, or `&mut self`. An
+/// associated type has to be the same for every payload.
+///
+/// See the [reference] for the signatures that the trait can have.
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_auto_dispatch
+#[proc_macro_attribute]
+pub fn cgp_auto_dispatch(attr: TokenStream, item: TokenStream) -> TokenStream {
+    cgp_macro_lib::cgp_auto_dispatch(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
 
-    The macro constructs the type-level string as a chain of `Chars` types terminated with
-    the `Nil` type, wrapped in `Symbol` together with the string's byte length. In other
-    words, it constructs a type-level list of characters to represent them as a type-level
-    string.
-
-    Read more about type-level strings in the documentation for `Symbol` and `Chars`.
-
-    ## Example
-
-    Given the following symbol definition:
-
-    ```rust,ignore
-    type Hello = Symbol!("hello");
-    ```
-
-    The following type would be generated:
-
-    ```rust,ignore
-    type Hello = Symbol<5, Chars<'h', Chars<'e', Chars<'l', Chars<'l', Chars<'o', Nil>>>>>>;
-    ```
-*/
+/// Name a string as a type, such as the name of a field.
+///
+/// Two symbols with the same text are the same type. `Symbol!("name")` is the tag of a field
+/// `name`, and an unnamed field has `Index<0>` or another position instead. The type spells the
+/// text as a list of characters, so `Symbol!("hi")` is `Symbol<2, Chars<'h', Chars<'i', Nil>>>`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::HasField;
+/// use cgp::prelude::*;
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.get_field(PhantomData::<Symbol!("name")>), "Ada");
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/symbol
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Symbol(body: TokenStream) -> TokenStream {
@@ -765,28 +862,23 @@ pub fn Symbol(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-    The `Product!` macro is used to define a type-level list of types, a.k.a. a product type.
-
-    Given a list of types to the macro, it would generate a chain of `Cons` types
-    for each type in the list, and terminated with the `Nil` type.
-
-    Read more about product types in the documentation for `Cons`.
-
-    ## Example
-
-    Given the following product type definition:
-
-    ```rust,ignore
-    type MyTypes = Product![u32, String, bool];
-    ```
-
-    The following type would be generated:
-
-    ```rust,ignore
-    type MyTypes = Cons<u32, Cons<String, Cons<bool, Nil>>>;
-    ```
-*/
+/// Build a list of types as one type, such as the fields of a struct or the steps of a pipeline.
+///
+/// `Product![u32, bool]` is `Cons<u32, Cons<bool, Nil>>`, and `Product![]` is `Nil`. The macro
+/// [`product!`] builds a value of such a type.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// let list: Product![u32, bool] = product![1, true];
+/// assert_eq!(list, product![1, true]);
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/product
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Product(body: TokenStream) -> TokenStream {
@@ -795,9 +887,25 @@ pub fn Product(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/// A type-level list and its value-level counterpart, used for the field lists of a record and for handler pipelines.
+/// Build a value of a type that [`Product!`](macro@Product) builds.
 ///
-/// See [`product`](https://contextgeneric.dev/docs/reference/macros/product).
+/// `product![1, true]` is `Cons(1, Cons(true, Nil))`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::types::{Cons, Nil};
+/// use cgp::prelude::*;
+///
+/// let list: Product![u32, bool] = product![1, true];
+///
+/// let Cons(number, Cons(flag, Nil)) = list;
+/// assert_eq!((number, flag), (1, true));
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/product
 #[proc_macro]
 pub fn product(body: TokenStream) -> TokenStream {
     cgp_macro_lib::product(body.into())
@@ -805,29 +913,25 @@ pub fn product(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `Sum!` macro is used to define a sum type, with the given list of types
-   as disjoint variants.
-
-   Given a list of types to the macro, it would generate a chain of `Either` types
-   for each type in the list, and terminated with the `Void` type.
-
-   Read more about sum types in the documentation for `Either`.
-
-   ## Example
-
-   Given the following sum type definition:
-
-   ```rust,ignore
-   type MyUnion = Sum![u32, String, bool];
-   ```
-
-   The following type would be generated:
-
-   ```rust,ignore
-   type MyUnion = Either<u32, Either<String, Either<bool, Void>>>;
-   ```
-*/
+/// Build a choice among several types as one type, such as the variants of an enum.
+///
+/// `Sum![u32, bool]` is `Either<u32, Either<bool, Void>>`, and `Sum![]` is `Void`, which has no
+/// value.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::types::Either;
+/// use cgp::prelude::*;
+///
+/// let number: Sum![u32, bool] = Either::Left(1);
+/// let flag: Sum![u32, bool] = Either::Right(Either::Left(true));
+/// assert_ne!(number, flag);
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/sum
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Sum(body: TokenStream) -> TokenStream {
@@ -836,33 +940,33 @@ pub fn Sum(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `Struct!` macro builds the type-level shape of a struct from the body of a
-   struct declaration: the same type that `#[derive(HasFields)]` gives as `Fields`.
-
-   The body is either named fields or a list of types, written as in a struct
-   declaration. The delimiter of the invocation is not significant: the form is
-   read from the entries. Named fields become `Field` entries keyed by `Symbol!`,
-   positional fields become `Field` entries keyed by `Index<N>`, and the entries
-   are chained into a `Product!`. A body with one positional field is that field's
-   type, and an empty body is `Nil`.
-
-   ## Example
-
-   Given the following shape definitions:
-
-   ```rust,ignore
-   type Person = Struct! { name: String, age: u8 };
-   type Pair = Struct!(u64, String);
-   ```
-
-   The following types would be generated:
-
-   ```rust,ignore
-   type Person = Product![Field<Symbol!("name"), String>, Field<Symbol!("age"), u8>];
-   type Pair = Product![Field<Index<0>, u64>, Field<Index<1>, String>];
-   ```
-*/
+/// Build the shape of a struct from the body of its declaration: the type that
+/// `#[derive(HasFields)]` gives as its `Fields`.
+///
+/// The shape is a list with one entry for each field, tagged with the field's name, or with its
+/// position in a body such as `Struct!(u64, String)`.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::ToFields;
+/// use cgp::prelude::*;
+///
+/// #[derive(HasFields)]
+/// pub struct Person {
+///     pub name: String,
+///     pub age: u8,
+/// }
+///
+/// let person = Person { name: "Ada".to_owned(), age: 36 };
+/// let _fields: Struct! { name: String, age: u8 } = person.to_fields();
+/// ```
+///
+/// The same type is `Product![Field<Symbol!("name"), String>, Field<Symbol!("age"), u8>]`.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/struct
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Struct(body: TokenStream) -> TokenStream {
@@ -871,32 +975,32 @@ pub fn Struct(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/**
-   The `Enum!` macro builds the type-level shape of an enum from the body of an
-   enum declaration: the same type that `#[derive(HasFields)]` gives as `Fields`.
-
-   Each variant becomes a `Field` entry keyed by the variant name as a `Symbol!`,
-   and the entries are chained into a `Sum!`. A variant's payload follows the
-   `Struct!` rules for its fields, so a unit variant carries `Nil` and a variant
-   with one positional field carries that field's type. An empty body is `Void`.
-
-   ## Example
-
-   Given the following shape definition:
-
-   ```rust,ignore
-   type Shape = Enum! { Circle(f64), Rectangle { width: f64, height: f64 } };
-   ```
-
-   The following type would be generated:
-
-   ```rust,ignore
-   type Shape = Sum![
-       Field<Symbol!("Circle"), f64>,
-       Field<Symbol!("Rectangle"), Struct! { width: f64, height: f64 }>,
-   ];
-   ```
-*/
+/// Build the shape of an enum from the body of its declaration: the type that
+/// `#[derive(HasFields)]` gives as its `Fields`.
+///
+/// The shape is a choice with one entry for each variant, tagged with the variant's name. A
+/// variant with one unnamed field holds that field's type, and any other holds the shape that
+/// [`Struct!`](macro@Struct) gives its fields.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::ToFields;
+/// use cgp::prelude::*;
+///
+/// #[derive(HasFields)]
+/// pub enum Shape {
+///     Circle(f64),
+///     Rectangle { width: f64, height: f64 },
+/// }
+///
+/// let shape = Shape::Rectangle { width: 2.0, height: 3.0 };
+/// let _fields: Enum! { Circle(f64), Rectangle { width: f64, height: f64 } } = shape.to_fields();
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/enum
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Enum(body: TokenStream) -> TokenStream {
@@ -905,9 +1009,31 @@ pub fn Enum(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/// A type-level path, used by CGP namespaces and by component lookups that are redirected along one.
+/// Build a path as a type, which leads a component lookup through namespaces and prefixes.
 ///
-/// See [`path`](https://contextgeneric.dev/docs/reference/macros/path).
+/// A segment in lowercase stands for its text, as a [`Symbol!`](macro@Symbol) does. Any other
+/// segment, and a primitive type such as `u32`, stands for the type that it names. The keys of
+/// [`delegate_components!`](macro@delegate_components) and [`cgp_namespace!`](macro@cgp_namespace)
+/// take such paths without the macro.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::base::types::PathCons;
+/// use cgp::core::field::types::Nil;
+/// use cgp::prelude::*;
+///
+/// pub struct GreeterComponent;
+///
+/// type Route = Path!(@app.GreeterComponent);
+///
+/// let _: PhantomData<Route> =
+///     PhantomData::<PathCons<Symbol!("app"), PathCons<GreeterComponent, Nil>>>;
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/macros/path
 #[proc_macro]
 #[allow(non_snake_case)]
 pub fn Path(body: TokenStream) -> TokenStream {
@@ -916,9 +1042,34 @@ pub fn Path(body: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate shared and mutable accessors for every field of a struct, keyed by type-level tags, which is what lets an implicit argument find a field.
+/// Give access to each field of a struct by its name, so that providers can read it.
 ///
-/// See [`derive_has_field`](https://contextgeneric.dev/docs/reference/derives/derive_has_field).
+/// The derive generates one `HasField` and one `HasFieldMut` impl for each field, with a tag such
+/// as `Symbol!("name")`, or `Index<0>` for an unnamed field. An `#[implicit]` argument and a
+/// getter trait read fields through these impls.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::prelude::*;
+///
+/// #[cgp_fn]
+/// pub fn greet(&self, #[implicit] name: &str) -> String {
+///     format!("Hello, {name}!")
+/// }
+///
+/// #[derive(HasField)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// let person = Person { name: "Ada".to_owned() };
+/// assert_eq!(person.greet(), "Hello, Ada!");
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_has_field
 #[proc_macro_derive(HasField)]
 pub fn derive_fields(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_has_field(item.into())
@@ -926,9 +1077,32 @@ pub fn derive_fields(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate a structural representation of a struct or enum and the conversions to and from it, exposing its whole field or variant list to generic code.
+/// Describe all fields of a struct, or all variants of an enum, as one type, with the conversions
+/// to and from it.
 ///
-/// See [`derive_has_fields`](https://contextgeneric.dev/docs/reference/derives/derive_has_fields).
+/// The type is the associated type `Fields` of the trait `HasFields`, and
+/// [`Struct!`](macro@Struct) and [`Enum!`](macro@Enum) write the same type. Generic code can go
+/// through it entry by entry, without knowing the struct or enum.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::{FromFields, ToFields};
+/// use cgp::prelude::*;
+///
+/// #[derive(Debug, PartialEq, HasFields)]
+/// pub struct Point {
+///     pub x: i32,
+///     pub y: i32,
+/// }
+///
+/// let fields: Struct! { x: i32, y: i32 } = Point { x: 1, y: 2 }.to_fields();
+/// assert_eq!(Point::from_fields(fields), Point { x: 1, y: 2 });
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_has_fields
 #[proc_macro_derive(HasFields)]
 pub fn derive_has_fields(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_has_fields(item.into())
@@ -936,9 +1110,34 @@ pub fn derive_has_fields(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate a builder that tracks in its own type which fields of a struct have been supplied, so an incomplete record cannot be finalized.
+/// Generate a builder for a struct, whose type records the fields that are set.
 ///
-/// See [`derive_build_field`](https://contextgeneric.dev/docs/reference/derives/derive_build_field).
+/// Its method `finalize_build` needs every field, so a missing one is a compile error.
+/// [`#[derive(CgpRecord)]`](macro@CgpRecord) and [`#[derive(CgpData)]`](macro@CgpData) include
+/// this derive.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
+/// use cgp::prelude::*;
+///
+/// #[derive(Debug, PartialEq, BuildField)]
+/// pub struct Point {
+///     pub x: i32,
+///     pub y: i32,
+/// }
+///
+/// let point = Point::builder()
+///     .build_field(PhantomData::<Symbol!("x")>, 1)
+///     .build_field(PhantomData::<Symbol!("y")>, 2)
+///     .finalize_build();
+/// assert_eq!(point, Point { x: 1, y: 2 });
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_build_field
 #[proc_macro_derive(BuildField)]
 pub fn derive_builder(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_build_field(item.into())
@@ -946,9 +1145,46 @@ pub fn derive_builder(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate an extractor that tracks in its own type which variants of an enum remain, so exhaustiveness is checked without a wildcard arm.
+/// Generate an extractor for an enum, which takes one variant at a time and records in its type
+/// which ones are left.
 ///
-/// See [`derive_extract_field`](https://contextgeneric.dev/docs/reference/derives/derive_extract_field).
+/// Once every variant was tried, nothing is left, so the compiler accepts the match without a
+/// wildcard. [`#[derive(CgpVariant)]`](macro@CgpVariant) and [`#[derive(CgpData)]`](macro@CgpData)
+/// include this derive.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::{ExtractField, FinalizeExtractResult, HasExtractor};
+/// use cgp::prelude::*;
+///
+/// #[derive(ExtractField)]
+/// pub enum Id {
+///     Number(u64),
+///     Name(String),
+/// }
+///
+/// fn describe(id: Id) -> String {
+///     match id.to_extractor().extract_field(PhantomData::<Symbol!("Number")>) {
+///         Ok(number) => format!("number {number}"),
+///         Err(rest) => {
+///             let name = rest
+///                 .extract_field(PhantomData::<Symbol!("Name")>)
+///                 .finalize_extract_result();
+///             format!("name {name}")
+///         }
+///     }
+/// }
+///
+/// assert_eq!(describe(Id::Number(7)), "number 7");
+/// assert_eq!(describe(Id::Name("Ada".to_owned())), "name Ada");
+/// ```
+///
+/// Each variant holds one unnamed field or none.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_extract_field
 #[proc_macro_derive(ExtractField)]
 pub fn derive_extractor(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_extract_field(item.into())
@@ -956,9 +1192,32 @@ pub fn derive_extractor(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Let generic code construct an enum variant selected by a type-level tag, without naming the variant or the enum.
+/// Let generic code build an enum from one of its variants, which a tag names.
 ///
-/// See [`derive_from_variant`](https://contextgeneric.dev/docs/reference/derives/derive_from_variant).
+/// [`#[derive(CgpVariant)]`](macro@CgpVariant) and [`#[derive(CgpData)]`](macro@CgpData) include
+/// this derive.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::traits::FromVariant;
+/// use cgp::prelude::*;
+///
+/// #[derive(Debug, PartialEq, FromVariant)]
+/// pub enum Id {
+///     Number(u64),
+///     Name(String),
+/// }
+///
+/// let id = Id::from_variant(PhantomData::<Symbol!("Number")>, 7);
+/// assert_eq!(id, Id::Number(7));
+/// ```
+///
+/// Each variant holds one unnamed field or none.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_from_variant
 #[proc_macro_derive(FromVariant)]
 pub fn derive_from_variant(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_from_variant(item.into())
@@ -966,9 +1225,39 @@ pub fn derive_from_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate a structural representation, constructors, and an extractor for an enum, as the variant half of the extensible-data derives.
+/// Make an enum extensible, so that generic code can build it, match it, and convert it to another
+/// enum.
 ///
-/// See [`derive_cgp_variant`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant).
+/// It is [`#[derive(CgpData)]`](macro@CgpData) for an enum alone, and includes
+/// [`#[derive(HasFields)]`](macro@HasFields), [`#[derive(FromVariant)]`](macro@FromVariant), and
+/// [`#[derive(ExtractField)]`](macro@ExtractField). The extractors use the wiring of the enum.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::impls::CanUpcast;
+/// use cgp::prelude::*;
+///
+/// #[derive(CgpVariant)]
+/// pub enum Id {
+///     Number(u64),
+/// }
+///
+/// #[derive(Debug, PartialEq, CgpVariant)]
+/// pub enum AnyId {
+///     Number(u64),
+///     Name(String),
+/// }
+///
+/// let id = Id::Number(7).upcast(PhantomData::<AnyId>);
+/// assert_eq!(id, AnyId::Number(7));
+/// ```
+///
+/// Each variant holds one unnamed field or none.
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_cgp_variant
 #[proc_macro_derive(CgpVariant)]
 pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_cgp_variant(item.into())
@@ -976,9 +1265,41 @@ pub fn derive_cgp_variant(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate field access, a structural representation, and a builder for a struct, as the record half of the extensible-data derives.
+/// Make a struct extensible, so that generic code can read its fields and build it field by field.
 ///
-/// See [`derive_cgp_record`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_record).
+/// It is [`#[derive(CgpData)]`](macro@CgpData) for a struct alone, and includes
+/// [`#[derive(HasField)]`](macro@HasField), [`#[derive(HasFields)]`](macro@HasFields), and
+/// [`#[derive(BuildField)]`](macro@BuildField). The partial records of a build use the wiring of
+/// the struct.
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::impls::CanBuildFrom;
+/// use cgp::core::field::traits::{BuildField, FinalizeBuild, HasBuilder};
+/// use cgp::prelude::*;
+///
+/// #[derive(CgpRecord)]
+/// pub struct Person {
+///     pub name: String,
+/// }
+///
+/// #[derive(Debug, PartialEq, CgpRecord)]
+/// pub struct Employee {
+///     pub name: String,
+///     pub id: u64,
+/// }
+///
+/// let employee = Employee::builder()
+///     .build_from(Person { name: "Ada".to_owned() })
+///     .build_field(PhantomData::<Symbol!("id")>, 7)
+///     .finalize_build();
+/// assert_eq!(employee, Employee { name: "Ada".to_owned(), id: 7 });
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_cgp_record
 #[proc_macro_derive(CgpRecord)]
 pub fn derive_cgp_record(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_cgp_record(item.into())
@@ -986,9 +1307,63 @@ pub fn derive_cgp_record(item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Generate structural access and the incremental building and extraction operations for a struct or enum, as the umbrella over the narrower derives.
+/// Make a struct or an enum extensible, so that generic code can read, build, match, and convert
+/// it.
 ///
-/// See [`derive_cgp_data`](https://contextgeneric.dev/docs/reference/derives/derive_cgp_data).
+/// On a struct, it is [`#[derive(CgpRecord)]`](macro@CgpRecord), and on an enum
+/// [`#[derive(CgpVariant)]`](macro@CgpVariant).
+///
+/// # Example
+///
+/// ```rust
+/// use cgp::core::field::impls::{CanBuildFrom, CanUpcast};
+/// use cgp::core::field::traits::{FinalizeBuild, HasBuilder};
+/// use cgp::prelude::*;
+///
+/// #[derive(CgpData)]
+/// pub struct Size {
+///     pub width: u32,
+///     pub height: u32,
+/// }
+///
+/// #[derive(CgpData)]
+/// pub struct Style {
+///     pub color: String,
+/// }
+///
+/// #[derive(CgpData)]
+/// pub struct Window {
+///     pub width: u32,
+///     pub height: u32,
+///     pub color: String,
+/// }
+///
+/// // A window takes its fields from two smaller structs.
+/// let window = Window::builder()
+///     .build_from(Size { width: 800, height: 600 })
+///     .build_from(Style { color: "blue".to_owned() })
+///     .finalize_build();
+/// assert_eq!((window.height, window.color.as_str()), (600, "blue"));
+///
+/// #[derive(CgpData)]
+/// pub enum Click {
+///     Pressed(u8),
+/// }
+///
+/// #[derive(Debug, PartialEq, CgpData)]
+/// pub enum Event {
+///     Pressed(u8),
+///     Closed,
+/// }
+///
+/// // An enum becomes one that has its variants and more.
+/// let event = Click::Pressed(1).upcast(PhantomData::<Event>);
+/// assert_eq!(event, Event::Pressed(1));
+/// ```
+///
+/// See the [reference].
+///
+/// [reference]: https://contextgeneric.dev/docs/reference/derives/derive_cgp_data
 #[proc_macro_derive(CgpData)]
 pub fn derive_cgp_data(item: TokenStream) -> TokenStream {
     cgp_macro_lib::derive_cgp_data(item.into())

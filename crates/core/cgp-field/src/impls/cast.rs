@@ -30,8 +30,7 @@ pub trait CanDowncast<Target> {
 /// back, so a value can be tried against a second target and a third.
 ///
 /// See
-/// [`CanDowncastFields`](https://contextgeneric.dev/docs/reference/traits/casting/can_downcast_fields)
-/// .
+/// [`CanDowncastFields`](https://contextgeneric.dev/docs/reference/traits/casting/can_downcast_fields).
 pub trait CanDowncastFields<Target> {
     /// The fields left when the target does not match.
     type Remainder;
@@ -76,12 +75,9 @@ where
     }
 }
 
-/// Extracts a target's fields from a source.
-pub trait FieldsExtractor<Source, Target> {
-    /// The source left when the target does not match.
+trait FieldsExtractor<Source, Target> {
     type Remainder;
 
-    /// Extracts the target from the source.
     fn extract_from(source: Source) -> Result<Target, Self::Remainder>;
 }
 

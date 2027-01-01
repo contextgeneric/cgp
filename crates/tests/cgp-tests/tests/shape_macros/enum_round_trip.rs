@@ -2,7 +2,7 @@
 //! `ToFields` and `FromFields`, and a value built by hand from `Either` and
 //! `Field` rebuilds the enum.
 //!
-//! See cgp-knowledge-base/cgp/implementation/entrypoints/enum.md.
+//! See cgp-knowledge-base/cgp/implementation/entrypoints/type_level_macros.md.
 
 use cgp::core::field::traits::{FromFields, ToFields};
 use cgp::core::field::types::{Cons, Either, Field, Nil};

@@ -27,7 +27,7 @@ snapshot_cgp_component! {
             __Context__: Hider<__Context__>,
         {
             fn hide(&self) {
-                __Context__::hide(self)
+                <__Context__ as Hider<__Context__>>::hide(self)
             }
         }
         #[doc(hidden)]
@@ -43,7 +43,9 @@ snapshot_cgp_component! {
             <__Provider__ as DelegateComponent<HiderComponent>>::Delegate: Hider<__Context__>,
         {
             fn hide(__context__: &__Context__) {
-                <__Provider__ as DelegateComponent<HiderComponent>>::Delegate::hide(__context__)
+                <<__Provider__ as DelegateComponent<
+                    HiderComponent,
+                >>::Delegate as Hider<__Context__>>::hide(__context__)
             }
         }
         ///Component marker for [`CanHide`].
@@ -54,7 +56,7 @@ snapshot_cgp_component! {
             __Context__: CanHide,
         {
             fn hide(__context__: &__Context__) {
-                __Context__::hide(__context__)
+                <__Context__ as CanHide>::hide(__context__)
             }
         }
         impl<__Context__> IsProviderFor<HiderComponent, __Context__, ()> for UseContext
@@ -69,7 +71,9 @@ snapshot_cgp_component! {
             <__Components__ as DelegateComponent<__Path__>>::Delegate: Hider<__Context__>,
         {
             fn hide(__context__: &__Context__) {
-                <__Components__ as DelegateComponent<__Path__>>::Delegate::hide(__context__)
+                <<__Components__ as DelegateComponent<
+                    __Path__,
+                >>::Delegate as Hider<__Context__>>::hide(__context__)
             }
         }
         impl<

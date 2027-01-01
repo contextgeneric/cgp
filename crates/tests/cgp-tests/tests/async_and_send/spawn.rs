@@ -15,21 +15,27 @@
 
 use core::convert::Infallible;
 use core::future::Future;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use cgp::core::error::ErrorTypeProviderComponent;
+use cgp::core::field::traits::HasField;
 use cgp::extra::run::{
     CanRun, CanSendRun, Runner, RunnerComponent, SendRunner, SendRunnerComponent,
 };
 use cgp::prelude::*;
 use futures::executor::block_on;
 
-// A dummy spawn function that has the same signature as tokio::spawn,
-// requiring the Future to implement Send + 'static.
-fn dummy_spawn<F>(_future: F)
+// A spawn function with the bounds of tokio::spawn, which require the Future to
+// implement Send + 'static. It runs the future on another thread, and returns
+// once the future is done, so that the test can observe its effect.
+fn dummy_spawn<F>(future: F)
 where
     F: Future + Send + 'static,
     F::Output: Send + 'static,
 {
+    thread::spawn(move || block_on(future)).join().unwrap();
 }
 
 // The abstract types and interfaces do not contain explicit Send bounds
@@ -116,23 +122,32 @@ where
 }
 
 #[cgp_new_provider]
-impl<Context> FooBarRunner<Context> for DummyRunFoobar
+impl<Context> FooBarRunner<Context> for CountRun
 where
-    Context: HasFooType + HasBarType + HasErrorType,
+    Context: HasFooType
+        + HasBarType
+        + HasErrorType
+        + HasField<Symbol!("run_count"), Value = Arc<AtomicUsize>>,
 {
     async fn run_foo_bar(
-        _context: &Context,
+        context: &Context,
         _foo: &Context::Foo,
         _bar: &Context::Bar,
     ) -> Result<(), Context::Error> {
+        context
+            .get_field(PhantomData)
+            .fetch_add(1, Ordering::SeqCst);
+
         Ok(())
     }
 }
 
 // An example App context that has Send-safe implementations
 
-#[derive(Clone)]
-pub struct App;
+#[derive(Clone, Default, HasField)]
+pub struct App {
+    pub run_count: Arc<AtomicUsize>,
+}
 
 pub struct ActionA;
 pub struct ActionB;
@@ -151,7 +166,7 @@ delegate_components! {
         BarFetcherComponent:
             DummyFetchBar,
         FooBarRunnerComponent:
-            DummyRunFoobar,
+            CountRun,
         RunnerComponent:
             UseDelegate<new AppRunnerComponents {
                 ActionA: RunWithFooBar,
@@ -171,8 +186,12 @@ impl SendRunner<App, ActionA> for App {
     }
 }
 
+// Property: a task that `SpawnAndRun<ActionA>` spawns has the effect of `run` with the code
+//   `ActionA`, once for each call.
 #[test]
 pub fn test_async_spawn() {
-    let app = App;
+    let app = App::default();
     block_on(app.run(PhantomData::<ActionB>)).unwrap();
+
+    assert_eq!(app.run_count.load(Ordering::SeqCst), 1);
 }
