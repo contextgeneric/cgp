@@ -77,14 +77,14 @@ pub mod loading {
     }
 }
 
-// Property: for all modules `m` with a `#[cgp_type]` trait and a glob import of a module `n`, where
-//   `n` has the module of a key with the name of the one in `m`, the trait compiles, and a path
-//   through that name in `m` is the key of the trait in `m`.
-// Inputs: an `n` of the same crate, one of another crate, and one around `m` whose trait has
-//   another name than the trait in `m`.
-// Concern: Rust refuses an import through a name that a macro wrote and that a glob brings in too.
-// Handled: the macro's import goes through a private module, which these globs do not bring in, or
-//   bring in under another name.
+// Property: for all modules `m` with a `#[cgp_type]` trait and a glob import that brings in another
+//   module with the name of the key's public one, the trait in `m` compiles. In `m`, that name
+//   leads to the key of the trait in `m`.
+// Inputs: a glob of a module of this crate, of a module of another crate, and of the module around
+//   `m`, whose trait has another name than the one in `m`.
+// Concern: Rust refuses an import through a macro's name that a glob brings in too.
+// Handled: the macro's imports go through the key's private module. The first two globs bring in no
+//   such module, and the third one brings it in under another name.
 #[test]
 fn a_glob_import_of_the_same_module_name_leaves_the_key_alone() {
     let item: <beside_another_module::App as beside_another_module::HasItemType>::Item = 1;

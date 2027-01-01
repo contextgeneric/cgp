@@ -30,10 +30,10 @@ delegate_components! {
     }
 }
 
-// Property: a key with the name of its type works as any other, by its own path and by the path of
-//   its short name.
-// Concern: the key and its short name have one name then, and clash in one module.
-// Handled: the short name stands in a module inside that of the key.
+// Property: a key with the name of its type binds the type like any other key, by its own path and
+//   by that of its short name.
+// Concern: the key and its short name then have one name, which one module cannot hold twice.
+// Handled: the short name stands in a module of its own, inside that of the key.
 #[test]
 fn a_key_can_have_the_name_of_its_type() {
     let by_key: <ByKey as HasScalarType>::Scalar = 1;

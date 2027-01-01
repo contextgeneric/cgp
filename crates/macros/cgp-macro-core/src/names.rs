@@ -55,9 +55,11 @@ pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
 }
 
 /// The name of the private module that declares the key of an abstract type: `__has_error_type` for
-/// the consumer trait `HasErrorType`. It always is an identifier, since no keyword begins with two
-/// underscores. It has the macro's span, since an editor would otherwise show the module at the
-/// trait's name.
+/// the consumer trait `HasErrorType`. Every result is an identifier, since no keyword begins with
+/// two underscores.
+///
+/// The name has the macro's span. With that of `consumer_trait`, an editor would show the module at
+/// the trait's name.
 pub fn private_key_module_ident(consumer_trait: &Ident) -> Ident {
     format_ident!("__{}", snake_case(consumer_trait))
 }

@@ -16,16 +16,16 @@ use crate::types::ident::IdentWithTypeGenerics;
 /// - **The public module** inside it, named after `provider_trait`, as `error_type_provider`. It
 ///   holds the key's `short_name`, which is the name of the abstract type. Neither module is
 ///   `#[doc(hidden)]`, because an editor does not offer to import an item that another crate hides.
-/// - **The re-export** of the key and of the public module beside the trait. Rust refuses an import
-///   through a name that a macro wrote when a glob import brings in the same name. The path here
-///   begins with the private module, which a glob of another module or crate does not bring in. The
-///   short name is left out. Otherwise, a bare `Error` beside the trait would be the key, and would
-///   hide a forgotten import of the abstract type.
+/// - **The re-exports** of the key and of the public module beside the trait. They go through the
+///   private module, which a glob import of another module or crate does not bring in. Rust refuses
+///   an import through a macro's name that a glob brings in too. The short name has no re-export.
+///   Otherwise, a bare `Error` beside the trait would be the key, and would hide a forgotten import
+///   of the abstract type.
 /// - **The key's marker,** which a `type` statement needs.
 ///
-/// `lint_levels` are those that the author sets on the trait and on its type. The private module
-/// takes them, for both modules, because their names repeat the author's, such as a lowercase one
-/// that the author allows.
+/// `lint_levels` are those that the author sets on the trait and on its type. They stand on the
+/// private module and hold for both, because the names inside repeat the author's, such as a
+/// lowercase one that the author allows.
 ///
 /// Errors: a `provider_trait` that gives no module name.
 pub fn type_key_items(
@@ -57,9 +57,9 @@ pub fn type_key_items(
     let short_name_doc =
         format!("The short name of [`{key_ident}`](super::{key_ident}), for a `type` statement.");
 
-    // The private module stands on the trait's name, so a clash with another item is reported
-    // there. Its tokens still count as the macro's. Otherwise, a lint would report them at the
-    // author's word.
+    // The private module stands on the trait's name, where a clash with another item is then
+    // reported. Its tokens still count as the macro's, or a lint would report them at the author's
+    // word.
     let mut key_module: ItemMod = override_item_span(
         Span::call_site().located_at(consumer_trait.span()),
         &parse_internal! {
