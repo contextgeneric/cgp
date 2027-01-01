@@ -31,6 +31,7 @@ fn rejects_a_path_that_names_no_component() {
 // Property: a table that checks nothing refuses a check attribute on a `type` statement, on either
 //   side of the keyword, and in a namespace.
 // Concern: the attributes in front of `type` join those of the key, and could be read and dropped.
+// Handled: the statement puts them in front of the key's own, which the table validates.
 #[test]
 fn rejects_an_attribute_that_the_table_does_not_support() {
     check_rejected(
@@ -58,6 +59,7 @@ fn rejects_an_attribute_that_the_table_does_not_support() {
 // Property: a check attribute in front of `type` and another one after it are two attributes on one
 //   key, as on an entry.
 // Concern: the two lists join, and one of them could replace the other.
+// Handled: the statement keeps every attribute of both, and the key then has two.
 #[test]
 fn rejects_a_check_attribute_on_each_side_of_the_keyword() {
     let message = "Expected at most one `#[check_params]` or `#[skip_check]` attribute";

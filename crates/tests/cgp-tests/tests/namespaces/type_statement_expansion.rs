@@ -15,6 +15,7 @@ use label_type_provider::Label;
 // Shows: the one impl of the entry `Label: UseType<String>`, with the guard that `Label` is the key
 // of an abstract type.
 // Concern: a namespace renders its entries apart from a table, and could leave the guard out.
+// Handled: both renderers take the generics of the impl, with the guard, from one function.
 snapshot_cgp_namespace! {
     cgp_namespace! {
         new LabelNamespace {

@@ -18,6 +18,8 @@ pub trait HasScalarType {
     type Scalar;
 }
 
+// Shows: the bound `HasScalarType` on the type of both traits, and as `__Type__: HasScalarType` on
+// the impls for `UseType` and `WithProvider`.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasTypes {

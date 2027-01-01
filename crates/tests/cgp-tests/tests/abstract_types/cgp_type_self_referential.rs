@@ -16,6 +16,8 @@ use core::ops::Mul;
 use cgp::prelude::*;
 use cgp_macro_test_util::snapshot_cgp_type;
 
+// Shows: on the impls for `UseType` and `WithProvider`, the bound of the type over `__Type__`,
+// which stands in place of `Self::Scalar` too.
 snapshot_cgp_type! {
     #[cgp_type]
     pub trait HasScalarType {

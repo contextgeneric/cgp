@@ -23,6 +23,8 @@ use cgp_macro_test_util::{snapshot_cgp_getter, snapshot_cgp_type};
 
 pub struct UseDelegate2<Components>(pub PhantomData<Components>);
 
+// Shows: for each `#[derive_delegate]`, the impls of a provider that looks the type up in its
+// table, `UseDelegate` by `I` and `UseDelegate2` by `(I, J)`.
 snapshot_cgp_type! {
     #[cgp_type(FooTypeProviderAt)]
     #[derive_delegate(UseDelegate<I>)]
