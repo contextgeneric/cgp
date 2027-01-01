@@ -40,7 +40,22 @@ pub fn pascal_case_ident(name: &Ident, remedy: &str) -> syn::Result<Ident> {
 ///
 /// Errors: a `provider_trait` whose snake case is no identifier, as `move` for `Move`.
 pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
-    let name: Vec<char> = provider_trait.unraw().to_string().chars().collect();
+    let mut ident: Ident = parse_str(&snake_case(provider_trait)).map_err(|_| {
+        Error::new(
+            provider_trait.span(),
+            format!(
+                "`{provider_trait}` gives no module name; give the provider trait another name"
+            ),
+        )
+    })?;
+    ident.set_span(provider_trait.span());
+
+    Ok(ident)
+}
+
+/// `name` in snake case, without `r#`: `http_type` for `HTTPType`.
+fn snake_case(name: &Ident) -> String {
+    let name: Vec<char> = name.unraw().to_string().chars().collect();
 
     // Whether a word starts at `index`: at a capital after a lowercase letter or a digit, and at
     // the last capital of a run, as the `T` of `HTTPType`, which a lowercase letter follows.
@@ -64,17 +79,7 @@ pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
         snake_case.extend(letter.to_lowercase());
     }
 
-    let mut ident: Ident = parse_str(&snake_case).map_err(|_| {
-        Error::new(
-            provider_trait.span(),
-            format!(
-                "`{provider_trait}` gives no module name; give the provider trait another name"
-            ),
-        )
-    })?;
-    ident.set_span(provider_trait.span());
-
-    Ok(ident)
+    snake_case
 }
 
 /// The name of a component's key: `GreeterComponent` for the provider trait `Greeter`.
