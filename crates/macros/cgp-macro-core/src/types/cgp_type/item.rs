@@ -1,5 +1,5 @@
 use syn::spanned::Spanned;
-use syn::{Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
+use syn::{Attribute, Error, Item, ItemImpl, ItemTrait, TraitItem, TraitItemType};
 
 use crate::exports::{TypeProvider, UseType, WithProvider};
 use crate::parse_internal;
@@ -27,11 +27,17 @@ impl ItemCgpType {
         }
 
         let consumer_trait = &self.item_component.consumer_trait;
+        let item_type = extract_item_type_from_trait(consumer_trait)?;
+        let attributes = consumer_trait.attrs.iter().chain(&item_type.attrs);
         let key_items = type_key_items(
             &self.item_component.provider_trait.ident,
             &consumer_trait.ident,
-            &extract_item_type_from_trait(consumer_trait)?.ident,
+            &item_type.ident,
             &self.item_component.args.component_name,
+            attributes
+                .filter(|attr| is_lint_level(attr))
+                .cloned()
+                .collect(),
         )?;
 
         let mut items = self.item_component.to_items_with_key(key_items)?;
@@ -146,4 +152,12 @@ pub fn extract_item_type_from_trait(consumer_trait: &ItemTrait) -> syn::Result<T
             "type trait should contain exactly one associated type item",
         )),
     }
+}
+
+/// Whether `attr` sets the level of a lint. `expect` is left out, since it warns on a copy of an
+/// item where the lint does not fire.
+fn is_lint_level(attr: &Attribute) -> bool {
+    ["allow", "warn", "deny", "forbid"]
+        .iter()
+        .any(|level| attr.path().is_ident(level))
 }

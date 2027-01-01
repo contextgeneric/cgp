@@ -1,5 +1,5 @@
 use proc_macro2::Span;
-use syn::{Ident, Item, ItemMod, parse_quote};
+use syn::{Attribute, Ident, Item, ItemMod, parse_quote};
 
 use crate::exports::IsTypeComponent;
 use crate::functions::override_item_span;
@@ -18,12 +18,16 @@ use crate::types::ident::IdentWithTypeGenerics;
 ///   `Error` there would be the key where the author forgot to import the abstract type.
 /// - **The key's marker,** which a `type` statement needs.
 ///
+/// `lint_levels` are the author's own for the trait and its type. They stand on the module, since
+/// its names repeat the author's, as one that the author allows to be in lowercase.
+///
 /// Errors: a `provider_trait` that gives no module name.
 pub fn type_key_items(
     provider_trait: &Ident,
     consumer_trait: &Ident,
     short_name: &Ident,
     key: &IdentWithTypeGenerics,
+    lint_levels: Vec<Attribute>,
 ) -> syn::Result<Vec<Item>> {
     let module = key_module_ident(provider_trait)?;
     let key_ident = &key.ident;
@@ -57,6 +61,7 @@ pub fn type_key_items(
     let module_doc =
         format!("The key of [`{consumer_trait}`], and its short name for a `type` statement.");
     key_module.attrs.push(parse_quote!(#[doc = #module_doc]));
+    key_module.attrs.extend(lint_levels);
 
     // The impl names the key by its short name, so that rustc counts the name as used. Its span is
     // the macro's, since an editor would otherwise find this path at the author's word.
