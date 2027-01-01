@@ -11,6 +11,8 @@ use crate::types::{FormattedArguments, IsImplemented, IsUnimplemented};
 /// crate can, and its own build then fails if the type ever implements `Error`.
 ///
 /// Property: for all T: Error, `<T as ErrorImplKind>::Kind == IsImplemented`.
+///
+/// See [`ErrorImplKind`](https://contextgeneric.dev/docs/reference/traits/error_impl_kind).
 pub trait ErrorImplKind {
     /// [`IsImplemented`] or [`IsUnimplemented`].
     type Kind;
@@ -32,6 +34,8 @@ impl ErrorImplKind for FormattedArguments<'_> {
 /// that crate can, and its own build then fails if the type ever implements `Display`.
 ///
 /// Property: for all T: Display, `<T as DisplayImplKind>::Kind == IsImplemented`.
+///
+/// See [`DisplayImplKind`](https://contextgeneric.dev/docs/reference/traits/display_impl_kind).
 pub trait DisplayImplKind {
     /// [`IsImplemented`] or [`IsUnimplemented`].
     type Kind;

@@ -47,10 +47,19 @@ use proc_macro::TokenStream;
 /// `#[cgp_component { name: GreeterComponent, provider: Greeter, context: __Context__ }]`.
 ///
 /// [`#[cgp_type]`](macro@cgp_type) defines a component for an abstract type, and
-/// [`#[cgp_getter]`](macro@cgp_getter) one for a getter. See the [reference] for the generated
-/// code and the attributes that the trait can carry.
+/// [`#[cgp_getter]`](macro@cgp_getter) one for a getter.
+///
+/// The trait can carry further attributes: [`#[extend]`][extend] and [`#[use_type]`][use_type] for
+/// its supertraits, [`#[prefix]`][prefix] for a path in a namespace, [`#[derive_dyn]`][derive_dyn]
+/// for a provider chosen at runtime, and [`#[derive_dispatch]`][derive_dispatch] for an enum. See
+/// the [reference] for the generated code.
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_component
+/// [extend]: https://contextgeneric.dev/docs/reference/attributes/extend
+/// [use_type]: https://contextgeneric.dev/docs/reference/attributes/use_type
+/// [prefix]: https://contextgeneric.dev/docs/reference/attributes/prefix
+/// [derive_dyn]: https://contextgeneric.dev/docs/reference/attributes/derive_dyn
+/// [derive_dispatch]: https://contextgeneric.dev/docs/reference/attributes/derive_dispatch
 #[proc_macro_attribute]
 pub fn cgp_component(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_component(attr.into(), item.into())
@@ -113,8 +122,8 @@ pub fn cgp_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// The argument names the provider, and `new` before the name also declares its struct. Inside the
 /// impl, `self` and `Self` are the context that uses the provider, and not the provider itself. An
-/// argument marked `#[implicit]` is read from the context's field of that name, and `#[uses(...)]`
-/// names the traits that the provider needs from the context.
+/// argument marked [`#[implicit]`][implicit] is read from the context's field of that name, and
+/// [`#[uses(...)]`][uses] names the traits that the provider needs from the context.
 ///
 /// # Example
 ///
@@ -154,9 +163,21 @@ pub fn cgp_provider(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// argument, the macro implements the consumer trait directly for one context, as in
 /// `#[cgp_impl(Self)] impl CanCalculateArea for Rectangle`.
 ///
-/// See the [reference] for the attributes that the impl can carry.
+/// The impl can carry further attributes: [`#[use_provider]`][use_provider] for an inner provider,
+/// [`#[use_type]`][use_type] for an abstract type, [`#[handle_error]`][handle_error] and
+/// [`#[handle_log]`][handle_log] for errors and logs, and [`#[default_impl]`][default_impl] for a
+/// default in a namespace.
+///
+/// See the [reference].
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_impl
+/// [implicit]: https://contextgeneric.dev/docs/reference/attributes/implicit
+/// [uses]: https://contextgeneric.dev/docs/reference/attributes/uses
+/// [use_provider]: https://contextgeneric.dev/docs/reference/attributes/use_provider
+/// [use_type]: https://contextgeneric.dev/docs/reference/attributes/use_type
+/// [handle_error]: https://contextgeneric.dev/docs/reference/attributes/handle_error
+/// [handle_log]: https://contextgeneric.dev/docs/reference/attributes/handle_log
+/// [default_impl]: https://contextgeneric.dev/docs/reference/attributes/default_impl
 #[proc_macro_attribute]
 pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_impl(attr.into(), item.into())
@@ -167,8 +188,9 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// Turn a function that calls builder steps into a composite builder step.
 ///
 /// A builder step is a function that adds a field to a record under construction, as
-/// [`#[cgp_fn]`](macro@cgp_fn) makes one with `#[builder(field => method)]`. `#[use_builder(...)]`
-/// declares the steps that the composite chains, and `#[finalize]` also finishes the build.
+/// [`#[cgp_fn]`](macro@cgp_fn) makes one with `#[builder(field => method)]`.
+/// [`#[use_builder(...)]`][use_builder] declares the steps that the composite chains, and
+/// [`#[finalize]`][finalize] also finishes the build.
 ///
 /// # Example
 ///
@@ -207,6 +229,8 @@ pub fn cgp_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// See the [reference].
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_builder
+/// [use_builder]: https://contextgeneric.dev/docs/reference/attributes/use_builder
+/// [finalize]: https://contextgeneric.dev/docs/reference/attributes/finalize
 #[proc_macro_attribute]
 pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_builder(attr.into(), item.into())
@@ -218,8 +242,8 @@ pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// The macro generates a trait with the function as its method, and one blanket impl. The trait
 /// has the function's name in PascalCase, unless the argument names it, as in
-/// `#[cgp_fn(CanCalculateArea)]`. An argument marked `#[implicit]` is read from the context's
-/// field of that name, and leaves the method's signature.
+/// `#[cgp_fn(CanCalculateArea)]`. An argument marked [`#[implicit]`][implicit] is read from the
+/// context's field of that name, and leaves the method's signature.
 ///
 /// # Example
 ///
@@ -249,9 +273,24 @@ pub fn cgp_builder(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// The default name can hide a trait of Rust's prelude: a function `send` gives a trait `Send`.
 /// Name the trait in such a case.
 ///
-/// See the [reference] for the attributes that the function can carry.
+/// The function can carry further attributes: [`#[uses]`][uses] and
+/// [`#[use_provider]`][use_provider] for what it needs, [`#[use_type]`][use_type] for an abstract
+/// type, [`#[handle_error]`][handle_error] and [`#[handle_log]`][handle_log] for errors and logs,
+/// and [`#[extend]`][extend], [`#[extend_where]`][extend_where], and
+/// [`#[impl_generics]`][impl_generics] for the generated trait and impl.
+///
+/// See the [reference].
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_fn
+/// [implicit]: https://contextgeneric.dev/docs/reference/attributes/implicit
+/// [uses]: https://contextgeneric.dev/docs/reference/attributes/uses
+/// [use_provider]: https://contextgeneric.dev/docs/reference/attributes/use_provider
+/// [use_type]: https://contextgeneric.dev/docs/reference/attributes/use_type
+/// [handle_error]: https://contextgeneric.dev/docs/reference/attributes/handle_error
+/// [handle_log]: https://contextgeneric.dev/docs/reference/attributes/handle_log
+/// [extend]: https://contextgeneric.dev/docs/reference/attributes/extend
+/// [extend_where]: https://contextgeneric.dev/docs/reference/attributes/extend_where
+/// [impl_generics]: https://contextgeneric.dev/docs/reference/attributes/impl_generics
 #[proc_macro_attribute]
 pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_fn(attr.into(), item.into())
@@ -317,9 +356,16 @@ pub fn cgp_fn(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// `orders_types::Amount<Quantity>` here. With `#[builder(field => method)]`, a public function
 /// also becomes a [builder step](https://contextgeneric.dev/docs/reference/attributes/builder).
 ///
+/// The module takes the attributes of [`#[cgp_fn]`](macro@cgp_fn), and [`#[generics]`][generics]
+/// for a parameter of every item. In the module, [`#[bounds]`][bounds] promises a trait on one of
+/// its types. Code outside opens such a type with [`#[use_type]` and `open`][use_type_open].
+///
 /// See the [reference].
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_module
+/// [generics]: https://contextgeneric.dev/docs/reference/attributes/generics
+/// [bounds]: https://contextgeneric.dev/docs/reference/attributes/bounds
+/// [use_type_open]: https://contextgeneric.dev/docs/reference/attributes/use_type_open
 #[proc_macro_attribute]
 pub fn cgp_module(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_module(attr.into(), item.into())

@@ -12,4 +12,6 @@ pub trait HasRuntimeType {
 }
 
 /// The runtime type a context chooses.
+///
+/// See [`HasRuntimeType`](https://contextgeneric.dev/docs/reference/components/has_runtime_type).
 pub type RuntimeOf<Context> = <Context as HasRuntimeType>::Runtime;

@@ -11,6 +11,8 @@ use crate::{LogSite, LogValue};
 /// and site records nothing.
 ///
 /// Its path in `DefaultNamespace` is `@cgp.core.log.filter`.
+///
+/// See [`CanFilterLog`](https://contextgeneric.dev/docs/reference/components/can_filter_log).
 #[cgp_component(LogFilter)]
 #[prefix(@cgp.core.log.filter in DefaultNamespace)]
 pub trait CanFilterLog<Level> {
@@ -25,6 +27,9 @@ pub trait CanFilterLog<Level> {
 ///
 /// A backend names `COMMON_LOG_KEYS` without a context value, and asks for the values from a call
 /// with a receiver. Its path in `DefaultNamespace` is `@cgp.core.log.fields`.
+///
+/// See
+/// [`HasCommonLogFields`](https://contextgeneric.dev/docs/reference/components/has_common_log_fields).
 #[cgp_component(CommonLogFieldsGetter)]
 #[prefix(@cgp.core.log.fields in DefaultNamespace)]
 pub trait HasCommonLogFields {

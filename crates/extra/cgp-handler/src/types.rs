@@ -1,6 +1,8 @@
 use core::marker::PhantomData;
 
 /// A code tag for a computation that takes no code.
+///
+/// See [the handler components](https://contextgeneric.dev/docs/reference/handlers/components).
 #[allow(non_upper_case_globals)]
 pub const NoCode: PhantomData<()> = PhantomData;
 

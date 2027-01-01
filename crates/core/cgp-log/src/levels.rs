@@ -1,20 +1,30 @@
 /// The TRACE level, as a type that wiring can dispatch on.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelTrace;
 
 /// The DEBUG level, as a type that wiring can dispatch on.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelDebug;
 
 /// The INFO level, as a type that wiring can dispatch on.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelInfo;
 
 /// The WARN level, as a type that wiring can dispatch on.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelWarn;
 
 /// The ERROR level, as a type that wiring can dispatch on.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LevelError;
 
@@ -26,6 +36,8 @@ pub struct LevelError;
 /// The derived order puts `Trace` lowest and `Error` highest, since the variants are declared from
 /// the least to the most severe. `log::Level` and `tracing::Level` order their levels the other
 /// way, with the more verbose level greater.
+///
+/// See [the log levels](https://contextgeneric.dev/docs/reference/types/log_levels).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AnyLogLevel {
     /// The TRACE level.

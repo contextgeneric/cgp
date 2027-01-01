@@ -7,6 +7,9 @@ use cgp_handler::{AsyncComputer, AsyncComputerComponent, Computer, ComputerCompo
 use crate::DispatchMatchers;
 
 /// Matches a mutably borrowed value's variant with handlers.
+///
+/// See
+/// [`MatchWithHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_handlers).
 pub struct MatchWithHandlersMut<Handlers>(pub PhantomData<Handlers>);
 
 #[cgp_provider]

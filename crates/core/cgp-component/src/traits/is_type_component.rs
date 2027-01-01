@@ -7,6 +7,8 @@ use core::marker::PhantomData;
 ///
 /// Property: for every `K: IsTypeComponent` and every `T` that meets the bound of the abstract
 /// type, `UseType<T>` provides `K`.
+///
+/// See [`IsTypeComponent`](https://contextgeneric.dev/docs/reference/traits/is_type_component).
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not the key of an abstract type",
     label = "expected a key that `#[cgp_type]` generates"
@@ -18,4 +20,6 @@ pub trait IsTypeComponent {}
 /// The bound `TypeKey<K>: Sized` refuses every wrong key in the statement itself, because Rust
 /// checks that each type in a bound is well formed. Rust does not check a plain
 /// `K: IsTypeComponent` on an impl when `K` names a parameter of that impl.
+///
+/// See [`IsTypeComponent`](https://contextgeneric.dev/docs/reference/traits/is_type_component).
 pub struct TypeKey<K: IsTypeComponent>(pub PhantomData<K>);

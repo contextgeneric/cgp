@@ -7,6 +7,8 @@ use core::fmt::{self, Arguments, Debug};
 /// [`ErrorImplKind`](crate::traits::ErrorImplKind) and
 /// [`DisplayImplKind`](crate::traits::DisplayImplKind), so an impl of `Display` or `Error` for it
 /// would make those declarations overlap the kind traits' blanket impls.
+///
+/// See [`FormattedArguments`](https://contextgeneric.dev/docs/reference/types/formatted_arguments).
 pub struct FormattedArguments<'a> {
     /// The message.
     pub arguments: Arguments<'a>,

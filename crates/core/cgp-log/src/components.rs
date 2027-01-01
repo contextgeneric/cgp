@@ -12,6 +12,8 @@ use cgp_macro::cgp_component;
 /// `log_enabled` (in `cgp-log-extra`) returned `true` at the same level and site, `log` records
 /// only what the backend's own filters admit; a backend configured to recheck keeps this without
 /// the `log_enabled` call.
+///
+/// See [`CanLog`](https://contextgeneric.dev/docs/reference/components/can_log).
 #[cgp_component(Logger)]
 #[prefix(@cgp.core.log.logger in DefaultNamespace)]
 pub trait CanLog<Level, Detail> {
@@ -28,6 +30,9 @@ pub trait CanLog<Level, Detail> {
 ///
 /// Property (assumed from the libraries' own entry points): the law of [`CanLog`], for
 /// `log_with_context` in place of `log`.
+///
+/// See
+/// [`CanLogWithContext`](https://contextgeneric.dev/docs/reference/components/can_log_with_context).
 #[cgp_component(LoggerWithContext)]
 #[prefix(@cgp.core.log.logger in DefaultNamespace)]
 pub trait CanLogWithContext<Level, Detail> {
