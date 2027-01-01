@@ -15,4 +15,6 @@ pub trait HasType<Tag> {
 impl IsTypeComponent for TypeProviderComponent {}
 
 /// The type a context chooses for a tag.
+///
+/// See [`HasType`](https://contextgeneric.dev/docs/reference/components/has_type).
 pub type TypeOf<Context, Tag> = <Context as HasType<Tag>>::Type;

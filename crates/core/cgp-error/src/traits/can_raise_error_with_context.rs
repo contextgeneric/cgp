@@ -13,7 +13,8 @@ use crate::traits::has_error_type::HasErrorType;
 /// [`RaiseErrorWithoutContext`](crate::RaiseErrorWithoutContext) does the same beside raisers of
 /// the program's own. In `DefaultNamespace`, both components stand at `@cgp.core.error.raiser`.
 ///
-/// See [`CanRaiseError`](https://contextgeneric.dev/docs/reference/components/can_raise_error).
+/// See
+/// [`CanRaiseErrorWithContext`](https://contextgeneric.dev/docs/reference/components/can_raise_error_with_context).
 #[cgp_component(ErrorRaiserWithContext)]
 #[prefix(@cgp.core.error.raiser in DefaultNamespace)]
 #[derive_delegate(UseDelegate<SourceError>)]

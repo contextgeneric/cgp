@@ -2,6 +2,8 @@ use crate::traits::MapType;
 use crate::types::Void;
 
 /// Maps a type to itself.
+///
+/// See [`MapType`](https://contextgeneric.dev/docs/reference/traits/type-level/map_type).
 pub struct IsPresent;
 
 impl MapType for IsPresent {
@@ -9,6 +11,8 @@ impl MapType for IsPresent {
 }
 
 /// Maps a type to `()`.
+///
+/// See [`MapType`](https://contextgeneric.dev/docs/reference/traits/type-level/map_type).
 pub struct IsNothing;
 
 impl MapType for IsNothing {
@@ -16,6 +20,8 @@ impl MapType for IsNothing {
 }
 
 /// Maps a type to [`Void`].
+///
+/// See [`MapType`](https://contextgeneric.dev/docs/reference/traits/type-level/map_type).
 pub struct IsVoid;
 
 impl MapType for IsVoid {
@@ -23,6 +29,8 @@ impl MapType for IsVoid {
 }
 
 /// Maps a type to `Option<T>`.
+///
+/// See [`MapType`](https://contextgeneric.dev/docs/reference/traits/type-level/map_type).
 pub struct IsOptional;
 
 impl MapType for IsOptional {

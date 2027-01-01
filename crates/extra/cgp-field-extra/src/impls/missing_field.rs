@@ -6,6 +6,9 @@ use core::fmt::{self, Display, Formatter};
 ///
 /// The type is `#[non_exhaustive]`, so a field added later does not break another crate. Such a
 /// crate builds the value with [`new`](Self::new), and matches it with a `..`.
+///
+/// See
+/// [`FinalizeOptional`](https://contextgeneric.dev/docs/reference/traits/optional/finalize_optional).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct MissingField {

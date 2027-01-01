@@ -8,6 +8,8 @@ use core::num::{
 
 /// A value of a type `cgp-log-extra` does not know, which a backend may recognise by downcasting
 /// it and otherwise records through `Display`.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 pub trait LogAny: Any + Display {
     /// The value as `&dyn Any`, for a backend to downcast.
     fn as_any(&self) -> &dyn Any;
@@ -23,6 +25,8 @@ impl<T: Any + Display> LogAny for T {
 ///
 /// `#[non_exhaustive]` makes a backend in another crate keep a fallback arm, so a variant added
 /// later does not break it.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 #[derive(Clone, Copy)]
 #[non_exhaustive]
 pub enum LogPrimitive<'a> {
@@ -83,6 +87,8 @@ impl Debug for LogPrimitive<'_> {
 ///
 /// Its `Display` supertrait lets a backend record any value as text, such as in the fallback arm
 /// that `#[non_exhaustive]` requires of a backend in another crate.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 pub trait LogValue: Display {
     /// The value as one of the kinds every backend records.
     fn log_value(&self) -> LogPrimitive<'_>;
@@ -203,6 +209,8 @@ impl<T: LogValue> LogValue for Wrapping<T> {
 }
 
 /// Records a value through `Display`, as `tracing`'s `%value`.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogDisplay<T>(pub T);
 
@@ -219,6 +227,8 @@ impl<T: Display> LogValue for LogDisplay<T> {
 }
 
 /// Records a value through `Debug`, as `tracing`'s `?value`.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogDebug<T>(pub T);
 
@@ -237,6 +247,8 @@ impl<T: Debug> LogValue for LogDebug<T> {
 
 /// Records the value it holds, or nothing when it holds `None`, as `tracing` records an
 /// `Option`. `Option` itself cannot implement `LogValue`, which requires `Display`.
+///
+/// See [`LogValue`](https://contextgeneric.dev/docs/reference/traits/log_value).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogOption<T>(pub Option<T>);
 

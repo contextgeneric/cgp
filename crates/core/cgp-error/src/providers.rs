@@ -7,6 +7,9 @@ use crate::{
 
 /// Serves a raise made with a receiver through the context's own `CanRaiseError`, discarding the
 /// context, for a context whose raisers do not read it.
+///
+/// See
+/// [`RaiseErrorWithoutContext`](https://contextgeneric.dev/docs/reference/providers/error/raise_error_without_context).
 pub struct RaiseErrorWithoutContext;
 
 #[cgp_impl(RaiseErrorWithoutContext)]
@@ -20,6 +23,9 @@ impl<SourceError> ErrorRaiserWithContext<SourceError> {
 
 /// Serves a wrap made with a receiver through the context's own `CanWrapError`, discarding the
 /// context, for a context whose wrappers do not read it.
+///
+/// See
+/// [`WrapErrorWithoutContext`](https://contextgeneric.dev/docs/reference/providers/error/wrap_error_without_context).
 pub struct WrapErrorWithoutContext;
 
 #[cgp_impl(WrapErrorWithoutContext)]

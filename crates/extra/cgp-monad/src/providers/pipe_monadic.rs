@@ -44,6 +44,8 @@ delegate_components! {
 }
 
 /// Maps each provider to a [`TryPromote`] wrapper.
+///
+/// See [`PipeMonadic`](https://contextgeneric.dev/docs/reference/providers/monad/pipe_monadic).
 pub struct TryPromoteProviders;
 
 impl MapType for TryPromoteProviders {

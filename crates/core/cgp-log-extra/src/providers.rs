@@ -7,6 +7,9 @@ use crate::{
 };
 
 /// Gives an empty set of common fields, for a context without them.
+///
+/// See
+/// [`NoCommonLogFields`](https://contextgeneric.dev/docs/reference/providers/log/no_common_log_fields).
 pub struct NoCommonLogFields;
 
 #[cgp_impl(NoCommonLogFields)]
@@ -27,6 +30,8 @@ impl<Level> LogFilter<Level> {
 
 /// Admits every log call, for a context whose logger filters for itself, such as a user's own
 /// backend or a library backend wired to recheck.
+///
+/// See [`EnableLog`](https://contextgeneric.dev/docs/reference/providers/log/enable_log).
 pub struct EnableLog;
 
 #[cgp_impl(EnableLog)]

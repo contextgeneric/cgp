@@ -13,7 +13,8 @@ use crate::traits::HasErrorType;
 /// [`WrapErrorWithoutContext`](crate::WrapErrorWithoutContext) does the same beside wrappers of
 /// the program's own. In `DefaultNamespace`, both components stand at `@cgp.core.error.wrapper`.
 ///
-/// See [`CanWrapError`](https://contextgeneric.dev/docs/reference/components/can_wrap_error).
+/// See
+/// [`CanWrapErrorWithContext`](https://contextgeneric.dev/docs/reference/components/can_wrap_error_with_context).
 #[cgp_component(ErrorWrapperWithContext)]
 #[prefix(@cgp.core.error.wrapper in DefaultNamespace)]
 #[derive_delegate(UseDelegate<Detail>)]

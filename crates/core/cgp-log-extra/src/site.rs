@@ -3,6 +3,8 @@
 ///
 /// The site holds only constants: a backend that keeps state per call site keys it by the site's
 /// address in a map of its own.
+///
+/// See [`LogEvent`](https://contextgeneric.dev/docs/reference/types/log_event).
 #[derive(Debug)]
 pub struct LogSite {
     /// The call's target, the module path unless the call names another.

@@ -6,6 +6,8 @@ use crate::LogValue;
 ///
 /// Invariant: `self.keys.len() == self.values.len()`; `new` establishes it, and every route leaves
 /// both slices unchanged afterwards.
+///
+/// See [`LogEvent`](https://contextgeneric.dev/docs/reference/types/log_event).
 #[derive(Clone, Copy)]
 pub struct LogFields<'a> {
     keys: &'a [&'static str],

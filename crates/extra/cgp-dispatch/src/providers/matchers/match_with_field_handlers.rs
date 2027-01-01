@@ -30,12 +30,21 @@ pub type MatchWithValueHandlers<Provider = UseContext> =
 /// Matches a borrowed value with field handlers.
 ///
 /// `PromoteRef<MatchWithFieldHandlersRef<Provider>>` serves the components that take a reference.
+///
+/// See
+/// [`MatchWithFieldHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_field_handlers).
 pub struct MatchWithFieldHandlersRef<Provider = UseContext>(pub PhantomData<Provider>);
 
 /// Matches a borrowed value with value handlers.
+///
+/// See
+/// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers).
 pub struct MatchWithValueHandlersRef<Provider = UseContext>(pub PhantomData<Provider>);
 
 /// Matches a mutably borrowed value with value handlers.
+///
+/// See
+/// [`MatchWithValueHandlers`](https://contextgeneric.dev/docs/reference/providers/dispatch/match_with_value_handlers).
 pub struct MatchWithValueHandlersMut<Provider = UseContext>(pub PhantomData<Provider>);
 
 delegate_components! {

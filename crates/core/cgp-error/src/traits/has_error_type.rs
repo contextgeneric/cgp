@@ -15,4 +15,6 @@ pub trait HasErrorType {
 }
 
 /// The error type a context chooses.
+///
+/// See [`HasErrorType`](https://contextgeneric.dev/docs/reference/components/has_error_type).
 pub type ErrorOf<Context> = <Context as HasErrorType>::Error;

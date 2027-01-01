@@ -24,6 +24,8 @@ pub struct DisplayError;
 /// Formats a value of the kind `Kind` as a `String`, for [`DisplayError`].
 ///
 /// A displayable value gives its `Display` text, and a formatted message its own text.
+///
+/// See [`DisplayError`](https://contextgeneric.dev/docs/reference/providers/error/display_error).
 pub trait IntoDisplayString<Kind> {
     /// The value's text.
     fn into_display_string(self) -> String;
