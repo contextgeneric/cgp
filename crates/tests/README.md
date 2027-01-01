@@ -105,7 +105,7 @@ per part of the macros it checks:
   parameters, the trait's bounds rewritten for a variant's payload, the rejections of
   `validate_dispatch` in each dispatch macro's wording, and a plain trait's records, specification,
   walks, and blanket impl.
-- `type_statement_guard` for the component that the guard of a `type Key = Type;` statement asks,
+- `type_statement_guard` for the component that the guard of a `type Key = Type;` statement is on,
   over each kind of key.
 - `replace_self` for the visitor that writes the context in place of `Self`, over a context of each
   kind of type.

@@ -72,8 +72,8 @@ impl EvalDelegateEntries for TypeDelegateStatement {
     }
 }
 
-/// The bound `TypeKey<Component>: Sized`, by which the component of `key` has to be the key of an
-/// abstract type. The doc of `TypeKey` in `cgp-component` has the reason for this form.
+/// The bound `TypeKey<Component>: Sized`, which holds only when the component of `key` is the key
+/// of an abstract type. The doc of `TypeKey` in `cgp-component` gives the reason for this form.
 ///
 /// The compiler reports a wrong key at the path of the bound, `::core::marker::Sized`. The path
 /// begins at the empty place [before](place_before) the component and ends at the one

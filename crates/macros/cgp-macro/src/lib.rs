@@ -633,10 +633,10 @@ pub fn check_components(body: TokenStream) -> TokenStream {
 /// Wire a context as [`delegate_components!`](macro@delegate_components) does, and check each
 /// entry as [`check_components!`](macro@check_components) does.
 ///
-/// The macro suits a first context and simple tables. It checks only the entries that give a
-/// component a provider and the `type` statements, and leaves paths, redirects, `open` statements,
-/// and namespaces unchecked.
-/// Write the two macros apart for those, and for a table that contexts use as a provider.
+/// The macro suits a first context and simple tables. It checks only `type` statements and the
+/// entries that give a component a provider, so paths, redirects, `open` statements, and namespaces
+/// stay unchecked. Write the two macros apart for those, and for a table that contexts use as a
+/// provider.
 ///
 /// # Example
 ///
@@ -685,9 +685,9 @@ pub fn delegate_and_check_components(body: TokenStream) -> TokenStream {
 ///
 /// The trait has that type as its only item. The provider trait of `type Quantity` is called
 /// `QuantityTypeProvider`, unless the argument names it, so the key is
-/// `QuantityTypeProviderComponent`. The macro also gives the key the short name `Quantity`, in the
-/// module `quantity_type_provider`, and a context binds its own type to that name with a `type`
-/// statement. Generic code imports the abstract type with
+/// `QuantityTypeProviderComponent`. The key also has the short name `Quantity`, in the module
+/// `quantity_type_provider` that the macro writes. A context binds its own type to that name with a
+/// `type` statement, and generic code imports the abstract type with
 /// `#[use_type(HasQuantityType.Quantity)]`.
 ///
 /// # Example

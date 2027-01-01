@@ -12,8 +12,7 @@ use quote::{ToTokens, quote};
 use syn::{parse_quote, parse2};
 
 /// Asserts that the statement `type #key = T;` gives one entry for each of `components`, in their
-/// order, and that the guard of each entry asks whether that component is the key of an abstract
-/// type.
+/// order, and that the guard of each entry is on that component.
 #[track_caller]
 fn check_guards(key: TokenStream, components: &[TokenStream]) {
     let statement: TypeDelegateStatement = parse2(quote!(type #key = T;)).unwrap();
@@ -33,10 +32,10 @@ fn check_guards(key: TokenStream, components: &[TokenStream]) {
     assert_eq!(guards, expected, "the guards of `type {key} = T;`");
 }
 
-// Property: for a key without a path, the guard asks the key itself, with its arguments.
+// Property: for a key without an `@`-path, the guard is on the key itself, with its arguments.
 // Inputs: a name, a path through a module, an argument, and a parameter.
 #[test]
-fn a_plain_key_is_asked_itself() {
+fn a_plain_key_is_guarded() {
     check_guards(quote!(Label), &[quote!(Label)]);
     check_guards(
         quote!(label_type_provider::Label),
@@ -46,32 +45,32 @@ fn a_plain_key_is_asked_itself() {
     check_guards(quote!(<Tag> Value<Tag>), &[quote!(Value<Tag>)]);
 }
 
-// Property: each key of a list has a guard of its own, which asks that key.
+// Property: each key of a list has a guard of its own.
 // Concern: one guard for the whole list would let a wrong key beside a right one compile.
 // Handled: each evaluated key names its own component, and the statement guards each of them.
 #[test]
-fn each_key_of_a_list_is_asked() {
+fn each_key_of_a_list_is_guarded() {
     check_guards(
         quote!([Width, <Tag> Value<Tag>, height::Height]),
         &[quote!(Width), quote!(Value<Tag>), quote!(height::Height)],
     );
 }
 
-// Property: for an `@`-path, the guard asks the first segment that is a type. The names in front of
-//   it lead to the component, and the segments behind it are arguments of its trait.
+// Property: for an `@`-path, the guard is on the first segment that is a type. The names in front
+//   of it lead to the component, and the segments behind it are arguments of its trait.
 // Inputs: a key at the end, one with arguments behind it, and one at the start, as under `open`.
 #[test]
-fn the_first_type_of_a_path_is_asked() {
+fn the_first_type_of_a_path_is_guarded() {
     check_guards(quote!(@app.size.Depth), &[quote!(Depth)]);
     check_guards(quote!(@app.Label.u32.Meters), &[quote!(Label)]);
     check_guards(quote!(@Label.<T> Vec<T>), &[quote!(Label)]);
 }
 
-// Property: each path that a group stands for has a guard of its own, which asks the first type of
-//   that path.
+// Property: each path that a group stands for has a guard of its own, on the first type of that
+//   path.
 // Inputs: a group of keys, with a longer path in it, and a group of arguments behind one key.
 #[test]
-fn each_path_of_a_group_is_asked() {
+fn each_path_of_a_group_is_guarded() {
     check_guards(
         quote!(@app.{Width, size.Depth.u8}),
         &[quote!(Width), quote!(Depth)],

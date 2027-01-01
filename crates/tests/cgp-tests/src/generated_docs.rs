@@ -141,7 +141,7 @@ pub trait CanValidate {
     fn validate(#[dispatch] &self) -> Result<(), Error>;
 }
 
-/// An abstract type, whose key, the module that holds it, and its short name the macro documents.
+/// An abstract type. The macro documents its key, the module of the key, and the short name.
 #[cgp_type]
 pub trait HasProbeType {
     /// The probe type.

@@ -111,8 +111,8 @@ impl ValidateAttributes for DelegateStatement {
 
 impl ValidateAttributes for DelegateEntries {
     fn validate_attributes(&self) -> syn::Result<()> {
-        // No key of a statement supports attributes, so reject any rather than silently
-        // discarding them.
+        // In a table without checks, the key of a statement cannot have attributes. Reject any
+        // instead of discarding it silently.
         for statement in &self.statements {
             statement.validate_attributes()?;
         }

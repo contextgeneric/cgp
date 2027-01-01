@@ -68,8 +68,8 @@ fn a_statement_binds_a_type_by_each_name_of_a_key() {
     has_types::<App>();
 }
 
-// Property: a statement binds a type for the arguments of its key, and for every argument when the
-//   key has parameters, which the type may use.
+// Property: a statement binds a type for the arguments of its key. When the key has parameters, it
+//   binds the type for every argument, and the type may use the parameters.
 #[test]
 fn a_statement_binds_a_type_by_a_key_with_arguments_or_parameters() {
     use value_type_at_provider::Value;

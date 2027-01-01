@@ -20,8 +20,7 @@ pub enum DelegateKey {
 }
 
 impl DelegateKey {
-    /// The attributes in front of the key. Those of the elements of an array key are not among
-    /// them.
+    /// The attributes in front of the key, without those on the elements of an array key.
     pub fn attributes_mut(&mut self) -> &mut Vec<Attribute> {
         match self {
             Self::Single(key) => &mut key.attributes,

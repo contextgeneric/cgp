@@ -9,8 +9,8 @@ use crate::types::delegate_component::{
 };
 use crate::types::keywords::{Namespace, Open};
 
-/// A leading table statement — `namespace`, `open`, `for`, or `type` — all of which
-/// lower into the same flat entry list as ordinary mappings.
+/// A leading table statement: `namespace`, `open`, `for`, or `type`. Each one lowers into the same
+/// flat entry list as the ordinary mappings.
 #[derive(Debug, Clone)]
 pub enum DelegateStatement {
     /// A `namespace` statement.
@@ -24,8 +24,8 @@ pub enum DelegateStatement {
 }
 
 impl DelegateStatement {
-    /// Returns whether the input begins with a statement keyword, so all leading
-    /// statements are consumed before the mappings.
+    /// Returns whether the input begins with a statement, so all leading statements are
+    /// consumed before the mappings.
     pub fn peek_statement(input: ParseStream) -> bool {
         input.peek_keyword::<Namespace>()
             || input.peek_keyword::<Open>()
@@ -76,8 +76,8 @@ impl EvalDelegateEntries for DelegateStatement {
 impl ExtractInnerDelegateTables for DelegateStatement {
     fn extract_inner_tables(&self) -> Vec<InnerDelegateTable> {
         match self {
-            // `namespace` and `open` carry no values, and the value of `type` is a plain type, so
-            // none of them can open a table.
+            // `namespace` and `open` carry no values, and the value of `type` is a plain type.
+            // None of them can open a table.
             Self::Namespace(_) | Self::Open(_) | Self::Type(_) => Vec::new(),
             Self::For(statement) => statement.extract_inner_tables(),
         }

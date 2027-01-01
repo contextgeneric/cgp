@@ -10,16 +10,17 @@ use crate::types::ident::IdentWithTypeGenerics;
 
 /// The items that `#[cgp_type]` writes in place of the key's struct:
 ///
-/// - **The inner module,** named after `provider_trait`, with the key and its `short_name`, the
-///   name of the abstract type. It declares the key itself, since a path through `super` does not
-///   reach a trait in a function's body, as in a doctest. It is not `#[doc(hidden)]`, since an
-///   editor does not offer to import an item that another crate hides.
-/// - **The re-export of the key** beside the trait. It leaves the short name out, since a bare
-///   `Error` there would be the key where the author forgot to import the abstract type.
+/// - **The inner module,** named after `provider_trait`. It holds the key and its `short_name`,
+///   which is the name of the abstract type. The module declares the key itself, because a path
+///   through `super` does not reach a trait in a function's body, as in a doctest. It is not
+///   `#[doc(hidden)]`, because an editor does not offer to import an item that another crate hides.
+/// - **The re-export of the key** beside the trait. It leaves the short name out. Otherwise, a bare
+///   `Error` beside the trait would be the key, and would hide a forgotten import of the abstract
+///   type.
 /// - **The key's marker,** which a `type` statement needs.
 ///
-/// `lint_levels` are the author's own for the trait and its type. They stand on the module, since
-/// its names repeat the author's, as one that the author allows to be in lowercase.
+/// `lint_levels` are those that the author sets on the trait and on its type. The module takes them
+/// because its names repeat the author's, such as a lowercase one that the author allows.
 ///
 /// Errors: a `provider_trait` that gives no module name.
 pub fn type_key_items(
@@ -45,8 +46,8 @@ pub fn type_key_items(
     let short_name_doc = format!("The short name of [`{key_ident}`], for a `type` statement.");
 
     // The module stands on the provider's name, so a clash with another item is reported there. Its
-    // tokens still count as the macro's, or `unreachable_pub` would blame the author's word for the
-    // module's `pub`.
+    // tokens still count as the macro's. Otherwise, `unreachable_pub` would report the module's
+    // `pub` at the author's word.
     let mut key_module: ItemMod = override_item_span(
         Span::call_site().located_at(provider_trait.span()),
         &parse_internal! {
@@ -63,8 +64,8 @@ pub fn type_key_items(
     key_module.attrs.push(parse_quote!(#[doc = #module_doc]));
     key_module.attrs.extend(lint_levels);
 
-    // The impl names the key by its short name, so that rustc counts the name as used. Its span is
-    // the macro's, since an editor would otherwise find this path at the author's word.
+    // The impl names the key by its short name, so that rustc counts the name as used. The name has
+    // the macro's span here, since an editor would otherwise find this path at the author's word.
     let mut used_name = short_name.clone();
     used_name.set_span(Span::call_site());
 
