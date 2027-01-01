@@ -1,5 +1,5 @@
 //! Each function that starts from a name drops its `r#`, since it cannot stand inside a longer
-//! identifier, and keeps its span.
+//! identifier, and keeps its span unless its doc says otherwise.
 
 use proc_macro2::Span;
 use quote::format_ident;
@@ -35,8 +35,9 @@ pub fn pascal_case_ident(name: &Ident, remedy: &str) -> syn::Result<Ident> {
     Ok(ident)
 }
 
-/// The name of the module that holds the key of an abstract type: `error_type_provider` for the
-/// provider trait `ErrorTypeProvider`, without `r#` and with the span of `provider_trait`.
+/// The name of the public module with the short name of an abstract type's key:
+/// `error_type_provider` for the provider trait `ErrorTypeProvider`, without `r#` and with the span
+/// of `provider_trait`.
 ///
 /// Errors: a `provider_trait` whose snake case is no identifier, as `move` for `Move`.
 pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
@@ -51,6 +52,14 @@ pub fn key_module_ident(provider_trait: &Ident) -> syn::Result<Ident> {
     ident.set_span(provider_trait.span());
 
     Ok(ident)
+}
+
+/// The name of the private module that declares the key of an abstract type: `__has_error_type` for
+/// the consumer trait `HasErrorType`. It always is an identifier, since no keyword begins with two
+/// underscores. It has the macro's span, since an editor would otherwise show the module at the
+/// trait's name.
+pub fn private_key_module_ident(consumer_trait: &Ident) -> Ident {
+    format_ident!("__{}", snake_case(consumer_trait))
 }
 
 /// `name` in snake case, without `r#`: `http_type` for `HTTPType`.

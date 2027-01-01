@@ -4,7 +4,7 @@ use cgp_macro_core::names::{
     assoc_helper_ident, assoc_type_param_ident, check_trait_ident, component_ident,
     dyn_trait_ident, getter_provider_ident, inner_module_ident, key_module_ident,
     namespace_table_ident, partial_ident, partial_ref_ident, pascal_case_ident,
-    private_trait_ident, type_provider_ident, walk_trait_ident,
+    private_key_module_ident, private_trait_ident, type_provider_ident, walk_trait_ident,
 };
 use syn::{Ident, parse_str};
 
@@ -147,6 +147,25 @@ fn a_key_module_refuses_a_provider_trait_that_gives_a_keyword() {
             error.to_string(),
             format!("`{name}` gives no module name; give the provider trait another name")
         );
+    }
+}
+
+// Property: for all names `n`, `private_key_module_ident(n)` is `__` and the snake case of `n`, and
+//   is an identifier.
+// Relies on: `a_key_module_follows_the_three_rules_on_each_short_name`, since both names take the
+//   same conversion.
+// Concern: the snake case of a trait's name can be a keyword, which the public module refuses.
+// Handled: no keyword begins with two underscores.
+#[test]
+fn a_private_key_module_is_named_after_its_consumer_trait() {
+    for (name, expected) in [
+        ("HasErrorType", "__has_error_type"),
+        ("HasHTTPType", "__has_http_type"),
+        ("r#HasErrorType", "__has_error_type"),
+        ("Move", "__move"),
+        ("HasÉtéType", "__has_été_type"),
+    ] {
+        check_name(private_key_module_ident(&ident(name)), expected);
     }
 }
 

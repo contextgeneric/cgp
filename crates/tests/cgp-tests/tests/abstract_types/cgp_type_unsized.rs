@@ -53,14 +53,17 @@ snapshot_cgp_type! {
                 ProvideFooTypeComponent,
             >>::Delegate as ProvideFooType<__Context__, T>>::Foo;
         }
-        ///The key of [`HasFooType`], and its short name for a `type` statement.
-        pub mod provide_foo_type {
+        mod __has_foo_type {
             ///Component marker for [`HasFooType`](super::HasFooType).
             pub struct ProvideFooTypeComponent;
-            ///The short name of [`ProvideFooTypeComponent`], for a `type` statement.
-            pub type Foo = ProvideFooTypeComponent;
+            ///The short name of the key of [`HasFooType`](super::HasFooType), for a `type` statement.
+            pub mod provide_foo_type {
+                ///The short name of [`ProvideFooTypeComponent`](super::ProvideFooTypeComponent), for a `type` statement.
+                pub type Foo = super::ProvideFooTypeComponent;
+            }
         }
-        pub use provide_foo_type::ProvideFooTypeComponent;
+        pub use __has_foo_type::ProvideFooTypeComponent;
+        pub use __has_foo_type::provide_foo_type;
         impl IsTypeComponent for provide_foo_type::Foo {}
         impl<__Context__, T: ?Sized> ProvideFooType<__Context__, T> for UseContext
         where

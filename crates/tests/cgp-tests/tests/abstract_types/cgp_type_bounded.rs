@@ -55,14 +55,17 @@ snapshot_cgp_type! {
                 TypesTypeProviderComponent,
             >>::Delegate as TypesTypeProvider<__Context__>>::Types;
         }
-        ///The key of [`HasTypes`], and its short name for a `type` statement.
-        pub mod types_type_provider {
+        mod __has_types {
             ///Component marker for [`HasTypes`](super::HasTypes).
             pub struct TypesTypeProviderComponent;
-            ///The short name of [`TypesTypeProviderComponent`], for a `type` statement.
-            pub type Types = TypesTypeProviderComponent;
+            ///The short name of the key of [`HasTypes`](super::HasTypes), for a `type` statement.
+            pub mod types_type_provider {
+                ///The short name of [`TypesTypeProviderComponent`](super::TypesTypeProviderComponent), for a `type` statement.
+                pub type Types = super::TypesTypeProviderComponent;
+            }
         }
-        pub use types_type_provider::TypesTypeProviderComponent;
+        pub use __has_types::TypesTypeProviderComponent;
+        pub use __has_types::types_type_provider;
         impl IsTypeComponent for types_type_provider::Types {}
         impl<__Context__> TypesTypeProvider<__Context__> for UseContext
         where
