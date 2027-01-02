@@ -39,7 +39,7 @@ where
 }
 
 /// Matches a text of its own length. The bound on `Pattern` names the value, so it also applies to
-/// the pointer, which the provider behind it never asks.
+/// the pointer, whose impl the provider never calls.
 #[derive(Debug)]
 pub struct OfLength(pub usize);
 
@@ -89,7 +89,7 @@ check_components! {
 }
 
 // Concern: one supertrait of the context and one bound of `Pattern` name the value, and each could
-//   take the bound beside it out of the dyn-compatible trait, which needs `HasErrorType` for its
+//   remove the bound beside it from the dyn-compatible trait, which needs `HasErrorType` for its
 //   output.
 // Handled: the split works on single bounds.
 // Property: for all values `v` and patterns `p`, a checked trait object of `v` gives the result of

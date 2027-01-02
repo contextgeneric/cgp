@@ -93,8 +93,8 @@ check_components! {
     }
 }
 
-// Concern: one predicate holds both supertraits, and the one that names `V` could take
-//   `HasErrorType` with it, so that the walk could not name the error.
+// Concern: one predicate holds both supertraits, and the one that names `V` could remove
+//   `HasErrorType` too, so that the walk could not name the error.
 // Handled: the walk keeps each bound of a predicate that does not name `V`.
 // Property: for all variants `V(p)`, `App.check(&Item::V(p))` returns what `App.check(&p)` does.
 // Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it

@@ -77,8 +77,8 @@ impl PartialEq<Shape> for Digits {
     }
 }
 
-// Concern: one predicate holds both bounds on `P`, and the one that names `Self` could take
-//   `Iterator` with it, so that the walk could not name `P::Item`.
+// Concern: one predicate holds both bounds on `P`, and the one that names `Self` could remove
+//   `Iterator` too, so that the walk could not name `P::Item`.
 // Handled: the walk keeps each bound of a predicate that does not name `Self`.
 // Property: for all variants `Shape::V(p)`, `Shape::V(p).pick(items)` returns `p.pick(items)`.
 // Relies on: `#[derive(CgpVariant)]`'s extractors, which yield each variant's payload and rule it

@@ -108,7 +108,7 @@ fn check_undispatched_part(
     );
 }
 
-// Concern: a predicate holds several bounds, and one that names `T` could take the others with it.
+// Concern: a predicate holds several bounds, and one that names `T` could remove the others too.
 // Handled: the function judges each bound alone.
 // Property: the postcondition of `undispatched_part`.
 // Inputs: every class of predicate for the dispatched type `T`: bounded type `T`, a type built
