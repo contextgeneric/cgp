@@ -27,6 +27,9 @@ pub trait CanCompute<Code, Input> {
 /// The handler-family component for a synchronous computation that cannot fail and only reads its
 /// input, which it takes as &Input.
 ///
+/// An input whose type is known only at runtime can be a trait object of
+/// [`DynDispatchComputerRef`], such as in a `Box`, which a context wires to `UseDynDispatch`.
+///
 /// See
 /// [`CanComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/computer_ref).
 #[cgp_component(ComputerRef)]
@@ -34,6 +37,7 @@ pub trait CanCompute<Code, Input> {
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
+#[derive_dyn_dispatch]
 pub trait CanComputeRef<Code, Input: ?Sized> {
     /// The transform's output.
     type Output;

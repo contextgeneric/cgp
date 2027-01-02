@@ -31,6 +31,9 @@ pub trait CanTryCompute<Code, Input> {
 /// The handler-family component for a synchronous computation that can fail and only reads its
 /// input, returning a `Result` in the context's error type.
 ///
+/// An input whose type is known only at runtime can be a trait object of
+/// [`DynDispatchTryComputerRef`], such as in a `Box`, which a context wires to `UseDynDispatch`.
+///
 /// See
 /// [`CanTryComputeRef`](https://contextgeneric.dev/docs/reference/components/handler/try_computer_ref).
 #[cgp_component(TryComputerRef)]
@@ -38,6 +41,7 @@ pub trait CanTryCompute<Code, Input> {
 #[derive_delegate(UseDelegate<Code>)]
 #[derive_delegate(UseInputDelegate<Input>)]
 #[derive_dispatch]
+#[derive_dyn_dispatch]
 #[use_type(HasErrorType.Error)]
 pub trait CanTryComputeRef<Code, Input: ?Sized> {
     /// The transform's output.

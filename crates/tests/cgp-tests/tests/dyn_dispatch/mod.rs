@@ -10,6 +10,7 @@ pub mod context_without_wiring;
 pub mod dispatch;
 pub mod exclusive_borrows;
 pub mod expansion;
+pub mod handler_traits;
 pub mod method_names;
 pub mod several_methods;
 pub mod with_other_attributes;
