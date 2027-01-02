@@ -214,7 +214,7 @@ fn type_param(ident: &Ident, may_be_unsized: bool) -> GenericParam {
 ///
 /// Postcondition: no parameter has a bound, and the `where` clause has the bounds of each
 /// parameter, in order, before the author's predicates.
-pub(super) fn bounds_to_where_clause(generics: &Generics) -> Generics {
+pub fn bounds_to_where_clause(generics: &Generics) -> Generics {
     let mut generics = generics.clone();
     let mut moved: Vec<WherePredicate> = Vec::new();
 

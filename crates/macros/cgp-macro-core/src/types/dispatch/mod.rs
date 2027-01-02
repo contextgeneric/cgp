@@ -24,6 +24,7 @@ pub use lifetime::{WalkLifetime, classify_walk_lifetime, tie_walk_lifetime};
 pub use projections::{Projection, imported_projections};
 pub use receiver_records::*;
 pub use records::*;
+pub use shape::bounds_to_where_clause;
 pub use spec::*;
 pub use substitute::*;
 pub use validate::*;

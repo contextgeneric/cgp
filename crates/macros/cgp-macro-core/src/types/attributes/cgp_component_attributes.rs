@@ -10,7 +10,19 @@ use crate::types::attributes::{
     PrefixAttribute, UseTypeAttribute, UseTypeAttributes, extract_dispatch,
     reject_stray_dispatch_markers,
 };
-use crate::types::dispatch::DispatchRecords;
+use crate::types::dispatch::{DispatchMacro, DispatchRecords};
+
+/// A component's trait without its CGP attributes, and what those attributes and the `#[dispatch]`
+/// markers say.
+pub struct PreprocessedTrait {
+    /// The trait's modifier attributes.
+    pub attributes: CgpComponentAttributes,
+    /// What each method dispatches on, which is `Some` exactly when the trait has
+    /// `#[derive_dispatch]`.
+    pub dispatch_records: Option<DispatchRecords>,
+    /// The trait with the attributes applied and without the markers.
+    pub item_trait: ItemTrait,
+}
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
 #[derive(Default, Clone)]
@@ -31,12 +43,7 @@ pub struct CgpComponentAttributes {
 
 impl CgpComponentAttributes {
     /// Parses the attributes and applies them to the trait.
-    ///
-    /// Postcondition: on `Ok((attributes, records, item_trait))`, `records` is what the
-    /// `#[dispatch]` markers say, and `Some` exactly when the trait has `#[derive_dispatch]`.
-    pub fn preprocess(
-        item_trait: &ItemTrait,
-    ) -> syn::Result<(Self, Option<DispatchRecords>, ItemTrait)> {
+    pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<PreprocessedTrait> {
         let mut item_trait = item_trait.clone();
 
         let attributes = Self::parse(&mut item_trait.attrs)?;
@@ -55,7 +62,8 @@ impl CgpComponentAttributes {
                     .map(|type_ident| type_ident.type_ident.clone())
                     .collect();
 
-                let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;
+                let (stripped, records) =
+                    extract_dispatch(&item_trait, &imported_types, DispatchMacro::DeriveDispatch)?;
                 item_trait = stripped;
                 Some(records)
             }
@@ -69,7 +77,11 @@ impl CgpComponentAttributes {
 
         attributes.use_type.transform_item_trait(&mut item_trait)?;
 
-        Ok((attributes, dispatch_records, item_trait))
+        Ok(PreprocessedTrait {
+            attributes,
+            dispatch_records,
+            item_trait,
+        })
     }
 
     /// Parses the trait's modifier attributes.

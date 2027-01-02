@@ -1,6 +1,6 @@
 use syn::{Error, GenericParam, ItemTrait};
 
-use crate::types::attributes::CgpComponentAttributes;
+use crate::types::attributes::{CgpComponentAttributes, PreprocessedTrait};
 use crate::types::cgp_component::{CgpComponentArgs, PreprocessedCgpComponent};
 use crate::types::ident::TypeGenericParam;
 
@@ -18,8 +18,11 @@ impl ItemCgpComponent {
     pub fn preprocess(&self) -> syn::Result<PreprocessedCgpComponent> {
         self.check_component_name_params()?;
 
-        let (attributes, dispatch_records, item_trait) =
-            CgpComponentAttributes::preprocess(&self.item_trait)?;
+        let PreprocessedTrait {
+            attributes,
+            dispatch_records,
+            item_trait,
+        } = CgpComponentAttributes::preprocess(&self.item_trait)?;
 
         Ok(PreprocessedCgpComponent {
             args: self.args.clone(),

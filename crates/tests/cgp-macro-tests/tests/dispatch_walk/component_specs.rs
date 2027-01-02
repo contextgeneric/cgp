@@ -3,7 +3,7 @@
 //! associated types, the projections, and each method's marked index.
 
 use cgp_macro_core::types::attributes::extract_dispatch;
-use cgp_macro_core::types::dispatch::{DispatchForm, DispatchSpec};
+use cgp_macro_core::types::dispatch::{DispatchForm, DispatchMacro, DispatchSpec};
 use proc_macro2::TokenStream;
 use quote::ToTokens;
 use syn::{Ident, ItemTrait};
@@ -18,7 +18,8 @@ fn spec(consumer: TokenStream, provider: TokenStream, imported: &[&str]) -> Disp
     let consumer: ItemTrait = syn::parse2(consumer).unwrap();
     let provider: ItemTrait = syn::parse2(provider).unwrap();
     let imported: Vec<Ident> = imported.iter().map(|name| ident(name)).collect();
-    let (_, records) = extract_dispatch(&consumer, &imported).unwrap();
+    let (_, records) =
+        extract_dispatch(&consumer, &imported, DispatchMacro::DeriveDispatch).unwrap();
 
     DispatchSpec::for_component(&provider, &records, &ident("__Context__")).unwrap()
 }

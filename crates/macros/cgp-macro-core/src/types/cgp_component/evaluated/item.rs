@@ -1,5 +1,6 @@
-use syn::{Item, ItemImpl, ItemTrait, Meta, parse_quote};
+use syn::{Item, ItemImpl, ItemTrait};
 
+use crate::functions::push_doc_line;
 use crate::types::attributes::{CgpComponentAttributes, check_dyn_component};
 use crate::types::cgp_component::CgpComponentArgs;
 use crate::types::dispatch::DispatchItems;
@@ -84,16 +85,7 @@ impl EvaluatedCgpComponent {
              component key, [`{component_ident}`], beside it."
         );
 
-        // Only a `#[doc = "…"]` string needs separating; `#[doc(hidden)]` adds no text.
-        if provider_trait
-            .attrs
-            .iter()
-            .any(|attr| matches!(&attr.meta, Meta::NameValue(meta) if meta.path.is_ident("doc")))
-        {
-            provider_trait.attrs.push(parse_quote!(#[doc = ""]));
-        }
-
-        provider_trait.attrs.push(parse_quote!(#[doc = #key_doc]));
+        push_doc_line(&mut provider_trait.attrs, &key_doc);
 
         provider_trait
     }

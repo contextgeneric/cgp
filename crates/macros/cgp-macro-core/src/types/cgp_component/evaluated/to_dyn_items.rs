@@ -2,14 +2,15 @@ use syn::punctuated::Punctuated;
 use syn::token::Comma;
 use syn::visit_mut::VisitMut;
 use syn::{
-    Error, Expr, FnArg, Ident, ImplItem, Item, ItemImpl, ItemTrait, Meta, Path, Signature,
-    TraitItem, Type, parse_quote,
+    Error, Expr, FnArg, Ident, ImplItem, Item, ItemImpl, ItemTrait, Signature, TraitItem, Type,
+    parse_quote,
 };
 
 use crate::exports::{AsDyn, HasField, UseDyn};
 use crate::functions::{
-    arg_to_expr, arg_to_ident, parse_internal, signature_to_qualified_call_impl_item_fn,
-    strip_parameter_mutability, trait_to_impl_item_type,
+    arg_to_expr, arg_to_ident, parse_internal, push_doc_line,
+    signature_to_qualified_call_impl_item_fn, strip_parameter_mutability, trait_path,
+    trait_to_impl_item_type,
 };
 use crate::names::dyn_trait_ident;
 use crate::types::cgp_component::EvaluatedCgpComponent;
@@ -86,16 +87,7 @@ pub fn to_dyn_trait(
     dyn_trait.supertraits = Punctuated::new();
     dyn_trait.colon_token = None;
 
-    // Only a `#[doc = "…"]` string needs separating; `#[doc(hidden)]` adds no text.
-    if dyn_trait
-        .attrs
-        .iter()
-        .any(|attr| matches!(&attr.meta, Meta::NameValue(meta) if meta.path.is_ident("doc")))
-    {
-        dyn_trait.attrs.push(parse_quote!(#[doc = ""]));
-    }
-
-    dyn_trait.attrs.push(parse_quote!(#[doc = #doc]));
+    push_doc_line(&mut dyn_trait.attrs, doc);
 
     for item in dyn_trait.items.iter_mut() {
         match item {
@@ -183,6 +175,7 @@ pub fn to_as_dyn_impl(provider_trait: &ItemTrait, dyn_trait: &ItemTrait) -> syn:
                     &method.sig,
                     &callee,
                     &provider_path,
+                    &method.sig.ident,
                     &args,
                 )?));
             }
@@ -271,6 +264,7 @@ pub fn to_use_dyn_impl(
                     &method.sig,
                     &callee,
                     &dyn_path,
+                    &method.sig.ident,
                     &args,
                 )?));
             }
@@ -301,11 +295,4 @@ pub fn to_use_dyn_impl(
         brace_token: Default::default(),
         items,
     })
-}
-
-/// The path `Trait<Params..>` that names `item_trait` with its own generic parameters.
-fn trait_path(item_trait: &ItemTrait) -> syn::Result<Path> {
-    let ident = &item_trait.ident;
-    let type_generics = item_trait.generics.split_for_impl().1;
-    Ok(parse_internal!(#ident #type_generics))
 }

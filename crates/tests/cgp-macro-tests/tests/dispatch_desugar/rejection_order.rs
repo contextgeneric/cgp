@@ -2,6 +2,7 @@
 //! marker pass and then `validate_dispatch`.
 
 use cgp_macro_core::types::attributes::extract_dispatch;
+use cgp_macro_core::types::dispatch::DispatchMacro;
 use quote::quote;
 
 use super::parse_trait;
@@ -50,9 +51,13 @@ fn reports_the_first_of_a_const_and_a_marker_error_in_item_order() {
     ];
 
     for (tokens, expected) in cases {
-        let error = extract_dispatch(&parse_trait(tokens.clone()), &[])
-            .err()
-            .unwrap_or_else(|| panic!("`{tokens}` was accepted"));
+        let error = extract_dispatch(
+            &parse_trait(tokens.clone()),
+            &[],
+            DispatchMacro::DeriveDispatch,
+        )
+        .err()
+        .unwrap_or_else(|| panic!("`{tokens}` was accepted"));
 
         assert_eq!(error.to_string(), expected, "the rejection of `{tokens}`");
     }
