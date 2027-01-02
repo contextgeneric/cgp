@@ -153,6 +153,17 @@ impl<'ast> syn::visit::Visit<'ast> for TypeCollector {
     }
 }
 
+/// `bound` with every path that starts with the type parameter `param` rewritten to start with
+/// `replacement`.
+pub fn rename_type_param(
+    mut bound: TypeParamBound,
+    param: &Ident,
+    replacement: &Type,
+) -> TypeParamBound {
+    ReplaceTypeParam { param, replacement }.visit_type_param_bound_mut(&mut bound);
+    bound
+}
+
 /// Rewrites every path type that starts with `param` to start with `replacement`.
 struct ReplaceTypeParam<'a> {
     param: &'a Ident,

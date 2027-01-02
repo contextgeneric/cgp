@@ -1,6 +1,8 @@
 mod assoc;
 mod callee;
+mod dyn_spec;
 mod entry;
+mod erase;
 mod find_type;
 mod future;
 mod items;
@@ -16,7 +18,9 @@ mod walk;
 mod walk_names;
 
 pub use callee::*;
+pub use dyn_spec::*;
 pub use entry::*;
+pub use erase::*;
 pub use find_type::*;
 pub use future::*;
 pub use items::*;

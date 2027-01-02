@@ -128,6 +128,18 @@ pub fn dyn_trait_ident(provider_trait: &Ident) -> Ident {
     format_ident!("Dyn{}", provider_trait)
 }
 
+/// The name of the dyn-compatible trait of a component's dispatched values: `DynDispatchEncoder`
+/// for the provider trait `Encoder`.
+pub fn dyn_dispatch_trait_ident(provider_trait: &Ident) -> Ident {
+    format_ident!("DynDispatch{}", provider_trait)
+}
+
+/// The name of a method of that trait: `dyn_encode` for the method `encode`. With the method's own
+/// name, a call `context.encode(&value)` would be ambiguous where both traits are in scope.
+pub fn dyn_dispatch_method_ident(method: &Ident) -> Ident {
+    format_ident!("dyn_{}", method)
+}
+
 /// The name of a check trait: `__CheckPerson` for the prefix `__Check` and the context `Person`.
 ///
 /// Precondition: `prefix` is an identifier.

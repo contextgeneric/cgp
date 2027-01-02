@@ -5,6 +5,7 @@ mod use_default;
 mod use_delegate;
 mod use_dispatch;
 mod use_dyn;
+mod use_dyn_dispatch;
 mod use_fields;
 mod with_provider;
 
@@ -15,5 +16,6 @@ pub use use_default::UseDefault;
 pub use use_delegate::UseDelegate;
 pub use use_dispatch::UseDispatch;
 pub use use_dyn::UseDyn;
+pub use use_dyn_dispatch::UseDynDispatch;
 pub use use_fields::UseFields;
 pub use with_provider::WithProvider;

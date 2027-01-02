@@ -4,8 +4,8 @@
 //! second `#[derive_dispatch]`, a marked argument of another type, a typed receiver, methods that
 //! dispatch on different types, the dispatched type elsewhere in a signature or an associated
 //! type's bounds, a supertrait type projected on `Self` by hand under receiver dispatch, a stray
-//! `#[dispatch]` without the attribute, and the attribute on a `#[cgp_getter]` or `#[cgp_type]`
-//! trait.
+//! `#[dispatch]` without an attribute that reads it, and the attribute on a `#[cgp_getter]` or
+//! `#[cgp_type]` trait.
 //!
 //! See cgp-knowledge-base/cgp/reference/attributes/derive_dispatch.md for the shapes it accepts
 //! and rejects.
@@ -339,8 +339,8 @@ fn rejects_a_hand_written_supertrait_type_under_receiver_dispatch() {
 fn rejects_a_marker_without_the_attribute() {
     assert_macro_rejects_with(
         "dispatch without derive_dispatch",
-        "`#[dispatch]` marks the dispatched value of a `#[derive_dispatch]` component; add \
-         `#[derive_dispatch]` to the trait",
+        "`#[dispatch]` marks the dispatched value of a `#[derive_dispatch]` or \
+         `#[derive_dyn_dispatch]` component; add one of them to the trait",
         || {
             cgp_macro_lib::cgp_component(
                 quote!(Encoder),

@@ -2,7 +2,7 @@ use syn::ItemTrait;
 
 use crate::types::attributes::CgpComponentAttributes;
 use crate::types::cgp_component::{CgpComponentArgs, EvaluatedCgpComponent};
-use crate::types::dispatch::{DispatchRecords, to_component_dispatch_items};
+use crate::types::dispatch::{DispatchRecords, DynDispatchSpec, to_component_dispatch_items};
 use crate::types::empty_struct::EmptyStruct;
 
 /// Pipeline stage after preprocessing: the plain trait plus the CGP modifier
@@ -18,6 +18,9 @@ pub struct PreprocessedCgpComponent {
     /// What each method of a `#[derive_dispatch]` component dispatches on, or `None` without the
     /// attribute.
     pub dispatch_records: Option<DispatchRecords>,
+    /// Which argument of each method of a `#[derive_dyn_dispatch]` component can be a trait
+    /// object, or `None` without the attribute.
+    pub dyn_dispatch: Option<DynDispatchSpec>,
 }
 
 impl PreprocessedCgpComponent {
@@ -59,6 +62,7 @@ impl PreprocessedCgpComponent {
             attributes: self.attributes.clone(),
             args: self.args.clone(),
             dispatch_items,
+            dyn_dispatch: self.dyn_dispatch.clone(),
         })
     }
 }

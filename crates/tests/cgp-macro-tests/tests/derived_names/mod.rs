@@ -2,9 +2,10 @@
 
 use cgp_macro_core::names::{
     assoc_helper_ident, assoc_type_param_ident, check_trait_ident, component_ident,
-    dyn_trait_ident, getter_provider_ident, inner_module_ident, key_module_ident,
-    namespace_table_ident, partial_ident, partial_ref_ident, pascal_case_ident,
-    private_key_module_ident, private_trait_ident, type_provider_ident, walk_trait_ident,
+    dyn_dispatch_method_ident, dyn_dispatch_trait_ident, dyn_trait_ident, getter_provider_ident,
+    inner_module_ident, key_module_ident, namespace_table_ident, partial_ident, partial_ref_ident,
+    pascal_case_ident, private_key_module_ident, private_trait_ident, type_provider_ident,
+    walk_trait_ident,
 };
 use syn::{Ident, parse_str};
 
@@ -183,6 +184,11 @@ fn a_name_built_around_another_drops_its_raw_prefix() {
             (component_ident(&name), format!("{plain}Component")),
             (type_provider_ident(&name), format!("{plain}TypeProvider")),
             (dyn_trait_ident(&name), format!("Dyn{plain}")),
+            (
+                dyn_dispatch_trait_ident(&name),
+                format!("DynDispatch{plain}"),
+            ),
+            (dyn_dispatch_method_ident(&method), "dyn_move".to_owned()),
             (
                 check_trait_ident("__Check", &name),
                 format!("__Check{plain}"),

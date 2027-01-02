@@ -21,6 +21,7 @@ impl ItemCgpComponent {
         let PreprocessedTrait {
             attributes,
             dispatch_records,
+            dyn_dispatch,
             item_trait,
         } = CgpComponentAttributes::preprocess(&self.item_trait)?;
 
@@ -29,6 +30,7 @@ impl ItemCgpComponent {
             item_trait,
             attributes,
             dispatch_records,
+            dyn_dispatch,
         })
     }
 

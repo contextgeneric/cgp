@@ -35,7 +35,8 @@ pub mod delegate_and_check_components;
 /// The AST for `delegate_components!`.
 pub mod delegate_component;
 /// Dispatch on an enum's variants: the records of each method's dispatched value, the walk over the
-/// variants, and the `UseDispatch` impl that starts it.
+/// variants, and the `UseDispatch` impl that starts it; and what a dispatch through trait objects
+/// reads from the same records.
 pub mod dispatch;
 /// The AST for a generated empty struct.
 pub mod empty_struct;

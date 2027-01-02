@@ -51,8 +51,9 @@ use proc_macro::TokenStream;
 ///
 /// The trait can carry further attributes: [`#[extend]`][extend] and [`#[use_type]`][use_type] for
 /// its supertraits, [`#[prefix]`][prefix] for a path in a namespace, [`#[derive_dyn]`][derive_dyn]
-/// for a provider chosen at runtime, and [`#[derive_dispatch]`][derive_dispatch] for an enum. See
-/// the [reference] for the generated code.
+/// for a provider chosen at runtime, [`#[derive_dispatch]`][derive_dispatch] for an enum, and
+/// [`#[derive_dyn_dispatch]`][derive_dyn_dispatch] for a value behind a trait object. See the
+/// [reference] for the generated code.
 ///
 /// [reference]: https://contextgeneric.dev/docs/reference/macros/cgp_component
 /// [extend]: https://contextgeneric.dev/docs/reference/attributes/extend
@@ -60,6 +61,7 @@ use proc_macro::TokenStream;
 /// [prefix]: https://contextgeneric.dev/docs/reference/attributes/prefix
 /// [derive_dyn]: https://contextgeneric.dev/docs/reference/attributes/derive_dyn
 /// [derive_dispatch]: https://contextgeneric.dev/docs/reference/attributes/derive_dispatch
+/// [derive_dyn_dispatch]: https://contextgeneric.dev/docs/reference/attributes/derive_dyn_dispatch
 #[proc_macro_attribute]
 pub fn cgp_component(attr: TokenStream, item: TokenStream) -> TokenStream {
     cgp_macro_lib::cgp_component(attr.into(), item.into())
