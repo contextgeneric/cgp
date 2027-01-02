@@ -1,14 +1,18 @@
-use syn::{Item, ItemImpl, ItemTrait, Meta, parse_quote};
+use syn::{Item, ItemImpl, ItemTrait};
 
-use crate::types::attributes::{CgpComponentAttributes, check_dyn_component};
+use crate::functions::push_doc_line;
+use crate::types::attributes::{
+    CgpComponentAttributes, check_dyn_component, check_dyn_dispatch_component,
+};
 use crate::types::cgp_component::CgpComponentArgs;
-use crate::types::dispatch::DispatchItems;
+use crate::types::dispatch::{DispatchItems, DynDispatchSpec};
 use crate::types::empty_struct::EmptyStruct;
 use crate::types::provider_impl::{ItemProviderImpl, ItemProviderImpls};
 
 /// Final pipeline stage: the derived items, plus the args and attributes from
 /// which the other items are built. These are the provider impls and the items of
-/// `#[derive_delegate]`, `#[derive_dyn]`, `#[derive_dispatch]`, and `#[prefix]`.
+/// `#[derive_delegate]`, `#[derive_dyn]`, `#[derive_dispatch]`, `#[derive_dyn_dispatch]`, and
+/// `#[prefix]`.
 pub struct EvaluatedCgpComponent {
     /// The component marker struct.
     pub component_struct: EmptyStruct,
@@ -26,16 +30,20 @@ pub struct EvaluatedCgpComponent {
     pub attributes: CgpComponentAttributes,
     /// The walks of a `#[derive_dispatch]` component, or `None` without the attribute.
     pub dispatch_items: Option<DispatchItems>,
+    /// Which argument of each method of a `#[derive_dyn_dispatch]` component can be a trait
+    /// object, or `None` without the attribute.
+    pub dyn_dispatch: Option<DynDispatchSpec>,
 }
 
 impl EvaluatedCgpComponent {
     /// Emits the five core items in fixed order (consumer trait, consumer impl,
     /// provider trait, provider impl, marker struct), then `#[derive_dyn]`'s
-    /// dyn-compatible trait and its `AsDyn` impl, then the walks of
+    /// dyn-compatible trait and its `AsDyn` impl, then those of
+    /// `#[derive_dyn_dispatch]` with its blanket impl, then the walks of
     /// `#[derive_dispatch]`, and last the provider impls.
     ///
-    /// A `#[derive_dyn]` component is checked first, so a trait that its
-    /// dyn-compatible trait cannot carry is rejected before anything is emitted.
+    /// A component with a dyn-compatible trait is checked first, so a trait that
+    /// the dyn-compatible one cannot carry is rejected before anything is emitted.
     pub fn to_items(&self) -> syn::Result<Vec<Item>> {
         let key_struct = Item::Struct(self.component_struct.to_item_struct());
 
@@ -51,6 +59,10 @@ impl EvaluatedCgpComponent {
             check_dyn_component(&self.consumer_trait)?;
         }
 
+        if self.attributes.derive_dyn_dispatch.is_some() {
+            check_dyn_dispatch_component(&self.consumer_trait)?;
+        }
+
         let mut items = vec![
             Item::Trait(self.consumer_trait.clone()),
             Item::Impl(self.consumer_impl.clone()),
@@ -60,6 +72,7 @@ impl EvaluatedCgpComponent {
 
         items.extend(key_items);
         items.extend(self.to_dyn_items()?);
+        items.extend(self.to_dyn_dispatch_items()?);
         items.extend(self.to_dispatch_items());
 
         let item_impls = self.to_item_impls()?.into_iter().map(Item::Impl);
@@ -84,16 +97,7 @@ impl EvaluatedCgpComponent {
              component key, [`{component_ident}`], beside it."
         );
 
-        // Only a `#[doc = "…"]` string needs separating; `#[doc(hidden)]` adds no text.
-        if provider_trait
-            .attrs
-            .iter()
-            .any(|attr| matches!(&attr.meta, Meta::NameValue(meta) if meta.path.is_ident("doc")))
-        {
-            provider_trait.attrs.push(parse_quote!(#[doc = ""]));
-        }
-
-        provider_trait.attrs.push(parse_quote!(#[doc = #key_doc]));
+        push_doc_line(&mut provider_trait.attrs, &key_doc);
 
         provider_trait
     }
@@ -110,7 +114,8 @@ impl EvaluatedCgpComponent {
 
     /// The `UseContext` and `RedirectLookup` impls, which every component has, and
     /// those that its attributes ask for: one per `#[derive_delegate]` wrapper,
-    /// `UseDyn` for `#[derive_dyn]`, and `UseDispatch` for `#[derive_dispatch]`.
+    /// `UseDyn` for `#[derive_dyn]`, `UseDispatch` for `#[derive_dispatch]`, and
+    /// `UseDynDispatch` for `#[derive_dyn_dispatch]`.
     pub fn to_provider_impls(&self) -> syn::Result<ItemProviderImpls> {
         let mut provider_impls = ItemProviderImpls::default();
 
@@ -130,6 +135,10 @@ impl EvaluatedCgpComponent {
         provider_impls
             .items
             .extend(self.to_use_dispatch_provider_impl()?);
+
+        provider_impls
+            .items
+            .extend(self.to_use_dyn_dispatch_provider_impl()?);
 
         Ok(provider_impls)
     }

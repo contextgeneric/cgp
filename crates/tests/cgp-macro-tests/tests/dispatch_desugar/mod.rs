@@ -7,7 +7,7 @@ pub mod stripped_trait;
 pub mod walk_lifetime_cases;
 
 use cgp_macro_core::types::attributes::extract_dispatch;
-use cgp_macro_core::types::dispatch::DispatchRecords;
+use cgp_macro_core::types::dispatch::{DispatchMacro, DispatchRecords};
 use proc_macro2::TokenStream;
 use syn::{Ident, ItemTrait};
 
@@ -24,8 +24,12 @@ pub fn extract(tokens: TokenStream, imported: &[&str]) -> (ItemTrait, DispatchRe
         .map(|name| Ident::new(name, proc_macro2::Span::call_site()))
         .collect();
 
-    extract_dispatch(&parse_trait(tokens.clone()), &imported)
-        .unwrap_or_else(|error| panic!("`{tokens}` was rejected: {error}"))
+    extract_dispatch(
+        &parse_trait(tokens.clone()),
+        &imported,
+        DispatchMacro::DeriveDispatch,
+    )
+    .unwrap_or_else(|error| panic!("`{tokens}` was rejected: {error}"))
 }
 
 /// An identifier at the call site.

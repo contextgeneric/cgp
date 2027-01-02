@@ -17,7 +17,13 @@ pub fn signature_to_delegated_impl_item_fn(
         .map(arg_to_expr)
         .collect::<syn::Result<_>>()?;
 
-    signature_to_qualified_call_impl_item_fn(signature, delegate_type, call_trait, &args)
+    signature_to_qualified_call_impl_item_fn(
+        signature,
+        delegate_type,
+        call_trait,
+        &signature.ident,
+        &args,
+    )
 }
 
 /// The expression that forwards an argument, which is the name from [`arg_to_ident`].

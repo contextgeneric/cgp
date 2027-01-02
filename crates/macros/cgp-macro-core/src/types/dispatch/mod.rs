@@ -1,6 +1,8 @@
 mod assoc;
 mod callee;
+mod dyn_spec;
 mod entry;
+mod erase;
 mod find_type;
 mod future;
 mod items;
@@ -16,7 +18,9 @@ mod walk;
 mod walk_names;
 
 pub use callee::*;
+pub use dyn_spec::*;
 pub use entry::*;
+pub use erase::*;
 pub use find_type::*;
 pub use future::*;
 pub use items::*;
@@ -24,6 +28,7 @@ pub use lifetime::{WalkLifetime, classify_walk_lifetime, tie_walk_lifetime};
 pub use projections::{Projection, imported_projections};
 pub use receiver_records::*;
 pub use records::*;
+pub use shape::bounds_to_where_clause;
 pub use spec::*;
 pub use substitute::*;
 pub use validate::*;

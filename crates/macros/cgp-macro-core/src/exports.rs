@@ -24,6 +24,7 @@ export_constructs! {
     UseFields,
     UseDyn,
     UseDispatch,
+    UseDynDispatch,
     AsDyn,
     UseField,
     Life,

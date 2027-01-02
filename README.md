@@ -125,7 +125,9 @@ bodies are elided here for brevity.)
 ## Key features
 
 - **One interface, many implementations.** Write interchangeable implementations of one interface and choose between them per application. Separate provider types let implementations coexist while each application makes its choice explicit.
-- **Zero-cost abstraction.** Provider selection resolves at compile time and compiles down to direct calls, without a runtime container or vtable lookup, and unused providers are never instantiated. The selected code still does its own work.
+- **Zero-cost abstraction.** Provider selection resolves at compile time and compiles down to direct
+  calls, without a runtime container or vtable lookup unless a context asks for a choice at runtime,
+  and unused providers are never instantiated. The selected code still does its own work.
 - **Type-safe wiring.** Check the wiring at compile time, with `check_components!` or by using the component, so a missing dependency fails the build rather than a call, in safe Rust, without `dyn`, `Any`, or reflection.
 - **Abstract over every dependency.** Write core logic that names its error type, logging, runtime,
   and I/O abstractly and let each context supply the concrete choice, which keeps the core

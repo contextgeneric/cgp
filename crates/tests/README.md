@@ -54,10 +54,11 @@ async and Send bounds, blanket traits, error handling with `#[handle_error]`
 (`error_handling`), the logging components with `#[handle_log]` (`logging`), CGP modules
 with `#[cgp_module]` (`cgp_modules`), providers chosen at runtime with `#[derive_dyn]`
 (`dyn_providers`), components that dispatch on an enum's variants with `#[derive_dispatch]`
-(`dispatch_derive`), builder steps with `#[builder]` and their composites with `#[cgp_builder]`
-(`builder_functions`), and expansions beside the names of the author's own scope, such as in a
-module without Rust's prelude (`author_scope`). The error backends and their tests live in the
-[`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
+(`dispatch_derive`), components that take a trait object of the value with
+`#[derive_dyn_dispatch]` (`dyn_dispatch`), builder steps with `#[builder]` and their composites
+with `#[cgp_builder]` (`builder_functions`), and expansions beside the names of the author's own
+scope, such as in a module without Rust's prelude (`author_scope`). The error backends and their
+tests live in the [`cgp-crates`](https://github.com/contextgeneric/cgp-crates) repository.
 
 The library crate's `generated_docs` module denies `missing_docs` while using every macro, so a
 generated item that loses its doc line fails the build. The `implicit_arguments` and
@@ -102,9 +103,12 @@ per part of the macros it checks:
 - `dispatch_walk` for the parts of the dispatch walk in `cgp-macro-core`'s `types/dispatch/`: the
   specification that the walk reads from a component's traits, the lifetime case that each marked
   input's walk takes, where a signature names the dispatched type, the names of the walk's
-  parameters, the trait's bounds rewritten for a variant's payload, the rejections of
-  `validate_dispatch` in each dispatch macro's wording, and a plain trait's records, specification,
-  walks, and blanket impl.
+  parameters, the trait's bounds rewritten for a variant's payload, the bounds that every item of
+  the walk states, the rejections of `validate_dispatch` in each dispatch macro's wording, and a
+  plain trait's records, specification, walks, and blanket impl.
+- `dyn_dispatch_desugar` for the parts of `#[derive_dyn_dispatch]` that decide something: what the
+  markers say of each method's argument, the signature of a dyn method, and how the trait's bounds
+  are divided between the dyn-compatible trait and the impls.
 - `type_statement_guard` for the component that the guard of a `type Key = Type;` statement is on,
   over each kind of key.
 - `replace_self` for the visitor that writes the context in place of `Self`, over a context of each

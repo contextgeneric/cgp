@@ -51,6 +51,23 @@ pub trait HasWeight {
     fn weight(#[dispatch] &self) -> usize;
 }
 
+/// A component with `#[derive_dyn_dispatch]`, so the build exercises its dyn-compatible trait and
+/// `UseDynDispatch` impl, which name only core items.
+#[cgp_component(Ranker)]
+#[derive_dyn_dispatch]
+pub trait CanRank<T> {
+    /// The value's rank.
+    fn rank(&self, #[dispatch] value: &T) -> u32;
+}
+
+/// A provider for the values behind the trait objects.
+#[cgp_impl(new RankByValue)]
+impl Ranker<u32> {
+    fn rank(&self, value: &u32) -> u32 {
+        *value
+    }
+}
+
 /// A plain trait with `#[cgp_auto_dispatch]`, so the build exercises its walk and blanket impl,
 /// which name only core items, with a method's own type parameter and an associated type.
 #[cgp_auto_dispatch]
@@ -138,12 +155,18 @@ pub fn new_counter() -> Counter {
     counter
 }
 
-/// A context that wires the component.
+/// A context that wires the components.
 pub struct App;
 
 delegate_components! {
     App {
+        open RankerComponent;
+
         GreeterComponent: GreetHello,
+
+        @RankerComponent.u32: RankByValue,
+        @RankerComponent.<'a> &'a (dyn DynDispatchRanker<App> + 'a):
+            cgp::core::component::UseDynDispatch,
     }
 }
 
@@ -151,6 +174,11 @@ check_components! {
     App {
         GreeterComponent,
     }
+}
+
+/// A call through a borrowed trait object, which needs no allocator.
+pub fn rank_any(value: &dyn DynDispatchRanker<App>) -> u32 {
+    App.rank(&value)
 }
 
 /// A `#[handle_error]` function, so the build exercises the magic methods' expansion through the
@@ -233,5 +261,10 @@ mod tests {
     #[test]
     fn the_context_greets() {
         assert_eq!(App.greet(), "Hello");
+    }
+
+    #[test]
+    fn a_borrowed_trait_object_has_the_rank_of_its_value() {
+        assert_eq!(rank_any(&7_u32), 7);
     }
 }

@@ -4,6 +4,9 @@ use syn::{
     TypeImplTrait, TypeParamBound,
 };
 
+/// The attribute that the messages of this file's checks name for a `#[derive_dyn]` component.
+const ATTRIBUTE: &str = "`#[derive_dyn]`";
+
 /// Rejects a component that `#[derive_dyn]` cannot serve, before anything is generated.
 ///
 /// Precondition: each method of `consumer_trait` keeps the receiver, generics, and argument and
@@ -16,21 +19,7 @@ pub fn check_dyn_component(consumer_trait: &ItemTrait) -> syn::Result<()> {
     for item in &consumer_trait.items {
         match item {
             TraitItem::Fn(method) => check_dyn_method(method)?,
-            TraitItem::Const(item) => {
-                return Err(Error::new_spanned(
-                    item,
-                    "`#[derive_dyn]` cannot serve a trait with an associated const, which a \
-                     dyn-compatible trait cannot have",
-                ));
-            }
-            TraitItem::Type(item) if !item.generics.params.is_empty() => {
-                return Err(Error::new_spanned(
-                    item,
-                    "`#[derive_dyn]` cannot serve a trait with a generic associated type, which a \
-                     dyn-compatible trait cannot have",
-                ));
-            }
-            _ => {}
+            item => check_dyn_assoc_item(item, ATTRIBUTE)?,
         }
     }
 
@@ -39,33 +28,44 @@ pub fn check_dyn_component(consumer_trait: &ItemTrait) -> syn::Result<()> {
 
 /// Rejects a consumer method that the dyn-compatible trait of `#[derive_dyn]` cannot carry.
 ///
-/// Postcondition: `Ok` exactly when `method` has a `&self` receiver of any lifetime, written
-/// without a type, no type or const parameter, and no `impl Trait` in an argument or its return
-/// type, at any depth; an `async fn` passes.
+/// Postcondition: `Ok` exactly when `method` passes [`check_dyn_receiver`] and
+/// [`check_dyn_signature`].
 pub fn check_dyn_method(method: &TraitItemFn) -> syn::Result<()> {
-    let signature = &method.sig;
+    check_dyn_receiver(&method.sig)?;
+    check_dyn_signature(&method.sig, ATTRIBUTE)
+}
 
+/// Rejects a receiver through which `UseDyn` cannot read the dyn value.
+///
+/// Postcondition: `Ok` exactly when `signature` has a `&self` receiver of any lifetime, written
+/// without a type.
+pub fn check_dyn_receiver(signature: &Signature) -> syn::Result<()> {
     match signature.receiver() {
-        None => {
-            return Err(Error::new_spanned(
-                signature,
-                "`#[derive_dyn]` needs a `&self` receiver on each method, since `UseDyn` reads \
-                 the dyn value from the context",
-            ));
-        }
+        None => Err(Error::new_spanned(
+            signature,
+            "`#[derive_dyn]` needs a `&self` receiver on each method, since `UseDyn` reads the \
+             dyn value from the context",
+        )),
         Some(receiver)
             if receiver.colon_token.is_some()
                 || receiver.reference.is_none()
                 || receiver.mutability.is_some() =>
         {
-            return Err(Error::new_spanned(
+            Err(Error::new_spanned(
                 receiver,
                 "`#[derive_dyn]` accepts only methods with a `&self` receiver",
-            ));
+            ))
         }
-        Some(_) => {}
+        Some(_) => Ok(()),
     }
+}
 
+/// Rejects a signature that no method of a dyn-compatible trait can have, whatever its receiver,
+/// in a message that names `attribute`.
+///
+/// Postcondition: `Ok` exactly when `signature` has no type or const parameter, and no
+/// `impl Trait` in an argument or its return type, at any depth; an `async fn` passes.
+pub fn check_dyn_signature(signature: &Signature, attribute: &str) -> syn::Result<()> {
     if let Some(param) = signature
         .generics
         .params
@@ -74,26 +74,53 @@ pub fn check_dyn_method(method: &TraitItemFn) -> syn::Result<()> {
     {
         return Err(Error::new_spanned(
             param,
-            "`#[derive_dyn]` cannot serve a method with type or const parameters, which a \
-             dyn-compatible method cannot have",
+            format!(
+                "{attribute} cannot serve a method with type or const parameters, which a \
+                 dyn-compatible method cannot have"
+            ),
         ));
     }
 
-    reject_impl_trait_arguments(signature)?;
-    reject_impl_trait_return(&signature.output)?;
-
-    Ok(())
+    reject_impl_trait_arguments(signature, attribute)?;
+    reject_impl_trait_return(&signature.output, attribute)
 }
 
-fn reject_impl_trait_arguments(signature: &Signature) -> syn::Result<()> {
+/// Rejects an associated item that no dyn-compatible trait can have, in a message that names
+/// `attribute`.
+///
+/// Postcondition: `Ok` exactly when `item` is neither an associated const nor a generic associated
+/// type.
+pub fn check_dyn_assoc_item(item: &TraitItem, attribute: &str) -> syn::Result<()> {
+    match item {
+        TraitItem::Const(item) => Err(Error::new_spanned(
+            item,
+            format!(
+                "{attribute} cannot serve a trait with an associated const, which a \
+                 dyn-compatible trait cannot have"
+            ),
+        )),
+        TraitItem::Type(item) if !item.generics.params.is_empty() => Err(Error::new_spanned(
+            item,
+            format!(
+                "{attribute} cannot serve a trait with a generic associated type, which a \
+                 dyn-compatible trait cannot have"
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn reject_impl_trait_arguments(signature: &Signature, attribute: &str) -> syn::Result<()> {
     for input in &signature.inputs {
         if let FnArg::Typed(argument) = input
             && let Some(impl_trait) = find_impl_trait(&argument.ty)
         {
             return Err(Error::new_spanned(
                 impl_trait,
-                "`#[derive_dyn]` cannot serve a method with an `impl Trait` argument, which is a \
-                 type parameter that a dyn-compatible method cannot have",
+                format!(
+                    "{attribute} cannot serve a method with an `impl Trait` argument, which is a \
+                     type parameter that a dyn-compatible method cannot have"
+                ),
             ));
         }
     }
@@ -101,7 +128,7 @@ fn reject_impl_trait_arguments(signature: &Signature) -> syn::Result<()> {
     Ok(())
 }
 
-fn reject_impl_trait_return(output: &ReturnType) -> syn::Result<()> {
+fn reject_impl_trait_return(output: &ReturnType, attribute: &str) -> syn::Result<()> {
     let ReturnType::Type(_, return_type) = output else {
         return Ok(());
     };
@@ -111,11 +138,16 @@ fn reject_impl_trait_return(output: &ReturnType) -> syn::Result<()> {
     };
 
     let message = if names_future(impl_trait) {
-        "`#[derive_dyn]` cannot serve a method that returns `impl Future`; write an `async fn`, \
-         with `#[async_trait::async_trait]` from the `async-trait` crate below `#[cgp_component]`"
+        format!(
+            "{attribute} cannot serve a method that returns `impl Future`; write an `async fn`, \
+             with `#[async_trait::async_trait]` from the `async-trait` crate below \
+             `#[cgp_component]`"
+        )
     } else {
-        "`#[derive_dyn]` cannot serve a method that returns `impl Trait`, which a dyn-compatible \
-         method cannot return"
+        format!(
+            "{attribute} cannot serve a method that returns `impl Trait`, which a dyn-compatible \
+             method cannot return"
+        )
     };
 
     Err(Error::new_spanned(impl_trait, message))

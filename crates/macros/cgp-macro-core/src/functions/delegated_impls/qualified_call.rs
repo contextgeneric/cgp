@@ -8,11 +8,11 @@ use syn::{
 
 use crate::functions::parse_internal;
 
-/// Builds an impl method with `signature` whose body calls the same-named method on `callee`,
+/// Builds an impl method with `signature` whose body calls the method `callee_method` on `callee`,
 /// qualified by `trait_path`. The call passes `args`, and adds `.await` when the signature is
 /// `async`.
 ///
-/// Postcondition: the body is `<callee as trait_path>::name::<T, N>(args)`, with the method's type
+/// Postcondition: the body is `<callee as trait_path>::callee_method::<T, N>(args)`, with the type
 /// and const parameters in their order, so the call names one trait even when another trait in
 /// scope has a method of that name, and it leaves no type or const to inference; each parameter
 /// pattern loses its `mut`, which only a default body could use.
@@ -20,10 +20,9 @@ pub fn signature_to_qualified_call_impl_item_fn(
     signature: &Signature,
     callee: &Type,
     trait_path: &Path,
+    callee_method: &Ident,
     args: &Punctuated<Expr, Comma>,
 ) -> syn::Result<ImplItemFn> {
-    let fn_name = &signature.ident;
-
     let await_expr: TokenStream = if signature.asyncness.is_some() {
         quote!( .await )
     } else {
@@ -33,7 +32,7 @@ pub fn signature_to_qualified_call_impl_item_fn(
     let generic_args = method_generic_args(&signature.generics);
 
     let body = parse_internal!({
-        < #callee as #trait_path > :: #fn_name #generic_args ( #args ) #await_expr
+        < #callee as #trait_path > :: #callee_method #generic_args ( #args ) #await_expr
     });
 
     let mut sig = signature.clone();

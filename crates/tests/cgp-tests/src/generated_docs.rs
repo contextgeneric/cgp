@@ -141,6 +141,18 @@ pub trait CanValidate {
     fn validate(#[dispatch] &self) -> Result<(), Error>;
 }
 
+/// A component with `#[derive_dyn_dispatch]`, whose dyn-compatible trait, associated type, and
+/// methods the macro documents.
+#[cgp_component(Describer)]
+#[derive_dyn_dispatch]
+pub trait CanDescribe<T> {
+    /// The description's type.
+    type Description;
+
+    /// Describes.
+    fn describe(&self, #[dispatch] value: &T) -> Self::Description;
+}
+
 /// An abstract type. The macro documents its key, the short name, and the module of that name.
 #[cgp_type]
 pub trait HasProbeType {

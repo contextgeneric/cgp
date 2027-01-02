@@ -1,4 +1,5 @@
 mod delegated_impls;
+mod doc_line;
 mod field;
 mod generics;
 mod getter;
@@ -12,6 +13,7 @@ mod strip;
 mod ungrouped;
 
 pub use delegated_impls::*;
+pub use doc_line::*;
 pub use field::*;
 pub use generics::*;
 pub use getter::*;

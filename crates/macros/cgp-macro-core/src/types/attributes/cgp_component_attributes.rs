@@ -7,10 +7,25 @@ use syn::{Attribute, ItemTrait, Meta, TypeParamBound};
 
 use crate::types::attributes::{
     DeriveDelegateAttribute, DeriveDelegateAttributes, DeriveDispatchAttribute, DeriveDynAttribute,
-    PrefixAttribute, UseTypeAttribute, UseTypeAttributes, extract_dispatch,
-    reject_stray_dispatch_markers,
+    DeriveDynDispatchAttribute, PrefixAttribute, UseTypeAttribute, UseTypeAttributes,
+    extract_dispatch, reject_stray_dispatch_markers,
 };
-use crate::types::dispatch::DispatchRecords;
+use crate::types::dispatch::{DispatchMacro, DispatchRecords, DynDispatchSpec};
+
+/// A component's trait without its CGP attributes, and what those attributes and the `#[dispatch]`
+/// markers say.
+pub struct PreprocessedTrait {
+    /// The trait's modifier attributes.
+    pub attributes: CgpComponentAttributes,
+    /// What each method dispatches on, which is `Some` exactly when the trait has
+    /// `#[derive_dispatch]`.
+    pub dispatch_records: Option<DispatchRecords>,
+    /// Which argument of each method can be a trait object, which is `Some` exactly when the trait
+    /// has `#[derive_dyn_dispatch]`.
+    pub dyn_dispatch: Option<DynDispatchSpec>,
+    /// The trait with the attributes applied and without the markers.
+    pub item_trait: ItemTrait,
+}
 
 /// The modifier attributes a `#[cgp_component]` trait carries.
 #[derive(Default, Clone)]
@@ -27,24 +42,29 @@ pub struct CgpComponentAttributes {
     pub derive_dyn: Option<DeriveDynAttribute>,
     /// The `#[derive_dispatch]` attribute, which may appear once.
     pub derive_dispatch: Option<DeriveDispatchAttribute>,
+    /// The `#[derive_dyn_dispatch]` attribute, which may appear once.
+    pub derive_dyn_dispatch: Option<DeriveDynDispatchAttribute>,
 }
 
 impl CgpComponentAttributes {
     /// Parses the attributes and applies them to the trait.
-    ///
-    /// Postcondition: on `Ok((attributes, records, item_trait))`, `records` is what the
-    /// `#[dispatch]` markers say, and `Some` exactly when the trait has `#[derive_dispatch]`.
-    pub fn preprocess(
-        item_trait: &ItemTrait,
-    ) -> syn::Result<(Self, Option<DispatchRecords>, ItemTrait)> {
+    pub fn preprocess(item_trait: &ItemTrait) -> syn::Result<PreprocessedTrait> {
         let mut item_trait = item_trait.clone();
 
         let attributes = Self::parse(&mut item_trait.attrs)?;
 
+        // Both attributes read the markers, and one pass records them. With both, its messages name
+        // `#[derive_dispatch]`, which accepts more forms, and `DynDispatchSpec` refuses the rest.
+        let dispatch_macro = match (&attributes.derive_dispatch, &attributes.derive_dyn_dispatch) {
+            (Some(DeriveDispatchAttribute), _) => Some(DispatchMacro::DeriveDispatch),
+            (None, Some(_)) => Some(DispatchMacro::DeriveDynDispatch),
+            (None, None) => None,
+        };
+
         // The dispatch step removes the markers before any other step reads the trait, and
         // before `#[use_type]` rewrites it, so each error points at the source the user wrote.
-        let dispatch_records = match &attributes.derive_dispatch {
-            Some(DeriveDispatchAttribute) => {
+        let records = match dispatch_macro {
+            Some(macro_) => {
                 let imported_types: Vec<_> = attributes
                     .use_type
                     .attributes
@@ -55,7 +75,7 @@ impl CgpComponentAttributes {
                     .map(|type_ident| type_ident.type_ident.clone())
                     .collect();
 
-                let (stripped, records) = extract_dispatch(&item_trait, &imported_types)?;
+                let (stripped, records) = extract_dispatch(&item_trait, &imported_types, macro_)?;
                 item_trait = stripped;
                 Some(records)
             }
@@ -65,11 +85,24 @@ impl CgpComponentAttributes {
             }
         };
 
+        let dyn_dispatch = records
+            .as_ref()
+            .filter(|_| attributes.derive_dyn_dispatch.is_some())
+            .map(|records| DynDispatchSpec::parse(&item_trait, records))
+            .transpose()?;
+
+        let dispatch_records = records.filter(|_| attributes.derive_dispatch.is_some());
+
         item_trait.supertraits.extend(attributes.extend.clone());
 
         attributes.use_type.transform_item_trait(&mut item_trait)?;
 
-        Ok((attributes, dispatch_records, item_trait))
+        Ok(PreprocessedTrait {
+            attributes,
+            dispatch_records,
+            dyn_dispatch,
+            item_trait,
+        })
     }
 
     /// Parses the trait's modifier attributes.
@@ -154,6 +187,20 @@ impl CgpComponentAttributes {
                     };
 
                     parsed_attributes.derive_dyn = Some(derive_dyn);
+                } else if ident == "derive_dyn_dispatch" {
+                    if parsed_attributes.derive_dyn_dispatch.is_some() {
+                        return Err(syn::Error::new_spanned(
+                            &attribute,
+                            "`#[derive_dyn_dispatch]` may appear once on a component",
+                        ));
+                    }
+
+                    let derive_dyn_dispatch = match &attribute.meta {
+                        Meta::Path(_) => DeriveDynDispatchAttribute::default(),
+                        _ => attribute.parse_args_with(DeriveDynDispatchAttribute::parse)?,
+                    };
+
+                    parsed_attributes.derive_dyn_dispatch = Some(derive_dyn_dispatch);
                 } else if ident == "derive_dispatch" {
                     if parsed_attributes.derive_dispatch.is_some() {
                         return Err(syn::Error::new_spanned(

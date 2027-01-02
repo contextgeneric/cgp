@@ -7,12 +7,12 @@ use syn::{
 use crate::functions::ungrouped;
 use crate::types::dispatch::{
     DispatchForm, DispatchMacro, DispatchMethodRecord, DispatchPosition, DispatchRecords,
-    DispatchTarget, associated_const_error, validate_dispatch,
+    DispatchTarget, associated_const_error, marked_receiver_error, validate_dispatch,
 };
 
-/// Removes every `#[dispatch]` marker from a `#[derive_dispatch]` trait, records each one, and
-/// rejects the trait shapes that `UseDispatch` cannot implement: the marker pass, then
-/// [`validate_dispatch`].
+/// Removes every `#[dispatch]` marker from a trait, records each one, and rejects the trait shapes
+/// that the provider of `macro_`, such as `UseDispatch`, cannot implement: the marker pass, then
+/// [`validate_dispatch`], with each message worded for `macro_`.
 ///
 /// Precondition: `item_trait` is the trait as the user wrote it, after its own CGP attributes are
 /// parsed off and before `#[use_type]` rewrites it, so each error points at the user's source;
@@ -26,20 +26,22 @@ use crate::types::dispatch::{
 /// Errors: a trait without methods; an associated const; a method with no marker or with two; a
 /// `#[dispatch]` with arguments; a marked argument whose type is not `P`, `&P`, or `&mut P` for a
 /// type parameter `P` of the trait; a typed receiver such as `self: Box<Self>`; methods that
-/// dispatch on the receiver and on an argument, or on two parameters; the dispatched type
-/// anywhere else in a method's signature or `where` clause or in an associated type's bounds;
-/// and, under receiver dispatch, a supertrait's associated type projected on `Self` by hand.
+/// dispatch on the receiver and on an argument, or on two parameters; a marked receiver under
+/// `#[derive_dyn_dispatch]`; the dispatched type anywhere else in a method's signature or `where`
+/// clause or in an associated type's bounds; and, under receiver dispatch, a supertrait's
+/// associated type projected on `Self` by hand.
 pub fn extract_dispatch(
     item_trait: &ItemTrait,
     imported_types: &[Ident],
+    macro_: DispatchMacro,
 ) -> syn::Result<(ItemTrait, DispatchRecords)> {
-    let (stripped, records) = extract_dispatch_markers(item_trait, imported_types)?;
-    validate_dispatch(&stripped, &records, DispatchMacro::DeriveDispatch)?;
+    let (stripped, records) = extract_dispatch_markers(item_trait, imported_types, macro_)?;
+    validate_dispatch(&stripped, &records, macro_)?;
 
     Ok((stripped, records))
 }
 
-/// The marker pass of a `#[derive_dispatch]` trait: removes every `#[dispatch]` marker and
+/// The marker pass of a trait with `#[dispatch]` markers: removes every `#[dispatch]` marker and
 /// records each one, rejecting the associated consts and the markers that do not name one
 /// dispatched value per method.
 ///
@@ -52,11 +54,13 @@ pub fn extract_dispatch(
 ///
 /// Errors, at the first item that has one: an associated const; a method with no marker or with
 /// two; a `#[dispatch]` with arguments; a marked argument whose type is not `P`, `&P`, or `&mut P`
-/// for a type parameter `P` of the trait; a typed receiver; and a method that dispatches on
-/// another type than the first one; then, after the items, a trait without methods.
+/// for a type parameter `P` of the trait; a typed receiver; a marked receiver under
+/// `#[derive_dyn_dispatch]`; and a method that dispatches on another type than the first one; then,
+/// after the items, a trait without methods.
 pub fn extract_dispatch_markers(
     item_trait: &ItemTrait,
     imported_types: &[Ident],
+    macro_: DispatchMacro,
 ) -> syn::Result<(ItemTrait, DispatchRecords)> {
     let mut stripped = item_trait.clone();
 
@@ -84,25 +88,17 @@ pub fn extract_dispatch_markers(
 
     for item in &mut stripped.items {
         if let TraitItem::Const(item_const) = item {
-            return Err(associated_const_error(
-                item_const,
-                DispatchMacro::DeriveDispatch,
-            ));
+            return Err(associated_const_error(item_const, macro_));
         }
 
         if let TraitItem::Fn(method) = item {
             let (record, method_target, marker_span) =
-                extract_method_marker(method, &trait_type_params)?;
+                extract_method_marker(method, &item_trait.ident, &trait_type_params, macro_)?;
 
             match &target {
                 None => target = Some(method_target),
                 Some(existing) if existing != &method_target => {
-                    return Err(Error::new(
-                        marker_span,
-                        "every method of a `#[derive_dispatch]` trait must dispatch on the \
-                         same type: mark the receiver in every method, or an argument of the \
-                         same type parameter in every method",
-                    ));
+                    return Err(Error::new(marker_span, different_targets_message(macro_)));
                 }
                 Some(_) => {}
             }
@@ -114,8 +110,11 @@ pub fn extract_dispatch_markers(
     let Some(target) = target else {
         return Err(Error::new_spanned(
             &item_trait.ident,
-            "`#[derive_dispatch]` needs at least one method, each with one `#[dispatch]` marker \
-             on its receiver or on one argument",
+            format!(
+                "{} needs at least one method, each with one `#[dispatch]` marker on {}",
+                macro_.attribute(),
+                marker_places(macro_)
+            ),
         ));
     };
 
@@ -134,7 +133,32 @@ pub fn extract_dispatch_markers(
     Ok((stripped, records))
 }
 
-/// Rejects a `#[dispatch]` marker on a trait that lacks `#[derive_dispatch]`.
+/// Where a method of a `macro_` trait may have its marker, as a message names it.
+fn marker_places(macro_: DispatchMacro) -> &'static str {
+    match macro_ {
+        DispatchMacro::DeriveDynDispatch => "an argument",
+        _ => "its receiver or on one argument",
+    }
+}
+
+/// The message for a method that dispatches on another type than an earlier one.
+fn different_targets_message(macro_: DispatchMacro) -> String {
+    let attribute = macro_.attribute();
+
+    match macro_ {
+        DispatchMacro::DeriveDynDispatch => format!(
+            "every method of a {attribute} trait must mark an argument of the same type \
+             parameter, since a trait object stands for one type"
+        ),
+        _ => format!(
+            "every method of a {attribute} trait must dispatch on the same type: mark the \
+             receiver in every method, or an argument of the same type parameter in every method"
+        ),
+    }
+}
+
+/// Rejects a `#[dispatch]` marker on a trait without an attribute that reads it,
+/// `#[derive_dispatch]` or `#[derive_dyn_dispatch]`.
 ///
 /// Postcondition: `Ok` exactly when no receiver or argument of any method of `item_trait` carries
 /// an attribute whose path is `dispatch`.
@@ -145,8 +169,8 @@ pub fn reject_stray_dispatch_markers(item_trait: &ItemTrait) -> syn::Result<()> 
                 if let Some(marker) = input_attrs(input).iter().find(|attr| is_marker(attr)) {
                     return Err(Error::new_spanned(
                         marker,
-                        "`#[dispatch]` marks the dispatched value of a `#[derive_dispatch]` \
-                         component; add `#[derive_dispatch]` to the trait",
+                        "`#[dispatch]` marks the dispatched value of a `#[derive_dispatch]` or \
+                         `#[derive_dyn_dispatch]` component; add one of them to the trait",
                     ));
                 }
             }
@@ -178,7 +202,9 @@ fn input_attrs_mut(input: &mut FnArg) -> &mut Vec<Attribute> {
 /// marker's span for a later mismatch error.
 fn extract_method_marker(
     method: &mut TraitItemFn,
+    trait_ident: &Ident,
     trait_type_params: &[Ident],
+    macro_: DispatchMacro,
 ) -> syn::Result<(DispatchMethodRecord, DispatchTarget, proc_macro2::Span)> {
     let method_type_params: Vec<Ident> = method
         .sig
@@ -214,8 +240,11 @@ fn extract_method_marker(
         {
             return Err(Error::new_spanned(
                 receiver,
-                "`#[derive_dispatch]` accepts only the receivers `self`, `&self`, and `&mut self`, \
-                 not a typed receiver such as `self: Box<Self>`",
+                format!(
+                    "{} accepts only the receivers `self`, `&self`, and `&mut self`, not a typed \
+                     receiver such as `self: Box<Self>`",
+                    macro_.attribute()
+                ),
             ));
         }
 
@@ -232,8 +261,12 @@ fn extract_method_marker(
                     marker,
                     format!(
                         "the method `{}` has more than one `#[dispatch]` marker; mark exactly one \
-                         receiver or argument",
-                        method.sig.ident
+                         {}",
+                        method.sig.ident,
+                        match macro_ {
+                            DispatchMacro::DeriveDynDispatch => "argument",
+                            _ => "receiver or argument",
+                        }
                     ),
                 ));
             }
@@ -241,6 +274,9 @@ fn extract_method_marker(
             let span = marker.span();
 
             let (position, form, target) = match &*input {
+                FnArg::Receiver(_) if macro_ == DispatchMacro::DeriveDynDispatch => {
+                    return Err(marked_receiver_error(input, trait_ident));
+                }
                 FnArg::Receiver(receiver) => {
                     let form = match (&receiver.reference, &receiver.mutability) {
                         (None, _) => DispatchForm::Owned,
@@ -275,9 +311,10 @@ fn extract_method_marker(
         return Err(Error::new_spanned(
             &method.sig.ident,
             format!(
-                "the method `{}` of a `#[derive_dispatch]` trait needs one `#[dispatch]` marker on \
-                 its receiver or on one argument",
-                method.sig.ident
+                "the method `{}` of a {} trait needs one `#[dispatch]` marker on {}",
+                method.sig.ident,
+                macro_.attribute(),
+                marker_places(macro_)
             ),
         ));
     };
