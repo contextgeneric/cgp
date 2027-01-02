@@ -30,8 +30,8 @@ pub(super) struct TraitShape {
     pub(super) other_params: Vec<GenericParam>,
     /// The same parameters as arguments.
     pub(super) other_args: Vec<GenericArgument>,
-    /// The `where` predicates that do not mention `P`, and the `?Sized` of another parameter
-    /// whose other bounds do.
+    /// The `where` predicates on types that do not name `P`, each with its bounds that do not name
+    /// it either.
     pub(super) other_predicates: Vec<WherePredicate>,
     /// The trait's own associated types with the parameter that each walk takes for it.
     pub(super) assoc_types: Vec<(Ident, Ident)>,

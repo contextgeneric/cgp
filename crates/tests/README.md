@@ -102,9 +102,9 @@ per part of the macros it checks:
 - `dispatch_walk` for the parts of the dispatch walk in `cgp-macro-core`'s `types/dispatch/`: the
   specification that the walk reads from a component's traits, the lifetime case that each marked
   input's walk takes, where a signature names the dispatched type, the names of the walk's
-  parameters, the trait's bounds rewritten for a variant's payload, the rejections of
-  `validate_dispatch` in each dispatch macro's wording, and a plain trait's records, specification,
-  walks, and blanket impl.
+  parameters, the trait's bounds rewritten for a variant's payload, the bounds that every item of
+  the walk states, the rejections of `validate_dispatch` in each dispatch macro's wording, and a
+  plain trait's records, specification, walks, and blanket impl.
 - `type_statement_guard` for the component that the guard of a `type Key = Type;` statement is on,
   over each kind of key.
 - `replace_self` for the visitor that writes the context in place of `Self`, over a context of each

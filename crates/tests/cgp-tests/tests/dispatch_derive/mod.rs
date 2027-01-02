@@ -11,6 +11,7 @@ pub mod lifetime_parameter;
 pub mod macro_marked_type;
 pub mod marked_forms;
 pub mod marked_lifetimes;
+pub mod mixed_bounds;
 pub mod ported;
 pub mod receiver_concerns;
 pub mod receiver_forms;

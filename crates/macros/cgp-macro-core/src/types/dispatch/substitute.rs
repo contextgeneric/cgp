@@ -71,27 +71,36 @@ pub fn is_relaxed(bound: &TypeParamBound) -> bool {
         if matches!(bound.modifier, TraitBoundModifier::Maybe(_)))
 }
 
-/// The part of `predicate` that every walk item can state: all of it when it does not mention
-/// the dispatched type, or else its `?Sized` for another type, as `U: ?Sized` of
-/// `U: ?Sized + From<P>`.
+/// The part of `predicate` that every walk item can state, since no walk item has the dispatched
+/// type.
+///
+/// Postcondition: the bounds of `predicate` that do not name the dispatched type, in order, or
+/// `None` when the bounded type names it or no such bound is left; a lifetime predicate unchanged.
 pub fn undispatched_part(
     predicate: &WherePredicate,
     target: &DispatchTarget,
 ) -> Option<WherePredicate> {
-    if !where_predicate_mentions(predicate, target) {
+    let WherePredicate::Type(predicate) = predicate else {
         return Some(predicate.clone());
+    };
+
+    if find_dispatched_type(&predicate.bounded_ty, target, &[]).is_some() {
+        return None;
     }
 
-    match predicate {
-        WherePredicate::Type(predicate)
-            if find_dispatched_type(&predicate.bounded_ty, target, &[]).is_none() =>
-        {
-            let bounded_ty = &predicate.bounded_ty;
-            let relaxed = predicate.bounds.iter().find(|bound| is_relaxed(bound))?;
-            Some(syn::parse_quote!(#bounded_ty: #relaxed))
-        }
-        _ => None,
-    }
+    let bounds: Punctuated<_, _> = predicate
+        .bounds
+        .iter()
+        .filter(|bound| !bound_mentions(bound, target))
+        .cloned()
+        .collect();
+
+    (!bounds.is_empty()).then(|| {
+        WherePredicate::Type(PredicateType {
+            bounds,
+            ..predicate.clone()
+        })
+    })
 }
 
 /// Whether a `where` predicate names the dispatched type in its bounded type or its bounds; a
@@ -100,24 +109,24 @@ pub fn where_predicate_mentions(predicate: &WherePredicate, target: &DispatchTar
     match predicate {
         WherePredicate::Type(predicate) => {
             find_dispatched_type(&predicate.bounded_ty, target, &[]).is_some()
-                || bounds_mention(&predicate.bounds, target)
+                || predicate
+                    .bounds
+                    .iter()
+                    .any(|bound| bound_mentions(bound, target))
         }
         _ => false,
     }
 }
 
-/// Whether one of `bounds` names the dispatched type, as `P` in `Into<P>`.
-pub fn bounds_mention(
-    bounds: &Punctuated<TypeParamBound, syn::token::Plus>,
-    target: &DispatchTarget,
-) -> bool {
-    first_use_in_bounds(bounds, target, &[]).is_some()
+/// Whether `bound` names the dispatched type, as `P` in `Into<P>`.
+pub fn bound_mentions(bound: &TypeParamBound, target: &DispatchTarget) -> bool {
+    first_use_in_bounds([bound], target, &[]).is_some()
 }
 
 /// The first use of the dispatched type in `bounds`, with the same classification as
 /// [`find_dispatched_type`].
-pub fn first_use_in_bounds(
-    bounds: &Punctuated<TypeParamBound, syn::token::Plus>,
+pub fn first_use_in_bounds<'a>(
+    bounds: impl IntoIterator<Item = &'a TypeParamBound>,
     target: &DispatchTarget,
     own_associated_types: &[Ident],
 ) -> Option<DispatchedTypeUse> {

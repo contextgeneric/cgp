@@ -28,9 +28,10 @@ pub mod supertrait;
 
 // The trait shapes beyond a method's receiver and arguments: a method's own type and const
 // parameters, associated types that every payload gives alike, one without a known size among
-// them, and `where` clauses that bound `Self`.
+// them, and `where` clauses that bound `Self` or name it beside other bounds.
 pub mod associated_types;
 pub mod method_generics;
+pub mod mixed_bounds;
 pub mod unsized_types;
 pub mod where_self;
 
